@@ -12753,6 +12753,20 @@ html.navx-open .brandmark { opacity: 0; pointer-events: none; }
     clip-path: var(--px-notch);
 }
 
+/* "Bigger ideas." — text-only blue, no filled background */
+.hx-mark--big-idea {
+    background: transparent;
+    clip-path: none;
+    padding: 0;
+    margin-left: 0;
+    color: #4A90D9;
+    font-weight: 900;
+}
+
+[data-theme="dark"] .hx-mark--big-idea {
+    color: #5B9BEA;
+}
+
 #hero .hero__lede {
     margin: 0 0 24px;
     max-width: 44ch;
