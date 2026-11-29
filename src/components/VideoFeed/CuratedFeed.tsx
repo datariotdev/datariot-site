@@ -12,10 +12,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../Theme/ThemeProvider';
 import { usePalette } from '../../design-system/palette';
 import type { Video } from '../../lib/supabase/hooks/useVideos';
-import { CuratedFeedEntry, CuratedReel, mergeFeedEntries } from '../../lib/curated/reels';
+import { CuratedFeedEntry, CuratedReel, curatedSource, mergeFeedEntries, youtubeThumbnailUrl } from '../../lib/curated/reels';
 import InstagramEmbed from './InstagramEmbed';
 import { VideoThumbnail } from './VideoThumbnail';
 import { PosterArt } from '../UI/PosterArt';
+import YouTubeEmbed from './YouTubeEmbed';
 import { OrvelisMark } from '../UI/OrvelisMark';
 import { useNavVisibility } from '../../context/NavVisibilityContext';
 
@@ -35,20 +36,32 @@ interface Props {
     category?: string | null;
 }
 
+const SOURCE_NAMES = { instagram: 'Instagram', youtube: 'YouTube' } as const;
+
+const clock = (seconds: number | null) => {
+    if (!seconds || seconds <= 0) return null;
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = String(seconds % 60).padStart(2, '0');
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+};
+
 function FeedCard({ entry, onPress, grid, columns, desktop }: {
     entry: CuratedFeedEntry; onPress: () => void; grid: boolean; columns: number; desktop: boolean;
 }) {
     const p = usePalette();
-    const external = entry.kind === 'instagram';
+    const external = entry.kind !== 'native';
     const title = external ? entry.reel.title : entry.video.title;
     const creator = external ? entry.reel.creator : entry.video.author;
     const topic = external ? entry.reel.topic || entry.reel.category : entry.video.category;
-    const thumbnail = entry.kind === 'native' ? entry.video.thumbnailUrl : null;
+    const duration = external ? clock(entry.reel.duration_seconds) : null;
+    const thumbnail = entry.kind === 'native' ? entry.video.thumbnailUrl
+        : entry.kind === 'youtube' ? youtubeThumbnailUrl(entry.reel.source_url) : null;
     const videoUrl = entry.kind === 'native' ? entry.video.videoUrl : null;
 
     if (desktop) {
         const likes = entry.kind === 'native' ? entry.video.likes : 0;
-        const metadata = [creator || 'Datariot', topic].filter(Boolean).join(' · ');
+        const metadata = [creator || 'Datariot', topic, duration].filter(Boolean).join(' · ');
 
         return (
             <Pressable accessibilityRole="button" accessibilityLabel={`Watch ${title} by ${creator}`} onPress={onPress}
@@ -61,7 +74,7 @@ function FeedCard({ entry, onPress, grid, columns, desktop }: {
                         style={styles.cover}
                     />
                     <View style={styles.webPlay}>
-                        <Ionicons name="play" size={16} color="#FFFFFF" />
+                        <Ionicons name={entry.kind === 'youtube' ? 'logo-youtube' : 'play'} size={16} color="#FFFFFF" />
                     </View>
                 </View>
                 <View style={styles.webDetails}>
@@ -108,10 +121,14 @@ function FeedCard({ entry, onPress, grid, columns, desktop }: {
                         <View style={styles.creatorAvatar}><Ionicons name="play" size={10} color="#8BB8F3" /></View>
                         <Text style={styles.creatorName} numberOfLines={1}>{creator || 'Datariot'}</Text>
                     </View>
-                    <View style={styles.likes}>
-                        <Text style={styles.likeSparkle}>✦</Text>
-                        <Text style={styles.likesText}>{external ? 0 : (entry.video.likes || 0)}</Text>
-                    </View>
+                    {external ? (
+                        <View style={styles.likes} accessibilityLabel={[SOURCE_NAMES[entry.kind], duration].filter(Boolean).join(', ')}>
+                            <Ionicons name={entry.kind === 'youtube' ? 'logo-youtube' : 'logo-instagram'} size={13} color="#D5E2FF" />
+                            {duration && <Text style={styles.likesText}>{duration}</Text>}
+                        </View>
+                    ) : (
+                        <View style={styles.likes}><Ionicons name="heart" size={13} color="#D5E2FF" /><Text style={styles.likesText}>{entry.video.likes || 0}</Text></View>
+                    )}
                 </View>
             </View>
         </Pressable>
@@ -227,6 +244,8 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
     const columns = desktop ? grid ? (width >= 1520 ? 4 : 3) : 2 : grid ? (width > 1000 ? 3 : 2) : (width > 560 ? 2 : 1);
     const selectedIndex = reels.findIndex(reel => reel.source_url === selectedUrl);
     const selected = reels[selectedIndex];
+    const selectedSource = selected ? curatedSource(selected.source_url) : null;
+    const sourceName = selectedSource?.kind === 'youtube' ? 'YouTube' : 'Instagram';
 
     useEffect(() => {
         listRef.current?.scrollToOffset({ offset: 0, animated: false });
@@ -279,8 +298,8 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
                 renderItem={({ item }) => (
                     <View style={desktop ? [styles.webCell, { width: `${100 / columns}%` }] : { width: `${100 / columns}%`, padding: 6 }}>
                         <FeedCard entry={item} grid={grid} columns={columns} desktop={desktop} onPress={() => {
-                            if (item.kind === 'instagram') setSelectedUrl(item.reel.source_url);
-                            else onSelectNative(item.video.id);
+                            if (item.kind === 'native') onSelectNative(item.video.id);
+                            else setSelectedUrl(item.reel.source_url);
                         }} />
                         {item.kind === 'native' && onOpenOrvelis && <Pressable accessibilityRole="button"
                             accessibilityLabel={`Analyze ${item.video.title} with Orvelis`} onPress={() => onOpenOrvelis(item.video)}
@@ -296,12 +315,12 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
                     <View style={[styles.modal, { backgroundColor: theme.colors.background.primary,
                         paddingTop: insets.top, paddingBottom: insets.bottom }]}>
                         <View style={styles.toolbar}>
-                            <Pressable accessibilityRole="button" accessibilityLabel="Close Instagram player"
+                            <Pressable accessibilityRole="button" accessibilityLabel={`Close ${sourceName} player`}
                                 onPress={() => setSelectedUrl(null)} style={styles.iconButton}>
                                 <Ionicons name="close" size={25} color={theme.colors.text.primary} />
                             </Pressable>
-                            <Text style={[styles.source, { color: theme.colors.text.secondary }]}>INSTAGRAM · {selectedIndex + 1} / {reels.length}</Text>
-                            <Pressable accessibilityRole="link" accessibilityLabel="Open original on Instagram"
+                            <Text style={[styles.source, { color: theme.colors.text.secondary }]}>{sourceName.toUpperCase()} · {selectedIndex + 1} / {reels.length}</Text>
+                            <Pressable accessibilityRole="link" accessibilityLabel={`Open original on ${sourceName}`}
                                 onPress={openOriginal} style={styles.iconButton}>
                                 <Ionicons name="open-outline" size={22} color={theme.colors.text.primary} />
                             </Pressable>
@@ -310,36 +329,41 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
                             <Text style={[styles.modalTitle, { color: theme.colors.text.primary }]} numberOfLines={2}>{selected.title}</Text>
                             <Text style={{ color: theme.colors.text.secondary }} numberOfLines={1}>{selected.creator}</Text>
                         </View>
-                        <View style={styles.embed}>
-                            {failed ? (
-                                <View style={[styles.fallback, { backgroundColor: theme.colors.surface.card }]}>
-                                    <Ionicons name="logo-instagram" size={36} color={theme.colors.primary.DEFAULT} />
-                                    <Text style={[styles.failureText, { color: theme.colors.text.primary }]}>Instagram couldn’t load this reel here.</Text>
-                                    <Pressable accessibilityRole="link" onPress={openOriginal} style={styles.openButton}>
-                                        <Text style={{ color: theme.colors.primary.DEFAULT }}>Open original on Instagram ↗</Text>
-                                    </Pressable>
-                                </View>
-                            ) : (
-                                <InstagramEmbed key={selected.source_url} sourceUrl={selected.source_url}
-                                    title={selected.title} onError={() => setFailed(true)} />
-                            )}
+                        <View style={selectedSource?.kind === 'youtube' ? styles.youtubeStage : styles.embed}>
+                            <View style={selectedSource?.kind === 'youtube' ? styles.youtubeEmbed : styles.fill}>
+                                {failed ? (
+                                    <View style={[styles.fallback, { backgroundColor: theme.colors.surface.card }]}>
+                                        <Ionicons name={selectedSource?.kind === 'youtube' ? 'logo-youtube' : 'logo-instagram'} size={36} color={theme.colors.primary.DEFAULT} />
+                                        <Text style={[styles.failureText, { color: theme.colors.text.primary }]}>{sourceName} couldn’t load this video here.</Text>
+                                        <Pressable accessibilityRole="link" onPress={openOriginal} style={styles.openButton}>
+                                            <Text style={{ color: theme.colors.primary.DEFAULT }}>Open original on {sourceName} ↗</Text>
+                                        </Pressable>
+                                    </View>
+                                ) : selectedSource?.kind === 'youtube' ? (
+                                    <YouTubeEmbed key={selected.source_url} sourceUrl={selected.source_url}
+                                        title={selected.title} onError={() => setFailed(true)} />
+                                ) : (
+                                    <InstagramEmbed key={selected.source_url} sourceUrl={selected.source_url}
+                                        title={selected.title} onError={() => setFailed(true)} />
+                                )}
+                            </View>
                         </View>
                         <View style={styles.playerFooter}>
-                            <Pressable accessibilityRole="button" accessibilityLabel="Previous reel" disabled={selectedIndex === 0}
+                            <Pressable accessibilityRole="button" accessibilityLabel="Previous video" disabled={selectedIndex === 0}
                                 onPress={() => setSelectedUrl(reels[selectedIndex - 1].source_url)}
                                 style={[styles.iconButton, selectedIndex === 0 && styles.disabled]}>
                                 <Ionicons name="chevron-back" size={25} color={theme.colors.text.primary} />
                             </Pressable>
                             <Pressable accessibilityRole="link" onPress={openOriginal} style={styles.openButton}>
-                                <Text style={{ color: theme.colors.primary.DEFAULT }}>Open Instagram ↗</Text>
+                                <Text style={{ color: theme.colors.primary.DEFAULT }}>Open {sourceName} ↗</Text>
                             </Pressable>
-                            <Pressable accessibilityRole="button" accessibilityLabel="Next reel" disabled={selectedIndex === reels.length - 1}
+                            <Pressable accessibilityRole="button" accessibilityLabel="Next video" disabled={selectedIndex === reels.length - 1}
                                 onPress={() => setSelectedUrl(reels[selectedIndex + 1].source_url)}
                                 style={[styles.iconButton, selectedIndex === reels.length - 1 && styles.disabled]}>
                                 <Ionicons name="chevron-forward" size={25} color={theme.colors.text.primary} />
                             </Pressable>
                         </View>
-                        {openingError && <Text style={[styles.failureText, { color: theme.colors.text.secondary }]}>Couldn’t open Instagram. Please try again.</Text>}
+                        {openingError && <Text style={[styles.failureText, { color: theme.colors.text.secondary }]}>Couldn’t open {sourceName}. Please try again.</Text>}
                     </View>
                 </Modal>
             )}
@@ -399,6 +423,9 @@ const styles = StyleSheet.create({
     caption: { paddingHorizontal: 20, paddingBottom: 12, gap: 4 },
     modalTitle: { fontSize: 18, fontWeight: '700' },
     embed: { flex: 1, width: '100%', maxWidth: 540, alignSelf: 'center', minHeight: 250, backgroundColor: '#fff' },
+    fill: { flex: 1 },
+    youtubeStage: { flex: 1, width: '100%', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8 },
+    youtubeEmbed: { width: '100%', maxWidth: 1080, aspectRatio: 16 / 9, maxHeight: '100%', borderRadius: 12, overflow: 'hidden', backgroundColor: '#000' },
     fallback: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
     failureText: { textAlign: 'center', paddingHorizontal: 20, paddingBottom: 8 },
     playerFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },

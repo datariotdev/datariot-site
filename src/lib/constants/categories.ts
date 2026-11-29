@@ -1,5 +1,8 @@
 export const VIDEO_CATEGORIES = [
     'Sport',
+    'Nature',
+    'Podcasts',
+    'Motivation',
     'E-sports',
     'Engineering',
     'Logic',
@@ -25,6 +28,9 @@ export type VideoCategory = typeof PUBLISH_VIDEO_CATEGORIES[number];
 export const CATEGORY_DISPLAY_NAMES: Record<VideoCategory, string> = {
     [ANIMATED_SHORTS_CATEGORY]: 'Animated Shorts',
     'Sport': 'Sport',
+    'Nature': 'Nature',
+    'Podcasts': 'Podcasts',
+    'Motivation': 'Motivation',
     'E-sports': 'E-sports',
     'Engineering': 'Engineering',
     'Logic': 'Logic',
