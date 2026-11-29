@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Slider from '@react-native-community/slider';
 import { LinearGradient } from 'expo-linear-gradient';
+import { PLAYER_BACKGROUND, playerBackground } from './playerTheme';
 import { theme } from '@design-system/theme';
 
 interface VideoControlsProps {
@@ -48,7 +49,7 @@ export function VideoControls({
         <View pointerEvents="box-none" style={styles.container}>
             <View pointerEvents="box-none">
                 <LinearGradient
-                    colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.42)', 'rgba(0,0,0,0.82)']}
+                    colors={[playerBackground(0), playerBackground(0.42), playerBackground(0.82)]}
                     locations={[0, 0.55, 1]}
                     style={styles.scrim}
                     pointerEvents="none"
@@ -155,7 +156,7 @@ const styles = StyleSheet.create({
     },
     placeholder: { flex: 1, minWidth: 0, color: '#D2D4DB', fontSize: 12 },
     sendIcon: { width: 27, height: 27, borderRadius: 14, backgroundColor: '#DCE8FF', alignItems: 'center', justifyContent: 'center' },
-    progressBar: { backgroundColor: '#000' },
+    progressBar: { backgroundColor: PLAYER_BACKGROUND },
     scrubber: {
         flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 43,
         paddingHorizontal: 14, width: '100%', maxWidth: 560, alignSelf: 'center',

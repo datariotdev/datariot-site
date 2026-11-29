@@ -16,12 +16,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { useEventListener } from 'expo';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useIsFocused } from 'expo-router';
 import { encodeVideoUrl } from '../../lib/utils/url';
 import { youtubeVideoId } from '../../lib/utils/youtube';
 import { InlineVideo, type InlineVideoHandle } from '../VideoPlayer/InlineVideo';
 import { VideoControls } from '../VideoPlayer/VideoControls';
+import { PLAYER_BACKGROUND } from '../VideoPlayer/playerTheme';
 import { DesktopVideoViewer } from './DesktopVideoViewer';
 import { CommentsModal } from './CommentsModal';
 import { DeepDiveModal } from './DeepDiveModal';
@@ -164,16 +164,7 @@ function FullScreenVideoItem({
 
     return (
         <View style={[styles.page, { height }]}>
-            {item.thumbnailUrl && (
-                <Image source={{ uri: item.thumbnailUrl }} blurRadius={32} style={styles.ambientPoster} />
-            )}
-            <LinearGradient
-                colors={['rgba(11,13,20,0.25)', 'rgba(8,10,16,0.72)', '#08090D']}
-                locations={[0, 0.67, 1]}
-                style={StyleSheet.absoluteFill}
-                pointerEvents="none"
-            />
-
+            {/* One flat colour edge to edge: no blurred poster wash around the video. */}
             <View style={[styles.stage, embedded && { top: topPadding + 48, bottom: bottomPadding + 180 }]}>
                 <GestureDetector gesture={doubleTap}>
                     <Pressable
@@ -467,12 +458,11 @@ function FullScreenVideoSession({
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#08090D' },
+    container: { flex: 1, backgroundColor: PLAYER_BACKGROUND },
     desktopContainer: { alignItems: 'center', justifyContent: 'center' },
-    frame: { minHeight: 0, position: 'relative', overflow: 'hidden', backgroundColor: '#08090D' },
+    frame: { minHeight: 0, position: 'relative', overflow: 'hidden', backgroundColor: PLAYER_BACKGROUND },
     mobileFrame: { flex: 1, width: '100%' },
-    page: { width: '100%', backgroundColor: '#08090D', overflow: 'hidden' },
-    ambientPoster: { ...StyleSheet.absoluteFill, opacity: 0.54 },
+    page: { width: '100%', backgroundColor: PLAYER_BACKGROUND, overflow: 'hidden' },
     header: {
         position: 'absolute', left: 10, right: 10, zIndex: 200,
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
