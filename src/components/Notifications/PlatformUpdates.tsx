@@ -137,7 +137,7 @@ export function PlatformUpdates() {
                             <Text style={[s.noteTitle, { color: theme.colors.text.primary }]}>New here: your activity hub</Text>
                             <Text style={[s.noteBody, { color: theme.colors.text.secondary }]}>Platform notes now live at the top. Discover real uploads from the community below, with your personal notifications in their own space.</Text>
                         </View>
-                        <Pressable accessibilityRole="button" onPress={() => router.push('/discover')} style={s.discoverLink}>
+                        <Pressable accessibilityRole="button" onPress={() => router.push('/')} style={s.discoverLink}>
                             <Text style={[s.noteTitle, { color: theme.colors.text.primary }]}>Find something worth watching</Text><Ionicons name="arrow-forward" size={18} color={theme.colors.text.primary} />
                         </Pressable>
                     </View>

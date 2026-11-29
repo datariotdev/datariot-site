@@ -10,7 +10,7 @@ import { useAuth } from '../../lib/supabase/hooks/useAuth';
 
 const PRIMARY_NAV = [
     { label: 'Feed', path: '/', icon: 'feed' },
-    { label: 'Discover', path: '/discover', icon: 'discover' },
+    { label: 'Insights', path: '/insights', icon: 'insights' },
     { label: 'Orvelis AI', path: '/ai', icon: 'ai' },
     { label: 'Inbox', path: '/inbox', icon: 'inbox' },
     { label: 'Profile', path: '/profile', icon: 'profile' },

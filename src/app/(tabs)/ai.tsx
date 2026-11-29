@@ -9,8 +9,10 @@ import { OrvelisMark } from '../../components/UI/OrvelisMark';
 import { useTheme } from '../../components/Theme/ThemeProvider';
 import { chatWithAI, orvelisErrorMessage } from '../../lib/ai/client';
 import { FEATURED_PROMPT } from '../../lib/ai/featuredPrompt';
+import { getInsight, orvelisContext, type Insight } from '../../lib/insights';
 
-type Message = { id: string; role: 'user' | 'assistant'; content: string; error?: boolean };
+/** `prompt` is what the model saw when it differs from what the reader typed (article context). */
+type Message = { id: string; role: 'user' | 'assistant'; content: string; prompt?: string; error?: boolean };
 let counter = 0;
 const makeId = () => String(Date.now()) + '-' + ++counter;
 const ICE = '#7DA5D9';
@@ -22,7 +24,7 @@ const FOLLOW_UPS = [
 
 export default function AIScreen() {
   const router = useRouter();
-  const { starter } = useLocalSearchParams<{ starter?: string }>();
+  const { starter, insight: insightParam, ask } = useLocalSearchParams<{ starter?: string; insight?: string; ask?: string }>();
   const { mode } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -42,6 +44,9 @@ export default function AIScreen() {
   const [history, setHistory] = useState<Message[][]>([]);
   const [showHistory, setShowHistory] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+  const [article, setArticle] = useState<Insight | null>(null);
+  const messagesRef = useRef<Message[]>([]);
+  messagesRef.current = messages;
   const welcomeScroll = useRef<React.ElementRef<typeof ScrollView>>(null);
   const isWelcome = !showHistory && messages.length === 0;
   const list = useRef<FlatList<Message>>(null);
@@ -61,6 +66,19 @@ export default function AIScreen() {
     router.setParams({ starter: undefined });
     input.current?.focus();
   }, [router, starter]));
+
+  // Opened from an Insights article: start a fresh chat that carries the article as context.
+  useFocusEffect(useCallback(() => {
+    const opened = getInsight(typeof insightParam === 'string' ? insightParam : undefined);
+    if (!opened) return;
+    if (messagesRef.current.length) setHistory(prev => [messagesRef.current, ...prev]);
+    setMessages([]);
+    setArticle(opened);
+    setDraft(typeof ask === 'string' ? ask.slice(0, 500) : '');
+    setShowHistory(false);
+    router.setParams({ insight: undefined, ask: undefined });
+    input.current?.focus();
+  }, [router, insightParam, ask]));
 
   const welcomeMotion = useAnimatedStyle(() => ({
     opacity: interpolate(arrival.value, [0, .45, 1], [0, 1, 1]),
@@ -93,6 +111,7 @@ export default function AIScreen() {
     if (messages.length) setHistory(prev => [messages, ...prev]);
     setMessages([]);
     setDraft('');
+    setArticle(null);
     setShowHistory(false);
   }, [messages]);
 
@@ -101,11 +120,13 @@ export default function AIScreen() {
     if (!question || busy.current) return;
     busy.current = true;
     setDraft('');
-    const previous = messages.map(m => ({ role: m.role, content: m.content }));
-    setMessages(prev => [...prev, { id: makeId(), role: 'user', content: question }]);
+    const previous = messages.map(m => ({ role: m.role, content: m.prompt ?? m.content }));
+    const withContext = article && !messages.some(m => m.prompt) ? `Reader's question: ${question}\n\n${orvelisContext(article)}` : undefined;
+    setMessages(prev => [...prev, { id: makeId(), role: 'user', content: question, prompt: withContext }]);
     setLoading(true);
     try {
-      const answer = await chatWithAI(deepThink ? 'Think carefully and examine the reasoning. ' + question : question, previous);
+      const prompt = withContext ?? question;
+      const answer = await chatWithAI(deepThink ? 'Think carefully and examine the reasoning. ' + prompt : prompt, previous);
       setMessages(prev => [...prev, { id: makeId(), role: 'assistant', content: answer }]);
     } catch (error) {
       setDraft(question);
@@ -115,7 +136,7 @@ export default function AIScreen() {
       setLoading(false);
       setTimeout(() => list.current?.scrollToEnd({ animated: true }), 100);
     }
-  }, [draft, messages, deepThink]);
+  }, [draft, messages, deepThink, article]);
 
   const choosePrompt = (prompt: string) => {
     setDraft(prompt);
@@ -124,6 +145,13 @@ export default function AIScreen() {
   };
   const composer = (
     <Animated.View style={[styles.composer, { backgroundColor: surface, borderColor: inputFocused ? ICE : border, shadowOpacity: inputFocused ? 0.14 : 0.06, marginHorizontal: isWelcome ? 0 : 18 }, composerMotion]}>
+      {article && <View style={[styles.context, { backgroundColor: dark ? '#202A38' : '#EEF4FB' }]}>
+        <Feather name="file-text" size={14} color={ICE} />
+        <Text numberOfLines={1} style={[styles.contextText, { color: ink }]}>Discussing: {article.title}</Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Stop using the article as context" hitSlop={10} onPress={() => setArticle(null)}>
+          <Feather name="x" size={15} color={muted} />
+        </TouchableOpacity>
+      </View>}
       <TextInput ref={input} accessibilityLabel="Message Orvelis" onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)} multiline value={draft} onChangeText={setDraft} placeholder="What made you curious?" placeholderTextColor={muted}
         style={[styles.input, { color: ink }]} textAlignVertical="top" />
       <View style={styles.composerActions}>
@@ -238,6 +266,8 @@ const styles = StyleSheet.create({
   body: { flex: 1, minHeight: 0 },
   welcomeContent: { paddingHorizontal: 22, paddingTop: 10 },
   composerHint: { fontSize: 11, lineHeight: 17, marginTop: 10 },
+  context: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 10 },
+  contextText: { flexShrink: 1, fontSize: 12, fontWeight: '600' },
   followUps: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, paddingHorizontal: 18, paddingBottom: 10 },
   followUp: { minHeight: 36, borderRadius: 18, borderWidth: 1, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
   guideBackdrop: { flex: 1, backgroundColor: 'rgba(15, 25, 40, .28)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 18 },

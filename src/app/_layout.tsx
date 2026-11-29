@@ -124,7 +124,7 @@ function ThemedAppContent() {
                     <SystemBarsSync />
                     <Stack
                         screenLayout={({ children, route }) => (
-                            <ScreenFrame fullWidth={route.name === '(tabs)' || route.name === 'profile' || route.name === 'editor' || route.name === 'publish' || route.name === 'business' || route.name === 'notifications' || route.name.startsWith('user/')}>
+                            <ScreenFrame fullWidth={route.name === '(tabs)' || route.name === 'profile' || route.name === 'editor' || route.name === 'publish' || route.name === 'business' || route.name === 'notifications' || route.name.startsWith('user/') || route.name.startsWith('insights/')}>
                                 {children}
                             </ScreenFrame>
                         )}
@@ -132,6 +132,7 @@ function ThemedAppContent() {
                     >
                         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                         <Stack.Screen name="user/[id]" options={{ headerShown: false }} />
+                        <Stack.Screen name="insights/[slug]" options={{ headerShown: false }} />
                         <Stack.Screen name="auth" options={{ headerShown: false }} />
                         <Stack.Screen name="editor" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
                         <Stack.Screen name="notifications" options={{ headerShown: false }} />

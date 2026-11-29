@@ -38,7 +38,7 @@ export function WebFeedHeader({ tabs, activeTab, onTabPress, isFocused }: Props)
 
     const submit = () => {
         const q = query.trim();
-        router.push(q ? { pathname: '/discover', params: { q } } : '/discover');
+        router.push(q ? { pathname: '/insights', params: { q } } : '/insights');
     };
 
     return (
@@ -61,10 +61,10 @@ export function WebFeedHeader({ tabs, activeTab, onTabPress, isFocused }: Props)
             <View style={[styles.search, width < 1000 && styles.searchCompact, {
                 borderColor: searchFocused ? '#7797BF' : p.border, backgroundColor: p.card,
             }]}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Submit debate search" onPress={submit} style={styles.searchIcon}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Submit search" onPress={submit} style={styles.searchIcon}>
                     <Feather name="search" size={17} color={p.sub} />
                 </Pressable>
-                <TextInput ref={inputRef} accessibilityLabel="Search debates" placeholder="Search debates"
+                <TextInput ref={inputRef} accessibilityLabel="Search Insights or @people" placeholder="Search Insights or @people"
                     placeholderTextColor={p.sub} value={query} onChangeText={setQuery}
                     onSubmitEditing={submit} onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)}
                     returnKeyType="search" style={[styles.input, { color: p.text }]} />

@@ -142,12 +142,12 @@ const TabLayout = () => {
                     }}
                 />
                 <Tabs.Screen
-                    name="discover"
+                    name="insights"
                     options={{
-                        title: 'Discover',
-                        tabBarAccessibilityLabel: 'Discover',
+                        title: 'Insights',
+                        tabBarAccessibilityLabel: 'Insights',
                         tabBarIcon: ({ focused }) => (
-                            <AppNavigationIcon name="discover" selected={focused}
+                            <AppNavigationIcon name="insights" selected={focused}
                                 color={focused ? activeTabColor : inactiveTabColor} />
                         ),
                     }}

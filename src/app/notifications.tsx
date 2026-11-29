@@ -98,7 +98,7 @@ export default function NotificationsScreen() {
             <Text style={[styles.emptyText, { color: theme.colors.text.secondary }]}>
                 {!user ? 'Sign in to see your notifications.' : activity.filter === 'unread' ? 'You’ve seen every update. Find a new idea while you’re here.' : 'Follow a creator, leave a thought, start a conversation. This is where it comes back to you.'}
             </Text>
-            {!!user && <Pressable accessibilityRole="button" onPress={() => router.push('/discover')} style={[styles.signIn, { backgroundColor: theme.colors.background.tertiary }]}>
+            {!!user && <Pressable accessibilityRole="button" onPress={() => router.push('/insights')} style={[styles.signIn, { backgroundColor: theme.colors.background.tertiary }]}>
                 <Text style={{ color: theme.colors.text.primary, fontWeight: '700', fontSize: 12 }}>Find your people</Text>
             </Pressable>}
             {!user && <Pressable accessibilityRole="button" onPress={() => router.push('/auth/login')} style={[styles.signIn, { backgroundColor: theme.colors.primary.DEFAULT }]}>

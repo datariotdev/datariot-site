@@ -34,14 +34,14 @@ export function CommunityUploads({ items, loading, error, onRetry }: { items: Co
     const router = useRouter();
     return <View style={s.section}>
         <View style={s.sectionHeader}><View style={{ flex: 1 }}><Text style={[s.sectionTitle, { color: theme.colors.text.primary }]}>From the community</Text><Text style={[s.sectionHint, { color: theme.colors.text.secondary }]}>Creators and clips worth catching up with.</Text></View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Discover more videos" onPress={() => router.push('/discover')} style={s.explore}><Ionicons name="arrow-forward" size={20} color={theme.colors.text.secondary} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Watch more videos" onPress={() => router.push('/')} style={s.explore}><Ionicons name="arrow-forward" size={20} color={theme.colors.text.secondary} /></Pressable>
         </View>
         <View style={[s.uploads, { backgroundColor: theme.colors.surface.card, borderColor: theme.colors.surface.border }]}>
             {items.map(item => <UploadRow key={`${item.id}:${item.thumbnailUrl}:${item.avatarUrl}`} item={item} />)}
             {loading && !items.length ? <View style={s.state}><ActivityIndicator color={theme.colors.text.secondary} /><Text style={[s.stateText, { color: theme.colors.text.secondary }]}>Finding fresh clips…</Text></View> : !items.length ? <View style={s.state}>
                 <Ionicons name={error ? 'cloud-offline-outline' : 'play-circle-outline'} size={26} color={theme.colors.text.secondary} />
                 <Text style={[s.stateText, { color: theme.colors.text.secondary }]}>{error ? 'Community clips couldn’t load.' : 'The next good idea is one clip away.'}</Text>
-                <Pressable accessibilityRole="button" onPress={error ? onRetry : () => router.push('/discover')} style={s.stateAction}><Text style={[s.author, { color: theme.colors.text.primary }]}>{error ? 'Try again' : 'Explore Discover'}</Text></Pressable>
+                <Pressable accessibilityRole="button" onPress={error ? onRetry : () => router.push('/')} style={s.stateAction}><Text style={[s.author, { color: theme.colors.text.primary }]}>{error ? 'Try again' : 'Open the feed'}</Text></Pressable>
             </View> : error ? <Pressable accessibilityRole="button" onPress={onRetry} style={s.stateAction}><Text style={[s.stateText, { color: theme.colors.text.secondary }]}>Couldn’t refresh clips. Try again.</Text></Pressable> : null}
         </View>
         <Text style={[s.explanation, { color: theme.colors.text.muted }]}>Community picks · ranked by engagement and freshness</Text>

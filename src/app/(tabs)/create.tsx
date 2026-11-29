@@ -3,15 +3,18 @@ import React, { useRef, useState } from 'react';
 import { View, ActivityIndicator, Alert, Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from '../../components/UI/SafeAreaView';
 import { usePalette } from '../../design-system/palette';
 import { CreateStudio } from '../../components/Create/CreateStudio';
+import { getInsight } from '../../lib/insights';
 
 export default function CreateScreen() {
     const { user, loading } = useAuth();
+    const params = useLocalSearchParams<{ insight?: string; debateId?: string; side?: string; thesis?: string }>();
+    const article = getInsight(typeof params.insight === 'string' ? params.insight : undefined);
     const p = usePalette();
     const insets = useSafeAreaInsets();
     const [picking, setPicking] = useState(false);
@@ -33,7 +36,13 @@ export default function CreateScreen() {
             }
             const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], allowsEditing: true, quality: 1 });
             if (!result.canceled && result.assets?.[0]) {
-                router.push({ pathname: '/editor', params: { videoUri: result.assets[0].uri } });
+                // Carry the response context (an Insights article or a debate side) through the editor to publishing.
+                const context: Record<string, string> = {};
+                for (const key of ['insight', 'debateId', 'side', 'thesis'] as const) {
+                    const value = params[key];
+                    if (typeof value === 'string' && value) context[key] = value;
+                }
+                router.push({ pathname: '/editor', params: { ...context, videoUri: result.assets[0].uri } });
             }
         } catch {
             Alert.alert('Couldn’t open your videos', 'Please try again.');
@@ -47,6 +56,6 @@ export default function CreateScreen() {
         <StatusBar style={p.isDark ? 'light' : 'dark'} />
         {loading ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={p.accent} /></View>
             : <CreateStudio onVideo={pickVideo} onThesis={() => router.push(user ? '/publish' : '/auth/login')}
-                busy={picking} bottomInset={insets.bottom} signedIn={!!user} />}
+                busy={picking} bottomInset={insets.bottom} signedIn={!!user} respondingTo={article?.title} />}
     </SafeAreaView>;
 }

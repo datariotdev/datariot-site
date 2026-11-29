@@ -11,9 +11,11 @@ interface CreateStudioProps {
     busy?: boolean;
     bottomInset?: number;
     signedIn?: boolean;
+    /** Shown when the reader arrived from an Insights article to record a response. */
+    respondingTo?: string;
 }
 
-export function CreateStudio({ onVideo, onThesis, busy = false, bottomInset = 0, signedIn = true }: CreateStudioProps) {
+export function CreateStudio({ onVideo, onThesis, busy = false, bottomInset = 0, signedIn = true, respondingTo }: CreateStudioProps) {
     const p = usePalette();
     const { width } = useWindowDimensions();
     const background = p.isDark ? '#08090D' : '#F7F8FA';
@@ -30,6 +32,10 @@ export function CreateStudio({ onVideo, onThesis, busy = false, bottomInset = 0,
                 <Text style={[s.title, { color: ink, fontFamily: p.fonts.semibold, fontSize: width < 360 ? 38 : 43, lineHeight: width < 360 ? 41 : 46 }]}>What’s on{`\n`}your mind?</Text>
                 <Text style={[s.subtitle, { color: muted, fontFamily: p.fonts.regular }]}>A short video. A bold idea.{`\n`}Make it a conversation.</Text>
             </View>
+            {!!respondingTo && <View style={[s.responding, { backgroundColor: p.isDark ? '#141A24' : '#EEF3FA' }]}>
+                <Ionicons name="reader-outline" size={18} color={ink} />
+                <Text style={[s.respondingText, { color: ink, fontFamily: p.fonts.medium }]}>Responding to “{respondingTo}”. Your clip will be tagged so it appears under the article.</Text>
+            </View>}
 
             <Pressable onPress={onVideo} disabled={busy} accessibilityRole="button" accessibilityLabel="Upload a video"
                 accessibilityState={{ disabled: busy, busy }}
@@ -74,6 +80,8 @@ export function CreateStudio({ onVideo, onThesis, busy = false, bottomInset = 0,
 }
 
 const s = StyleSheet.create({
+    responding: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 14 },
+    respondingText: { flex: 1, fontSize: 13, lineHeight: 19 },
     scroll: { flexGrow: 1, paddingHorizontal: 22, paddingTop: 20 },
     content: { width: '100%', maxWidth: 540, alignSelf: 'center' },
     masthead: { flexDirection: 'row', alignItems: 'center', gap: 7 },

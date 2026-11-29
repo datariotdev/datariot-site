@@ -40,6 +40,18 @@
 
 ---
 
+## Datariot Insights
+
+**Insights** (`/insights`, formerly Discover) is Datariot Editorial's long-form section — *Less noise. More understanding.* Each article lives in `src/lib/insights/articles/` as typed data:
+
+*   Every factual sentence is a `claim` labelled **established**, **hypothesis** or **opinion**, and every established or hypothesis claim cites a source. Opinions carry no citation — they are ours.
+*   A short answer, 2–3 sourced stat tiles and one figure (bars always start at zero).
+*   Orvelis questions (the chat opens with the article, its labels and sources as context) and a response tag, so video replies made from the article show up under it.
+
+To publish a new piece, add a file next to the others and list it in `src/lib/insights/index.ts`, then run `npm run test:insights` — it fails on unsourced claims, unknown or unused sources, and missing evidence levels. For medical topics, check every number against the primary paper before merging.
+
+---
+
 ## Project Structure
 
 ```text

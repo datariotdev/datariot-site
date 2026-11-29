@@ -117,7 +117,7 @@ export default function EditorScreen() {
         if (!ready || dragging.current || range.end <= range.start) return;
         player.pause();
         const extra: Record<string, string> = {};
-        for (const key of ['category', 'debateId', 'side', 'thesis']) if (typeof params[key] === 'string') extra[key] = params[key];
+        for (const key of ['category', 'debateId', 'side', 'thesis', 'insight']) if (typeof params[key] === 'string') extra[key] = params[key];
         router.push({ pathname: '/publish', params: { ...extra, videoUri, trimStart: Math.round(range.start), trimEnd: Math.round(range.end) } });
     };
     const font = { fontFamily: p.fonts.regular, color: p.text };

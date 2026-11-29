@@ -13,20 +13,23 @@ import { usePalette } from '../../design-system/palette';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { publishWithExistingFlow, ExistingUpload } from '../../lib/publish/existingPublisher';
 import { VIDEO_CATEGORIES } from '../../lib/constants/categories';
+import { getInsight, insightUrl } from '../../lib/insights';
 import { UploadDetails, UploadReview, stageVideo, uploadAction } from '../../lib/publish/client';
 
 export function VideoPublisher({ reviewRequired = true }: { reviewRequired?: boolean }) {
     const router = useRouter();
-    const params = useLocalSearchParams<{ videoUri: string; thesis?: string; debateId?: string; side?: string; trimStart?: string; trimEnd?: string }>();
+    const params = useLocalSearchParams<{ videoUri: string; thesis?: string; debateId?: string; side?: string; insight?: string; trimStart?: string; trimEnd?: string }>();
+    const respondingTo = getInsight(typeof params.insight === 'string' ? params.insight : undefined);
     const { user } = useAuth();
     const p = usePalette();
     const { width } = useWindowDimensions();
     const wide = Platform.OS === 'web' && width > 940;
-    const [title, setTitle] = useState(params.thesis || '');
-    const [description, setDescription] = useState('');
+    const [title, setTitle] = useState(respondingTo ? '' : params.thesis || '');
+    const [description, setDescription] = useState(respondingTo ? `A response to “${respondingTo.title}” on Datariot Insights. #${respondingTo.responseTag}` : '');
     const [category, setCategory] = useState('');
-    const [tags, setTags] = useState('');
-    const [sources, setSources] = useState('');
+    // The response tag is how the article finds this clip again.
+    const [tags, setTags] = useState(respondingTo ? `#${respondingTo.responseTag} #insights` : '');
+    const [sources, setSources] = useState(respondingTo ? insightUrl(respondingTo) : '');
     const [language, setLanguage] = useState('Auto-detect');
     const [rights, setRights] = useState(false);
     const [aiConsent, setAiConsent] = useState(false);
