@@ -4172,10 +4172,10 @@
     <link rel="stylesheet" href="/datariot-info/world/world.css?v=world-feed-3">
     <script defer src="/datariot-info/world/world.js?v=world-feed-3"></script>
     <style id="hero-backdrop-v2">
-        /* Hero backdrop: one calm, product-made scene instead of a photo.
-           A cool light rises behind the headline, a fine pixel grid fades out
-           around it, and a horizon arc carries the eye down to the phone.
-           Pure CSS: no image to load, nothing fighting the text. */
+        /* Hero backdrop: the feed itself. A wall of real clips from the app
+           drifts past in 3D behind the headline, columns sliding in opposite
+           directions, a few cards lit up as if picked for you. A dark core
+           keeps the headline clean; a scan line sweeps the wall. */
         #hero > .datariot-depth-field,
         #hero > .hero__sky-scene,
         #hero .hero__ambient-glow,
@@ -4183,107 +4183,185 @@
             display: none !important;
         }
 
-        #hero { isolation: isolate; }
+        #hero { isolation: isolate; overflow: hidden; }
 
-        #hero > .hx-backdrop {
-            --hxb-base: #07080c;
-            --hxb-glow: 91, 155, 234;
-            --hxb-ice: 207, 224, 255;
-            --hxb-line: 255, 255, 255;
+        #hero > .hx-wall {
+            --hxw-bg: 7, 8, 12;
+            --hxw-blue: 91, 155, 234;
+            --hxw-ice: 207, 224, 255;
+            --hxw-card: 150px;
+            --hxw-gap: 16px;
             position: absolute;
             inset: 0;
             z-index: 0;
             overflow: hidden;
             pointer-events: none;
-            background: var(--hxb-base);
-            -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
-            mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
+            background: rgb(var(--hxw-bg));
+            perspective: 1300px;
+            perspective-origin: 50% 30%;
         }
 
-        html[data-theme="light"] #hero > .hx-backdrop {
-            --hxb-base: #f6f8fc;
-            --hxb-glow: 74, 144, 217;
-            --hxb-ice: 74, 144, 217;
-            --hxb-line: 12, 22, 44;
-        }
+        html[data-theme="light"] #hero > .hx-wall { --hxw-bg: 246, 248, 252; --hxw-blue: 74, 144, 217; }
 
-        #hero > .hx-backdrop > span {
+        .hx-wall__plane {
             position: absolute;
+            left: 50%;
+            top: 50%;
+            display: flex;
+            gap: var(--hxw-gap);
+            height: 240%;
+            transform: translate(-50%, -50%) rotateX(34deg) rotateZ(-16deg);
+            transform-style: preserve-3d;
+        }
+
+        .hx-wall__col {
+            width: var(--hxw-card);
+            height: 100%;
+        }
+
+        .hx-wall__col:nth-child(even) { margin-top: calc(var(--hxw-card) * -.9); }
+
+        .hx-wall__track {
+            display: flex;
+            flex-direction: column;
+            gap: var(--hxw-gap);
+            animation: hxw-up 70s linear infinite;
+            will-change: transform;
+        }
+
+        .hx-wall__col:nth-child(even) .hx-wall__track { animation-name: hxw-down; animation-duration: 84s; }
+        .hx-wall__col:nth-child(3n) .hx-wall__track { animation-duration: 58s; }
+
+        @keyframes hxw-up   { from { transform: translateY(0); }    to { transform: translateY(calc(-50% - var(--hxw-gap) / 2)); } }
+        @keyframes hxw-down { from { transform: translateY(calc(-50% - var(--hxw-gap) / 2)); } to { transform: translateY(0); } }
+
+        .hx-wall__card {
+            position: relative;
             display: block;
+            flex: none;
+            width: 100%;
+            aspect-ratio: 9 / 16;
+            border-radius: 16px;
+            background: #111 center / cover no-repeat;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 20px 40px -18px rgba(0, 0, 0, .8);
+            filter: saturate(.85) brightness(.72);
+            overflow: hidden;
         }
 
-        /* cool light behind the headline */
-        .hx-backdrop__glow {
-            left: 50%;
-            top: 30%;
-            width: max(150vw, 1100px);
-            aspect-ratio: 1.6;
-            transform: translate(-50%, -50%);
-            background:
-                radial-gradient(closest-side at 50% 50%, rgba(var(--hxb-ice), .13), transparent 42%),
-                radial-gradient(closest-side at 50% 52%, rgba(var(--hxb-glow), .20), rgba(var(--hxb-glow), .06) 55%, transparent 100%);
-            animation: hxb-breathe 16s ease-in-out infinite alternate;
+        /* the bits that make a frame read as a video: duration + progress */
+        .hx-wall__card b {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            padding: 3px 6px;
+            font: 600 10px/1 var(--font-tech, ui-monospace, monospace);
+            letter-spacing: .06em;
+            color: #fff;
+            background: rgba(0, 0, 0, .45);
+            border-radius: 5px;
         }
 
-        html[data-theme="light"] .hx-backdrop__glow { opacity: .75; }
-
-        /* fine pixel grid, only around the headline */
-        .hx-backdrop__grid {
-            inset: 0;
-            background-image:
-                linear-gradient(rgba(var(--hxb-line), .055) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(var(--hxb-line), .055) 1px, transparent 1px);
-            background-size: 36px 36px;
-            background-position: 50% 0;
-            -webkit-mask-image: radial-gradient(ellipse 62% 46% at 50% 34%, #000 0%, rgba(0, 0, 0, .55) 45%, transparent 100%);
-            mask-image: radial-gradient(ellipse 62% 46% at 50% 34%, #000 0%, rgba(0, 0, 0, .55) 45%, transparent 100%);
+        .hx-wall__card::after {
+            content: "";
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            bottom: 12px;
+            height: 3px;
+            border-radius: 3px;
+            background: linear-gradient(90deg, rgba(255, 255, 255, .9) var(--p, 38%), rgba(255, 255, 255, .25) var(--p, 38%));
         }
 
-        /* horizon arc the phone rises from */
-        .hx-backdrop__horizon {
-            left: 50%;
-            top: 45%;
-            width: max(260vw, 1000px);
-            aspect-ratio: 1;
-            transform: translateX(-50%);
-            border-radius: 50%;
-            border-top: 1px solid rgba(var(--hxb-ice), .42);
-            background: radial-gradient(closest-side at 50% 50%, transparent 96%, rgba(var(--hxb-glow), .10) 99.4%, rgba(var(--hxb-glow), .0) 100%),
-                linear-gradient(to bottom, rgba(var(--hxb-glow), .09), transparent 6%);
+        .hx-wall__card:nth-child(3n)::after { --p: 64%; }
+        .hx-wall__card:nth-child(4n)::after { --p: 17%; }
+
+        /* picked for you */
+        .hx-wall__card.is-hot {
+            filter: saturate(1.1) brightness(1);
             box-shadow:
-                0 -1px 0 rgba(var(--hxb-ice), .10),
-                0 -24px 80px -12px rgba(var(--hxb-glow), .32);
+                inset 0 0 0 2px rgba(var(--hxw-ice), .95),
+                0 0 0 6px rgba(var(--hxw-blue), .18),
+                0 0 60px 6px rgba(var(--hxw-blue), .45);
+            animation: hxw-hot 4.5s ease-in-out infinite;
         }
 
-        /* a touch of film grain so the gradients don't band */
-        .hx-backdrop__grain {
-            inset: -50%;
-            opacity: .07;
+        .hx-wall__card.is-hot::after { background: linear-gradient(90deg, rgb(var(--hxw-blue)) 72%, rgba(255, 255, 255, .25) 72%); }
+
+        @keyframes hxw-hot {
+            0%, 100% { box-shadow: inset 0 0 0 2px rgba(var(--hxw-ice), .95), 0 0 0 6px rgba(var(--hxw-blue), .18), 0 0 60px 6px rgba(var(--hxw-blue), .45); }
+            50%      { box-shadow: inset 0 0 0 2px rgba(var(--hxw-ice), .6),  0 0 0 3px rgba(var(--hxw-blue), .08), 0 0 30px 0 rgba(var(--hxw-blue), .2); }
+        }
+
+        /* dark core behind the words, blue light bleeding out of it */
+        .hx-wall__shade {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 72% 34% at 50% 37%, rgba(var(--hxw-bg), .94) 0%, rgba(var(--hxw-bg), .86) 45%, rgba(var(--hxw-bg), .35) 100%),
+                radial-gradient(ellipse 90% 50% at 50% 36%, rgba(var(--hxw-blue), .16), transparent 70%),
+                linear-gradient(to bottom, rgba(var(--hxw-bg), .9) 0%, rgba(var(--hxw-bg), .15) 14%, rgba(var(--hxw-bg), .15) 58%, rgba(var(--hxw-bg), .85) 82%, rgb(var(--hxw-bg)) 100%);
+        }
+
+        /* a scan line sweeping the wall, like the feed being read */
+        .hx-wall__scan {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            height: 140px;
+            background: linear-gradient(to bottom, transparent, rgba(var(--hxw-blue), .10) 70%, rgba(var(--hxw-ice), .35) 99%, transparent);
+            mix-blend-mode: screen;
+            animation: hxw-scan 7s cubic-bezier(.5, 0, .5, 1) infinite;
+            opacity: .8;
+        }
+
+        @keyframes hxw-scan {
+            from { transform: translateY(-160px); }
+            to   { transform: translateY(110vh); }
+        }
+
+        .hx-wall__grain {
+            position: absolute;
+            inset: 0;
+            opacity: .08;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
             mix-blend-mode: overlay;
         }
 
-        html[data-theme="light"] .hx-backdrop__grain { opacity: .035; mix-blend-mode: multiply; }
+        html[data-theme="light"] .hx-wall__card { filter: saturate(.8) brightness(.95); }
+        html[data-theme="light"] .hx-wall__scan { mix-blend-mode: normal; opacity: .5; }
+        html[data-theme="light"] .hx-wall__grain { opacity: .03; }
 
-        @keyframes hxb-breathe {
-            from { opacity: .82; transform: translate(-50%, -50%) scale(.96); }
-            to   { opacity: 1;   transform: translate(-50%, -50%) scale(1.04); }
+        @media (max-width: 1024px) {
+            #hero > .hx-wall { --hxw-card: 112px; --hxw-gap: 12px; }
+            .hx-wall__plane { top: 30%; height: 160%; }
+            .hx-wall__card { border-radius: 12px; }
+            .hx-wall__card b { font-size: 8px; right: 7px; top: 7px; }
+            .hx-wall__card::after { left: 7px; right: 7px; bottom: 8px; height: 2px; }
+            .hx-wall__shade {
+                background:
+                    radial-gradient(ellipse 95% 30% at 50% 36%, rgba(var(--hxw-bg), .92) 0%, rgba(var(--hxw-bg), .8) 50%, rgba(var(--hxw-bg), .2) 100%),
+                    radial-gradient(ellipse 110% 40% at 50% 34%, rgba(var(--hxw-blue), .24), transparent 70%),
+                    linear-gradient(to bottom, rgba(var(--hxw-bg), .85) 0%, rgba(var(--hxw-bg), .2) 10%, rgba(var(--hxw-bg), .25) 40%, rgba(var(--hxw-bg), .92) 52%, rgb(var(--hxw-bg)) 100%);
+            }
         }
 
         @media (min-width: 1025px) {
-            .hx-backdrop__glow { left: 38%; top: 46%; width: 1500px; }
-            .hx-backdrop__grid {
-                -webkit-mask-image: radial-gradient(ellipse 48% 52% at 36% 46%, #000 0%, rgba(0, 0, 0, .5) 45%, transparent 100%);
-                mask-image: radial-gradient(ellipse 48% 52% at 36% 46%, #000 0%, rgba(0, 0, 0, .5) 45%, transparent 100%);
+            .hx-wall__plane { left: 64%; }
+            .hx-wall__shade {
+                background:
+                    radial-gradient(ellipse 46% 50% at 27% 50%, rgba(var(--hxw-bg), .95) 0%, rgba(var(--hxw-bg), .82) 50%, rgba(var(--hxw-bg), .25) 100%),
+                    radial-gradient(ellipse 50% 60% at 30% 48%, rgba(var(--hxw-blue), .14), transparent 70%),
+                    linear-gradient(to bottom, rgba(var(--hxw-bg), .9) 0%, rgba(var(--hxw-bg), .1) 16%, rgba(var(--hxw-bg), .1) 80%, rgb(var(--hxw-bg)) 100%);
             }
-            .hx-backdrop__horizon { left: 72%; top: 70%; width: 2400px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .hx-backdrop__glow { animation: none; }
+            .hx-wall__track, .hx-wall__card.is-hot, .hx-wall__scan { animation: none; }
+            .hx-wall__scan { display: none; }
         }
 
-        html.gfx-lite .hx-backdrop__glow { animation: none; }
+        html.gfx-lite .hx-wall__scan { display: none; }
     </style>
 </head>
 
@@ -4610,11 +4688,19 @@
     <main class="main">
         <!-- HERO SECTION -->
         <section class="section section--hero hero--shimmer" id="hero" data-inview>
-            <div class="hx-backdrop" aria-hidden="true">
-                <span class="hx-backdrop__glow"></span>
-                <span class="hx-backdrop__grid"></span>
-                <span class="hx-backdrop__horizon"></span>
-                <span class="hx-backdrop__grain"></span>
+            <div class="hx-wall" aria-hidden="true">
+                <div class="hx-wall__plane">
+                    <div class="hx-wall__col"><div class="hx-wall__track"><i class="hx-wall__card" style="background-image:url(/datariot-info/world/engine-test.webp)"><b>0:31</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/kilauea-lava.webp)"><b>0:31</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/world/pillars.webp)"><b>0:20</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-bear.jpg)"><b>0:26</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-lidar.jpg)"><b>0:12</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/engine-test.webp)"><b>0:31</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/kilauea-lava.webp)"><b>0:31</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/world/pillars.webp)"><b>0:20</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-bear.jpg)"><b>0:26</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-lidar.jpg)"><b>0:12</b></i></div></div>
+                    <div class="hx-wall__col"><div class="hx-wall__track"><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/feed-dirt-line.jpg)"><b>0:22</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-tower.jpg)"><b>0:14</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/world/earth.webp)"><b>0:40</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/orvelis-volcano.webp)"><b>0:35</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/engine-test.webp)"><b>0:31</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/feed-dirt-line.jpg)"><b>0:22</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-tower.jpg)"><b>0:14</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/world/earth.webp)"><b>0:40</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/orvelis-volcano.webp)"><b>0:35</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/engine-test.webp)"><b>0:31</b></i></div></div>
+                    <div class="hx-wall__col"><div class="hx-wall__track"><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-bear.jpg)"><b>0:26</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-lidar.jpg)"><b>0:12</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/assets/hero-clip.jpg)"><b>0:14</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/feed-cold-drop.jpg)"><b>0:18</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/feed-dirt-line.jpg)"><b>0:22</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-bear.jpg)"><b>0:26</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-lidar.jpg)"><b>0:12</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/assets/hero-clip.jpg)"><b>0:14</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/feed-cold-drop.jpg)"><b>0:18</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/feed-dirt-line.jpg)"><b>0:22</b></i></div></div>
+                    <div class="hx-wall__col"><div class="hx-wall__track"><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/orvelis-volcano.webp)"><b>0:35</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/engine-test.webp)"><b>0:31</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/world/kilauea-lava.webp)"><b>0:31</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/pillars.webp)"><b>0:20</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-bear.jpg)"><b>0:26</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/orvelis-volcano.webp)"><b>0:35</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/engine-test.webp)"><b>0:31</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/world/kilauea-lava.webp)"><b>0:31</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/pillars.webp)"><b>0:20</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-bear.jpg)"><b>0:26</b></i></div></div>
+                    <div class="hx-wall__col"><div class="hx-wall__track"><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/feed-cold-drop.jpg)"><b>0:18</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/feed-dirt-line.jpg)"><b>0:22</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/assets/reel-tower.jpg)"><b>0:14</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/earth.webp)"><b>0:40</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/orvelis-volcano.webp)"><b>0:35</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/feed-cold-drop.jpg)"><b>0:18</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/feed-dirt-line.jpg)"><b>0:22</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/assets/reel-tower.jpg)"><b>0:14</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/earth.webp)"><b>0:40</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/orvelis-volcano.webp)"><b>0:35</b></i></div></div>
+                    <div class="hx-wall__col"><div class="hx-wall__track"><i class="hx-wall__card" style="background-image:url(/datariot-info/world/pillars.webp)"><b>0:20</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-bear.jpg)"><b>0:26</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/assets/reel-lidar.jpg)"><b>0:12</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/hero-clip.jpg)"><b>0:14</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/feed-cold-drop.jpg)"><b>0:18</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/pillars.webp)"><b>0:20</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/reel-bear.jpg)"><b>0:26</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/assets/reel-lidar.jpg)"><b>0:12</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/hero-clip.jpg)"><b>0:14</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/feed-cold-drop.jpg)"><b>0:18</b></i></div></div>
+                    <div class="hx-wall__col"><div class="hx-wall__track"><i class="hx-wall__card" style="background-image:url(/datariot-info/world/earth.webp)"><b>0:40</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/orvelis-volcano.webp)"><b>0:35</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/world/engine-test.webp)"><b>0:31</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/kilauea-lava.webp)"><b>0:31</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/pillars.webp)"><b>0:20</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/earth.webp)"><b>0:40</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/assets/orvelis-volcano.webp)"><b>0:35</b></i><i class="hx-wall__card is-hot" style="background-image:url(/datariot-info/world/engine-test.webp)"><b>0:31</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/kilauea-lava.webp)"><b>0:31</b></i><i class="hx-wall__card" style="background-image:url(/datariot-info/world/pillars.webp)"><b>0:20</b></i></div></div>
+                </div>
+                <span class="hx-wall__shade"></span>
+                <span class="hx-wall__scan"></span>
+                <span class="hx-wall__grain"></span>
             </div>
             <div class="datariot-depth-field" aria-hidden="true"><span
                     class="datariot-depth-field__orb datariot-depth-field__orb--one"></span><span
