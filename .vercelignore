@@ -1,0 +1,10 @@
+# Agent tooling folders are not part of the site; keep them out of Vercel builds
+.agent
+.agents
+.claude
+.codex
+.devin
+.gemini
+.grok
+.vscode
+.copilot-access-test
