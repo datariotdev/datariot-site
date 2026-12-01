@@ -4171,6 +4171,120 @@
     </style>
     <link rel="stylesheet" href="/datariot-info/world/world.css?v=world-feed-3">
     <script defer src="/datariot-info/world/world.js?v=world-feed-3"></script>
+    <style id="hero-backdrop-v2">
+        /* Hero backdrop: one calm, product-made scene instead of a photo.
+           A cool light rises behind the headline, a fine pixel grid fades out
+           around it, and a horizon arc carries the eye down to the phone.
+           Pure CSS: no image to load, nothing fighting the text. */
+        #hero > .datariot-depth-field,
+        #hero > .hero__sky-scene,
+        #hero .hero__ambient-glow,
+        #hero .birds-container {
+            display: none !important;
+        }
+
+        #hero { isolation: isolate; }
+
+        #hero > .hx-backdrop {
+            --hxb-base: #07080c;
+            --hxb-glow: 91, 155, 234;
+            --hxb-ice: 207, 224, 255;
+            --hxb-line: 255, 255, 255;
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+            background: var(--hxb-base);
+            -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
+        }
+
+        html[data-theme="light"] #hero > .hx-backdrop {
+            --hxb-base: #f6f8fc;
+            --hxb-glow: 74, 144, 217;
+            --hxb-ice: 74, 144, 217;
+            --hxb-line: 12, 22, 44;
+        }
+
+        #hero > .hx-backdrop > span {
+            position: absolute;
+            display: block;
+        }
+
+        /* cool light behind the headline */
+        .hx-backdrop__glow {
+            left: 50%;
+            top: 30%;
+            width: max(150vw, 1100px);
+            aspect-ratio: 1.6;
+            transform: translate(-50%, -50%);
+            background:
+                radial-gradient(closest-side at 50% 50%, rgba(var(--hxb-ice), .13), transparent 42%),
+                radial-gradient(closest-side at 50% 52%, rgba(var(--hxb-glow), .20), rgba(var(--hxb-glow), .06) 55%, transparent 100%);
+            animation: hxb-breathe 16s ease-in-out infinite alternate;
+        }
+
+        html[data-theme="light"] .hx-backdrop__glow { opacity: .75; }
+
+        /* fine pixel grid, only around the headline */
+        .hx-backdrop__grid {
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(var(--hxb-line), .055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(var(--hxb-line), .055) 1px, transparent 1px);
+            background-size: 36px 36px;
+            background-position: 50% 0;
+            -webkit-mask-image: radial-gradient(ellipse 62% 46% at 50% 34%, #000 0%, rgba(0, 0, 0, .55) 45%, transparent 100%);
+            mask-image: radial-gradient(ellipse 62% 46% at 50% 34%, #000 0%, rgba(0, 0, 0, .55) 45%, transparent 100%);
+        }
+
+        /* horizon arc the phone rises from */
+        .hx-backdrop__horizon {
+            left: 50%;
+            top: 45%;
+            width: max(260vw, 1000px);
+            aspect-ratio: 1;
+            transform: translateX(-50%);
+            border-radius: 50%;
+            border-top: 1px solid rgba(var(--hxb-ice), .42);
+            background: radial-gradient(closest-side at 50% 50%, transparent 96%, rgba(var(--hxb-glow), .10) 99.4%, rgba(var(--hxb-glow), .0) 100%),
+                linear-gradient(to bottom, rgba(var(--hxb-glow), .09), transparent 6%);
+            box-shadow:
+                0 -1px 0 rgba(var(--hxb-ice), .10),
+                0 -24px 80px -12px rgba(var(--hxb-glow), .32);
+        }
+
+        /* a touch of film grain so the gradients don't band */
+        .hx-backdrop__grain {
+            inset: -50%;
+            opacity: .07;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            mix-blend-mode: overlay;
+        }
+
+        html[data-theme="light"] .hx-backdrop__grain { opacity: .035; mix-blend-mode: multiply; }
+
+        @keyframes hxb-breathe {
+            from { opacity: .82; transform: translate(-50%, -50%) scale(.96); }
+            to   { opacity: 1;   transform: translate(-50%, -50%) scale(1.04); }
+        }
+
+        @media (min-width: 1025px) {
+            .hx-backdrop__glow { left: 38%; top: 46%; width: 1500px; }
+            .hx-backdrop__grid {
+                -webkit-mask-image: radial-gradient(ellipse 48% 52% at 36% 46%, #000 0%, rgba(0, 0, 0, .5) 45%, transparent 100%);
+                mask-image: radial-gradient(ellipse 48% 52% at 36% 46%, #000 0%, rgba(0, 0, 0, .5) 45%, transparent 100%);
+            }
+            .hx-backdrop__horizon { left: 72%; top: 70%; width: 2400px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .hx-backdrop__glow { animation: none; }
+        }
+
+        html.gfx-lite .hx-backdrop__glow { animation: none; }
+    </style>
 </head>
 
 <body>
@@ -4496,6 +4610,12 @@
     <main class="main">
         <!-- HERO SECTION -->
         <section class="section section--hero hero--shimmer" id="hero" data-inview>
+            <div class="hx-backdrop" aria-hidden="true">
+                <span class="hx-backdrop__glow"></span>
+                <span class="hx-backdrop__grid"></span>
+                <span class="hx-backdrop__horizon"></span>
+                <span class="hx-backdrop__grain"></span>
+            </div>
             <div class="datariot-depth-field" aria-hidden="true"><span
                     class="datariot-depth-field__orb datariot-depth-field__orb--one"></span><span
                     class="datariot-depth-field__orb datariot-depth-field__orb--two"></span><span
