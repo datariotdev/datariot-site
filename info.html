@@ -5691,7 +5691,7 @@
                             --sub: #8E90A0;
                             --line: rgba(216, 231, 250, .12);
                             display: grid;
-                            grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+                            grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
                             gap: clamp(28px, 4vw, 56px);
                             align-items: start;
                             color: #EEEEF0;
@@ -5702,8 +5702,8 @@
                         #features .rx2-clip video {
                             display: block;
                             width: 100%;
-                            aspect-ratio: 4 / 5;
-                            object-fit: cover;
+                            aspect-ratio: 16 / 9;
+                            object-fit: contain;
                             border-radius: 18px;
                             background: #000;
                             box-shadow: 0 0 0 1px var(--line);
@@ -5809,9 +5809,6 @@
                         html[data-theme="light"] #features .rx2-orv p b { color: #07080C; }
                         #features .rx2-orv .flow-link { white-space: nowrap; }
 
-                        @media (max-width: 860px) {
-                            #features .rx2 { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-                            #features .rx2-clip video { aspect-ratio: 4 / 3.4; }
                             #features .rx2-right { position: relative; padding-left: 22px; }
                             #features .rx2-wire {
                                 position: absolute;
@@ -5831,6 +5828,8 @@
                             #features .rx2-meta { margin-top: 2px; }
                             #features .rx2-stance { margin-top: 8px; }
                             #features .rx2-orv { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+                                                @media (max-width: 860px) {
+                            #features .rx2 { grid-template-columns: minmax(0, 1fr); gap: 24px; }
                         }
                         @media (prefers-reduced-motion: reduce) {
                             #features .rx2-wire { animation: none; }
