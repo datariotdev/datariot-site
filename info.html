@@ -5810,17 +5810,22 @@
                         #features .rx3-card {
                             position: absolute;
                             top: 0;
-                            width: min(100%, 420px);
+                            width: min(100%, 500px);
                             display: grid;
-                            grid-template-columns: 92px minmax(0, 1fr);
-                            gap: 16px;
-                            padding: 12px;
+                            grid-template-columns: 132px minmax(0, 1fr);
+                            gap: 18px;
+                            padding: 14px;
                             border-radius: 16px;
                             background: var(--bg);
                             box-shadow: 0 0 0 1px var(--ice), 0 24px 60px -30px rgba(216, 231, 250, .45);
                             transition: left .5s cubic-bezier(.65, 0, .35, 1);
                         }
-                        #features .rx3-card .rx3-eq { width: 92px; height: 122px; border-radius: 10px; background: rgba(0, 0, 0, .25); }
+                        #features .rx3-card .rx3-eq { width: 132px; height: 176px; border-radius: 12px; background: #06070A; box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .14); }
+                        #features .rx3-quote .w { opacity: .18; transition: opacity .18s ease; }
+                        #features .rx3-quote .w.on { opacity: 1; }
+                        #features .rx3-rec { display: flex; align-items: center; gap: 8px; margin-top: 12px; font: 600 10px/1 'JetBrains Mono', ui-monospace, monospace; color: var(--sub); }
+                        #features .rx3-rec i { width: 7px; height: 7px; background: var(--ice); animation: faqx-blink 1s step-end infinite; }
+                        #features .rx3-rec b { flex: 1; height: 3px; background: linear-gradient(90deg, var(--ice) var(--p, 0%), rgba(216, 231, 250, .15) var(--p, 0%)); }
                         html[data-theme="light"] #features .rx3-card .rx3-eq { background: rgba(255, 255, 255, .6); }
                         #features .rx3-stance {
                             display: inline-flex;
@@ -5860,8 +5865,8 @@
                         #features .rx3-orv .flow-link { white-space: nowrap; }
 
                         @media (max-width: 680px) {
-                            #features .rx3-card { grid-template-columns: 70px minmax(0, 1fr); gap: 12px; }
-                            #features .rx3-card .rx3-eq { width: 70px; height: 96px; }
+                            #features .rx3-card { grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 12px; }
+                            #features .rx3-card .rx3-eq { width: 96px; height: 128px; }
                             #features .rx3-quote { font-size: 14.5px; }
                             #features .rx3-orv { grid-template-columns: minmax(0, 1fr); gap: 10px; }
                         }
@@ -5899,6 +5904,7 @@
                                 <span class="rx3-label rx3-who">@lina.k · reply · 0:24</span>
                                 <span class="rx3-stance">Builds on</span>
                                 <p class="rx3-quote">Emotion tells me what matters. Logic checks what to do about it.</p>
+                                <span class="rx3-rec" aria-hidden="true"><i></i><b></b><span class="rx3-time">0:00</span></span>
                             </div>
                             <canvas class="rx3-veil" aria-hidden="true"></canvas>
                         </div>
@@ -5935,6 +5941,7 @@
                             var veil = card.querySelector('.rx3-veil'), vctx = veil.getContext('2d');
                             var holdUntil = 0, FALLBACK = 42, active = -1, inView = false, raf = 0, clock0 = 0, burstAt = -1, revealAt = -1, order = [];
                             var levels = new Float32Array(9);
+                            var rec = card.querySelector('.rx3-rec b'), recT = card.querySelector('.rx3-time'), talkAt = 0, words = [];
                             var fly = root.querySelector('.rx3-fly'), flyctx = fly.getContext('2d'), parts = [], flyAt = -1;
                             var screenEl = root.querySelector('.rx3-screen');
                             function ink() { return document.documentElement.getAttribute('data-theme') === 'light' ? '7,8,12' : '216,231,250'; }
@@ -5971,15 +5978,20 @@
                                 var m = marks[i];
                                 marks.forEach(function (k, j) { k.classList.toggle('is-on', j === i); });
                                 card.dataset.stance = m.dataset.stance;
-                                who.textContent = m.dataset.handle + ' · replied at ' + fmt(+m.dataset.at * dur());
+                                who.textContent = m.dataset.handle + ' · at ' + fmt(+m.dataset.at * dur());
                                 stance.textContent = m.dataset.stanceLabel;
-                                quote.textContent = m.dataset.quote;
+                                quote.innerHTML = '';
+                                words = m.dataset.quote.split(' ').map(function (w, k) {
+                                    var sp = document.createElement('span'); sp.className = 'w' + (reduce ? ' on' : ''); sp.textContent = w + ' ';
+                                    quote.appendChild(sp); return sp;
+                                });
+                                talkAt = performance.now() + (animate && !reduce ? 900 : 0);
                                 place(i);
                                 stage.style.height = card.offsetHeight + 'px';
                                 if (animate && !reduce) {
                                     burstAt = -1;
                                     try { if (video && video.readyState >= 2) { snctx.drawImage(video, 0, 0, 128, 72); burstAt = performance.now(); launch(); } } catch (e) { }
-                                    revealAt = performance.now() + (burstAt > 0 ? 420 : 0);
+                                    revealAt = performance.now() + (burstAt > 0 ? 700 : 0);
                                     order = [];
                                     for (var k = 0; k < veil.width * veil.height; k++) order.push(k);
                                     for (var r = order.length - 1; r > 0; r--) { var q = Math.floor(Math.random() * (r + 1)); var t = order[r]; order[r] = order[q]; order[q] = t; }
@@ -5993,7 +6005,7 @@
                                 try { data = snctx.getImageData(0, 0, 128, 72).data; } catch (e) { return; }
                                 var GX = 32, GY = 18, cw = sr.width / GX, ch = sr.height / GY;
                                 parts = [];
-                                for (var i = 0; i < 260; i++) {
+                                for (var i = 0; i < 420; i++) {
                                     var gx = Math.floor(Math.random() * GX), gy = Math.floor(Math.random() * GY);
                                     var px = 4 * ((gy * 4 + 2) * 128 + gx * 4 + 2);
                                     parts.push({
@@ -6002,7 +6014,8 @@
                                         ty: (cr.top - rr.top + 8 + Math.random() * (cr.height - 16)) * dpr,
                                         s0: Math.max(cw, ch) * dpr * .92, s1: 5 * dpr,
                                         c: 'rgb(' + data[px] + ',' + data[px + 1] + ',' + data[px + 2] + ')',
-                                        d: Math.random() * 260 + (gy / GY) * 140, bend: (Math.random() - .5) * 160 * dpr
+                                        d: Math.random() * 180 + (gy / GY) * 120, bend: (Math.random() - .5) * 220 * dpr,
+                                        vx: (Math.random() - .5) * 420 * dpr, vy: (Math.random() - .8) * 300 * dpr
                                     });
                                 }
                                 flyAt = performance.now();
@@ -6010,26 +6023,33 @@
                             function drawFly(t) {
                                 if (flyAt < 0) return;
                                 var W = fly.width, H = fly.height, done = true, rgb = ink();
-                                flyctx.clearRect(0, 0, W, H);
+                                flyctx.globalCompositeOperation = 'destination-out';
+                                flyctx.fillStyle = 'rgba(0,0,0,.45)';
+                                flyctx.fillRect(0, 0, W, H);
+                                flyctx.globalCompositeOperation = 'source-over';
                                 for (var i = 0; i < parts.length; i++) {
-                                    var p = parts[i], k = (t - flyAt - p.d) / 760;
+                                    var p = parts[i], k = (t - flyAt - p.d) / 1150;
                                     if (k < 0) { done = false; k = 0; }
                                     if (k >= 1) continue;
                                     done = false;
-                                    var e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-                                    var x = p.sx + (p.tx - p.sx) * e + Math.sin(Math.PI * e) * p.bend;
-                                    var y = p.sy + (p.ty - p.sy) * e;
+                                    // 0..0.3: burst outward from the frame; 0.3..1: pulled into the card
+                                    var bx = p.sx + p.vx * Math.min(k, .3) * (1 - Math.min(k, .3) * 1.4);
+                                    var by = p.sy + p.vy * Math.min(k, .3) + 900 * Math.pow(Math.min(k, .3), 2) * (window.devicePixelRatio || 1);
+                                    var k2 = Math.max(0, (k - .3) / .7);
+                                    var e = k2 < .5 ? 4 * k2 * k2 * k2 : 1 - Math.pow(-2 * k2 + 2, 3) / 2;
+                                    var x = bx + (p.tx - bx) * e + Math.sin(Math.PI * e) * p.bend;
+                                    var y = by + (p.ty - by) * e;
                                     var sz = p.s0 + (p.s1 - p.s0) * e;
                                     flyctx.globalAlpha = 1 - Math.max(0, (k - .8) / .2);
-                                    flyctx.fillStyle = k > .55 ? 'rgb(' + rgb + ')' : p.c;
+                                    flyctx.fillStyle = k > .62 ? 'rgb(' + rgb + ')' : p.c;
                                     flyctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
                                 }
                                 flyctx.globalAlpha = 1;
-                                card.classList.toggle('is-landing', !done && t - flyAt > 500);
+                                card.classList.toggle('is-landing', !done && t - flyAt > 800);
                                 if (done) { flyAt = -1; card.classList.remove('is-landing'); flyctx.clearRect(0, 0, W, H); }
                             }
                             function drawBurst(t) {
-                                var k = Math.max(0, (t - burstAt) / 700);
+                                var k = Math.max(0, (t - burstAt) / 950);
                                 if (burstAt < 0 || k >= 1) { fx.style.opacity = 0; return; }
                                 var block = Math.round(4 + 22 * Math.sin(Math.PI * Math.min(1, k)));
                                 small.width = Math.max(4, Math.round(64 * 4 / block)); small.height = Math.max(2, Math.round(36 * 4 / block));
@@ -6052,18 +6072,38 @@
                                 if (k >= 1) revealAt = -1;
                             }
                             function drawEq(t) {
-                                var W = eq.width, H = eq.height, COLS = 9, ROWS = 12;
+                                // A pixel person replying on camera: head + shoulders in ice,
+                                // eyes that blink, a mouth that moves while the words appear.
+                                var W = eq.width, H = eq.height, C = 15, R = 20;
                                 if (!W) return;
-                                var px = Math.min(W / (COLS + 2), H / (ROWS + 2)), d = px * .72, ox = (W - COLS * px) / 2, oy = (H - ROWS * px) / 2, rgb = ink();
+                                var px = Math.min(W / C, H / R), d = px * .78, ox = (W - C * px) / 2, oy = (H - R * px) / 2, rgb = ink();
+                                var seed = active + 1, spoken = Math.max(0, t - talkAt) / 1000;
+                                var talking = !reduce && t > talkAt && spoken < words.length * .32 + .2;
+                                var mouth = talking ? Math.max(0, Math.sin(t / 70) * .6 + Math.sin(t / 37 + seed) * .4) : 0;
+                                var blink = !reduce && (t % 3400) < 140;
+                                var nWords = Math.min(words.length, Math.floor(spoken / .32));
+                                for (var k = 0; k < words.length; k++) words[k].classList.toggle('on', reduce || k < nWords);
+                                var total = parseInt((marks[active] && marks[active].dataset.dur || '0:20').split(':')[1], 10) || 20;
+                                var prog = Math.min(1, spoken / (words.length * .32 + .2));
+                                if (rec) rec.style.setProperty('--p', (prog * 100).toFixed(1) + '%');
+                                if (recT) recT.textContent = '0:' + ('0' + Math.round(prog * total)).slice(-2);
                                 ectx.clearRect(0, 0, W, H);
-                                for (var x = 0; x < COLS; x++) {
-                                    var s = t / 1000 * 7 + active;
-                                    var v = reduce ? .4 : .5 + .5 * Math.sin(s + x * .9) * Math.sin(s * .37 + x * 1.7);
-                                    var target = (.22 + .78 * Math.abs(v)) * (1 - Math.abs(x - 4) / 9 * .9);
-                                    levels[x] += (target - levels[x]) * .25;
-                                    var lit = Math.max(1, Math.round(levels[x] * ROWS)), top = Math.round((ROWS - lit) / 2);
-                                    for (var y = 0; y < ROWS; y++) {
-                                        ectx.fillStyle = 'rgba(' + rgb + ',' + (y >= top && y < top + lit ? 1 : .08) + ')';
+                                for (var y = 0; y < R; y++) {
+                                    for (var x = 0; x < C; x++) {
+                                        var dx = x - 7, head = (dx * dx) / (4.1 * 4.1) + ((y - 7.5) * (y - 7.5)) / (5.4 * 5.4) <= 1;
+                                        var hair = y <= 3 + ((x + seed) % 3 === 0 ? 1 : 0) && head && (seed % 3 !== 2 || y <= 2);
+                                        var body = y >= 14 && Math.abs(dx) <= 2 + (y - 14) * 1.35;
+                                        var neck = y >= 12 && y < 14 && Math.abs(dx) <= 1;
+                                        var a = .06;
+                                        if (head || body || neck) {
+                                            a = .5 + .4 * Math.max(0, 1 - (Math.abs(dx) / 6)) - (y > 15 ? .12 : 0);
+                                            if (hair) a = .95;
+                                            var eye = y === 6 && (x === 5 || x === 9);
+                                            if (eye) a = blink ? .55 : .02;
+                                            var mo = Math.round(mouth * 2);
+                                            if (y >= 10 && y <= 9 + Math.max(1, mo) && Math.abs(dx) <= (mo ? 1 + (y === 10 ? 1 : 0) : 1) && head) a = mouth > .15 ? .02 : (y === 10 ? .2 : a);
+                                        }
+                                        ectx.fillStyle = 'rgba(' + rgb + ',' + a + ')';
                                         ectx.fillRect(ox + x * px + (px - d) / 2, oy + y * px + (px - d) / 2, d, d);
                                     }
                                 }
