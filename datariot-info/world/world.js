@@ -17,7 +17,8 @@
       const video = document.createElement('video');
       video.controls = true;
       video.playsInline = true;
-      video.poster = link.querySelector('img').src;
+      const img = link.querySelector('img');
+      video.poster = link.dataset.poster || (img ? img.src : '');
       video.src = src;
       media.replaceChildren(video);
       video.play().catch(() => { }); // Native controls remain available.
@@ -108,6 +109,7 @@
   globe.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
     touched = performance.now();
+    if (stop !== 0) go(0, true);
     drag = { x: event.clientX, rotation };
     globe.setPointerCapture(event.pointerId);
   });
@@ -123,8 +125,8 @@
     turn(step ? rotation + step : event.key === 'Home' ? 0 : 359);
   });
 
-  // Clips pinned where they happened. Forward projection of the same
-  // orthographic view the canvas draws: map longitude = view longitude + rotation.
+  // Pins: forward projection of the same orthographic view the canvas draws
+  // (map longitude = view longitude + rotation).
   const T = 19 * Math.PI / 180;
   const pins = [...section.querySelectorAll('.wf2-pin')].map(el => ({
     el, lat: +el.dataset.lat * Math.PI / 180, lng: +el.dataset.lng
@@ -138,66 +140,110 @@
       const Z = Math.cos(p.lat) * Math.cos(a);
       const y = Y * Math.cos(T) - Z * Math.sin(T);
       const z = Y * Math.sin(T) + Z * Math.cos(T);
-      const vis = Math.max(0, Math.min(1, (z - .08) / .22));
       p.el.style.transform = `translate(${((X + 1) / 2 * size).toFixed(1)}px, ${((1 - y) / 2 * size).toFixed(1)}px)`;
-      p.el.style.setProperty('--vis', vis.toFixed(3));
-      p.el.classList.toggle('is-front', vis > .5);
-      p.el.classList.toggle('is-flip', X > .12);
-      p.el.tabIndex = vis > .5 ? 0 : -1;
+      p.el.style.setProperty('--vis', Math.max(0, Math.min(1, (z - .08) / .22)).toFixed(3));
     });
   }
 
-  // A clip from beyond Earth rides an orbit around the globe.
+  // ---- The tour: Earth -> Kilauea -> leaving Earth -> Pillars of Creation -> Earth.
   const stage = section.querySelector('.wf2-stage');
-  const sat = section.querySelector('.wf2-sat');
-  let orbit = Math.PI * .35;
-  function fly() {
-    if (!sat || !stage) return;
-    const g = globe.getBoundingClientRect(), st = stage.getBoundingClientRect();
-    const cx = g.left - st.left + g.width / 2, cy = g.top - st.top + g.height / 2;
-    // Narrow screens get a near-polar orbit so the card never leaves the stage.
-    const narrow = st.width < 560;
-    const tiltDeg = narrow ? -66 : -14;
-    const TILT = tiltDeg * Math.PI / 180;
-    const half = (sat.offsetWidth || 200) / 2;
-    const R = narrow ? g.width * .58 : Math.max(g.width * .56, Math.min(g.width * .74, cx - half - 6, st.width - cx - half - 6));
-    stage.style.setProperty('--orbit-tilt', tiltDeg + 'deg');
-    const r = R * .27;
-    stage.style.setProperty('--orbit-w', (R * 2).toFixed(1) + 'px');
-    const x = R * Math.cos(orbit), y = r * Math.sin(orbit);
-    const px = cx + x * Math.cos(TILT) - y * Math.sin(TILT);
-    const py = cy + x * Math.sin(TILT) + y * Math.cos(TILT);
-    const front = Math.sin(orbit);
-    const k = (front + 1) / 2;
-    sat.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -50%) scale(${(.78 + .22 * k).toFixed(3)})`;
-    sat.style.opacity = (.35 + .65 * k).toFixed(3);
-    sat.style.zIndex = front > 0 ? 4 : 1;
-    sat.classList.toggle('is-front', front > -.15);
-    sat.tabIndex = front > -.15 ? 0 : -1;
+  const tourRows = [...section.querySelectorAll('.wf-row[data-stop]')];
+  const dots = [...section.querySelectorAll('.wf3-dots [data-go]')];
+  const panel = section.querySelector('.wf3-panel');
+  const pVideo = panel.querySelector('video');
+  const pSmall = panel.querySelector('small');
+  const pStrong = panel.querySelector('strong');
+  const watch = panel.querySelector('.wf3-watch');
+  const placeEl = section.querySelector('.wf3-place span');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const HOLD = [4200, 9000, 8000, 9000];
+  const HAWAII = 360 - 155.29;            // rotation that centres Kilauea
+  let stop = -1, timer = 0, tween = 0, inView = false, touched = 0, spinRaf = 0, last = 0, started = false;
+
+  function tweenTo(target, ms) {
+    cancelAnimationFrame(tween);
+    const from = rotation;
+    let delta = ((target - from) % 360 + 540) % 360 - 180;
+    if (reduce) { turn(target); return; }
+    const t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / ms);
+      const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      turn(from + delta * e);
+      if (k < 1) tween = requestAnimationFrame(step);
+    };
+    tween = requestAnimationFrame(step);
   }
 
-  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let touched = 0, inView = false, last = 0, raf = 0;
-  function loop(now) {
-    raf = 0;
+  function showPanel(row) {
+    panel.classList.remove('is-on');
+    pVideo.pause();
+    if (!row) return;
+    setTimeout(() => {
+      if (stop !== +row.dataset.stop) return;
+      pVideo.poster = row.dataset.poster;
+      if (pVideo.dataset.src !== row.dataset.video) {
+        pVideo.dataset.src = row.dataset.video;
+        pVideo.src = row.dataset.video;
+      }
+      pSmall.textContent = row.dataset.place.split(' · ')[0] + ' · ' + row.dataset.dur;
+      pStrong.textContent = row.dataset.short;
+      watch.href = row.href;
+      watch.dataset.video = row.dataset.video;
+      watch.dataset.title = row.dataset.title;
+      watch.dataset.poster = row.dataset.poster;
+      watch.setAttribute('aria-label', 'Watch ' + row.dataset.title + ', ' + row.dataset.dur);
+      panel.classList.add('is-on');
+      if (!reduce && inView) { const p = pVideo.play(); if (p && p.catch) p.catch(() => { }); }
+    }, reduce ? 0 : (stop === 1 ? 1500 : 1100));
+  }
+
+  function go(n, manual) {
+    stop = n;
+    clearTimeout(timer);
+    stage.dataset.stop = n;
+    tourRows.forEach(r => r.classList.toggle('is-active', +r.dataset.stop === n));
+    dots.forEach(d => d.setAttribute('aria-pressed', String(+d.dataset.go === n)));
+    section.style.setProperty('--hold', HOLD[n] + 'ms');
+    const row = tourRows.find(r => +r.dataset.stop === n);
+    placeEl.textContent = row ? row.dataset.place : 'Earth · drag to spin';
+    if (n === 1) tweenTo(HAWAII, 1400);
+    showPanel(row);
+    if (!reduce && !manual) timer = setTimeout(() => { if (inView) go((n + 1) % 4); }, HOLD[n]);
+    if (manual && !reduce) timer = setTimeout(() => { if (inView) go((n + 1) % 4); }, HOLD[n] + 6000);
+  }
+
+  tourRows.forEach(r => r.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    go(+r.dataset.stop, true);
+  }));
+  dots.forEach(d => d.addEventListener('click', () => go(+d.dataset.go, true)));
+
+  // Slow spin while at the overview; drag pauses it.
+  function spin(now) {
+    spinRaf = 0;
     if (!inView) return;
     const dt = Math.min(.05, (now - (last || now)) / 1000);
     last = now;
-    if (!drag && now - touched > 2500) turn(rotation - dt * 7);
-    if (!sat || !sat.matches(':hover, :focus-visible')) orbit += dt * (Math.PI * 2 / 34);
-    fly();
-    raf = requestAnimationFrame(loop);
+    if (stop === 0 && !drag && now - touched > 2500) turn(rotation - dt * 9);
+    spinRaf = requestAnimationFrame(spin);
   }
+
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(entries => {
       inView = entries[0].isIntersecting;
       if (inView) {
         turn(rotation);
-        fly();
-        if (!reduce && !raf) { last = 0; raf = requestAnimationFrame(loop); }
+        if (!started) { started = true; go(0); }
+        else if (!reduce) { clearTimeout(timer); timer = setTimeout(() => go((stop + 1) % 4), 1500); }
+        if (stop > 0 && !reduce) { const p = pVideo.play(); if (p && p.catch) p.catch(() => { }); }
+        if (!reduce && !spinRaf) { last = 0; spinRaf = requestAnimationFrame(spin); }
+      } else {
+        clearTimeout(timer);
+        pVideo.pause();
       }
-    }, { rootMargin: '100px' }).observe(stage || globe);
-  } else { turn(rotation); fly(); }
-  window.addEventListener('resize', () => { place(); fly(); });
+    }, { threshold: .25 }).observe(stage);
+  } else { turn(rotation); go(0); }
+  window.addEventListener('resize', place);
 })();
-

@@ -28,25 +28,71 @@ html[data-theme="dark"] #global.world-feed {
 .world-feed .wf-feed-link {display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;color:var(--accent);font-size:14px;font-weight:600}
 .wf-feed-link svg {width:16px}
 
-/* the list */
-.wf-next {margin-top:22px;min-width:0}
-.world-feed .wf-next h3 {padding-bottom:4px;font:600 11px/1 'JetBrains Mono', ui-monospace, monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--sub)}
-.wf-row {display:grid;grid-template-columns:52px 1fr 30px;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);min-width:0;transition:transform .25s ease}
-.wf-thumb {position:relative;display:block;width:100%;height:64px;border-radius:9px;overflow:hidden;background:var(--wash)}
+/* the tour stops */
+.wf-next {margin-top:26px;min-width:0;display:grid;gap:8px}
+.wf-row {position:relative;display:grid;grid-template-columns:48px 1fr;gap:14px;align-items:center;padding:10px 12px 12px 10px;border-radius:14px;border:1px solid transparent;min-width:0;cursor:pointer;transition:background .3s ease,border-color .3s ease,opacity .3s ease;opacity:.55}
+.wf-row.is-active {opacity:1;background:rgba(var(--glow),.06);border-color:rgba(var(--glow),.22)}
+.wf-thumb {position:relative;display:block;width:100%;height:60px;border-radius:9px;overflow:hidden;background:var(--wash)}
 .wf-thumb img {width:100%;height:100%;display:block;object-fit:cover}
 .wf-thumb small {position:absolute;right:3px;bottom:3px;z-index:1;border-radius:4px;background:#07080Ccc;color:#fff;padding:1px 4px;font:600 9.5px/1.4 'JetBrains Mono', ui-monospace, monospace}
-.wf-by {display:block;color:var(--sub);font-size:12.5px;font-weight:500;line-height:1.35}
-.wf-row-copy strong {display:block;margin-top:2px;color:var(--ink);font-size:clamp(16px,1.4vw,19px);line-height:1.2;font-weight:650;letter-spacing:-.03em}
-.wf-row-play {display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:var(--paper);background:var(--ice)}
-.wf-row-play svg {width:12px;height:12px}
-@media(hover:hover) {
-  .wf-row:hover {transform:translateX(4px)}
-  .world-reel:hover strong,.wf-feed-link:hover {text-decoration:underline;text-underline-offset:3px}
+.wf-by {display:block;color:var(--sub);font:600 10.5px/1.3 'JetBrains Mono', ui-monospace, monospace;letter-spacing:.08em;text-transform:uppercase}
+.wf-row-copy strong {display:block;margin-top:4px;color:var(--ink);font-size:clamp(16px,1.35vw,18.5px);line-height:1.2;font-weight:650;letter-spacing:-.03em}
+.wf-row-bar {position:absolute;left:12px;right:12px;bottom:5px;height:2px;border-radius:2px;background:rgba(var(--glow),.12);overflow:hidden;opacity:0}
+.wf-row-bar i {display:block;height:100%;background:var(--ice);transform-origin:left;transform:scaleX(0)}
+.wf-row.is-active .wf-row-bar {opacity:1}
+.wf-row.is-active .wf-row-bar i {animation:wf3-progress var(--hold,9000ms) linear forwards}
+@keyframes wf3-progress {to{transform:scaleX(1)}}
+@media(hover:hover){ .wf-row:hover {opacity:1} .wf-feed-link:hover {text-decoration:underline;text-underline-offset:3px} }
+.world-feed .wf-feed-link {margin-top:14px}
+
+/* the stage: a window onto space */
+.wf2-stage {
+  position:relative;overflow:hidden;isolation:isolate;
+  height:clamp(460px,46vw,620px);border-radius:28px;
+  background:radial-gradient(ellipse at 50% 60%, #0E1422 0%, #07080C 70%);
+  box-shadow:0 0 0 1px rgba(var(--glow),.14), 0 40px 100px -50px rgba(var(--glow),.45);
 }
 
-/* the stage */
-.wf2-stage {position:relative;min-height:clamp(420px,46vw,640px);display:grid;place-items:center}
-.wf2-globe {position:relative;z-index:2;width:min(100%, clamp(300px,36vw,500px));aspect-ratio:1}
+/* stars: two layers, they streak when we leave Earth */
+.wf3-stars {
+  position:absolute;inset:-60% -10%;z-index:0;pointer-events:none;
+  background-image:
+    radial-gradient(1.2px 1.2px at 20px 30px, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 90px 120px, rgba(216,231,250,.9) 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 150px 60px, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 60px 170px, rgba(216,231,250,.7) 50%, transparent 51%),
+    radial-gradient(1px 1px at 170px 190px, rgba(255,255,255,.8) 50%, transparent 51%);
+  background-size:200px 200px;opacity:.55;
+  transition:opacity 1s ease, transform 1.4s cubic-bezier(.65,0,.35,1);
+}
+.wf3-stars--far {background-size:120px 120px;opacity:.3;transform:scale(.8)}
+.wf2-stage[data-stop="2"] .wf3-stars,
+.wf2-stage[data-stop="3"] .wf3-stars {animation:wf3-warp .9s linear infinite}
+.wf2-stage[data-stop="2"] .wf3-stars {opacity:.8;transform:scaleY(3.2)}
+.wf2-stage[data-stop="3"] .wf3-stars {opacity:.5;animation-duration:6s}
+.wf2-stage[data-stop="2"] .wf3-stars--far {transform:scaleY(2) scale(.8);animation-duration:1.6s}
+@keyframes wf3-warp {from{background-position:0 0} to{background-position:0 200px}}
+
+/* the nebula we arrive at */
+.wf3-nebula {
+  position:absolute;inset:-10%;z-index:0;pointer-events:none;
+  background:url(/datariot-info/world/pillars.webp) center / cover no-repeat;
+  opacity:0;transform:scale(1.35);filter:saturate(.75) brightness(.8);
+  transition:opacity 1.6s ease, transform 2.6s cubic-bezier(.2,.8,.2,1);
+}
+.wf3-nebula::after {content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%, transparent 30%, #07080C 85%)}
+.wf2-stage[data-stop="3"] .wf3-nebula {opacity:.75;transform:scale(1)}
+
+/* the globe and its moves */
+.wf2-globe {
+  position:absolute;left:50%;top:50%;z-index:2;
+  width:min(72%, clamp(280px,32vw,440px));aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  transition:transform 1.6s cubic-bezier(.65,0,.35,1), opacity 1.2s ease;
+}
+.wf2-stage[data-stop="1"] .wf2-globe {transform:translate(-68%,-46%) scale(1.75);transition-delay:.9s}
+.wf2-stage[data-stop="2"] .wf2-globe {transform:translate(-50%,40%) scale(1.15)}
+.wf2-stage[data-stop="3"] .wf2-globe {transform:translate(-50%,160%) scale(.6);opacity:0}
 .wf2-globe::before {
   content:"";position:absolute;inset:-18%;border-radius:50%;z-index:-1;pointer-events:none;
   background:radial-gradient(closest-side, rgba(var(--glow),.22), rgba(var(--glow),.06) 62%, transparent 100%);
@@ -59,45 +105,45 @@ html[data-theme="dark"] #global.world-feed {
 .world-earth:active {cursor:grabbing}
 .world-earth :is(img,canvas) {position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:50%}
 
-/* orbit ring, split so the front half passes over the globe */
-.wf2-ring {
-  position:absolute;left:50%;top:50%;z-index:1;pointer-events:none;
-  width:var(--orbit-w, calc(min(100%, clamp(300px,36vw,500px)) * 1.48));aspect-ratio:1 / .27;
-  border-radius:50%;border:1px solid rgba(var(--glow),.28);
-  transform:translate(-50%,-50%) rotate(var(--orbit-tilt,-14deg));
-}
-.wf2-ring--front {z-index:3;border-color:rgba(var(--glow),.5);clip-path:inset(50% 0 0 0);box-shadow:0 6px 18px -6px rgba(var(--glow),.45)}
-
-/* pins */
+/* the pin on Kilauea */
 .wf2-pins {position:absolute;inset:0;z-index:3;pointer-events:none}
-.wf2-pin {position:absolute;left:0;top:0;opacity:var(--vis,0);transition:opacity .2s linear}
-.wf2-pin.is-front {pointer-events:auto}
-.wf2-dot {position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--ice);box-shadow:0 0 0 3px rgba(7,8,12,.55), 0 0 16px rgba(var(--glow),.9)}
+.wf2-pin {position:absolute;left:0;top:0;opacity:0;transition:opacity .5s ease}
+.wf2-stage[data-stop="1"] .wf2-pin {opacity:var(--vis,0);transition-delay:1.8s}
+.wf2-dot {position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--ice);box-shadow:0 0 0 3px rgba(7,8,12,.55), 0 0 16px rgba(var(--glow),.9)}
 .wf2-dot::after {content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--ice);animation:wf2-ping 2s ease-out infinite}
-@keyframes wf2-ping {from{transform:scale(1);opacity:.9} to{transform:scale(3.2);opacity:0}}
-.wf2-pin::before {content:"";position:absolute;left:0;top:-1px;width:34px;height:2px;background:linear-gradient(90deg,var(--ice),rgba(var(--glow),.2));transform:rotate(-32deg);transform-origin:left center}
-.wf2-pin .wf2-card {position:absolute;left:26px;top:-74px}
-.wf2-pin.is-flip::before {left:auto;right:0;transform:rotate(32deg);transform-origin:right center;background:linear-gradient(270deg,var(--ice),rgba(var(--glow),.2))}
-.wf2-pin.is-flip .wf2-card {left:auto;right:26px}
+@keyframes wf2-ping {from{transform:scale(1);opacity:.9} to{transform:scale(3.4);opacity:0}}
 
-/* clip cards (pin + orbit) */
-.wf2-card {
-  display:flex;align-items:center;gap:10px;width:max-content;max-width:240px;padding:6px 12px 6px 6px;
-  border-radius:14px;color:#EEEEF0;background:rgba(14,16,23,.82);
-  border:1px solid rgba(216,231,250,.28);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-  box-shadow:0 18px 40px -16px rgba(0,0,0,.8), 0 0 24px -6px rgba(216,231,250,.35);
-  transition:border-color .2s ease, transform .2s ease;
+/* where we are */
+.wf3-place {
+  position:absolute;left:18px;top:18px;z-index:5;display:inline-flex;align-items:center;gap:8px;
+  padding:7px 11px;border-radius:999px;color:#EEEEF0;background:rgba(7,8,12,.6);border:1px solid rgba(216,231,250,.2);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  font:600 11px/1 'JetBrains Mono', ui-monospace, monospace;letter-spacing:.04em;
 }
-.wf2-card img {width:42px;height:56px;border-radius:9px;object-fit:cover;flex:none}
-.wf2-card small {display:block;font:600 10px/1.3 'JetBrains Mono', ui-monospace, monospace;letter-spacing:.04em;color:#8E90A0}
-.wf2-card strong {display:block;margin-top:3px;font-size:15px;font-weight:650;line-height:1.2;letter-spacing:-.02em}
-.world-reel:hover .wf2-card, .world-reel:focus-visible .wf2-card {border-color:#D8E7FA;transform:translateY(-2px)}
+.wf3-place i {width:7px;height:7px;border-radius:50%;background:#D8E7FA;box-shadow:0 0 10px #D8E7FA;animation:wf2-blink 1.4s ease-in-out infinite}
+@keyframes wf2-blink {50%{opacity:.3}}
 
-.wf2-sat {position:absolute;left:0;top:0;z-index:4;will-change:transform,opacity;pointer-events:none}
-.wf2-sat.is-front {pointer-events:auto}
-.wf2-sat .wf2-card {position:relative}
-.wf2-sat .wf2-card::before {content:"";position:absolute;left:50%;top:100%;width:8px;height:8px;margin:2px 0 0 -4px;border-radius:50%;background:#D8E7FA;box-shadow:0 0 12px #D8E7FA}
+/* the clip at each stop */
+.wf3-panel {
+  position:absolute;right:18px;bottom:18px;z-index:6;width:clamp(190px,18vw,236px);
+  border-radius:18px;overflow:hidden;background:#0E1017;
+  box-shadow:0 0 0 1px rgba(216,231,250,.3), 0 30px 70px -20px rgba(0,0,0,.9), 0 0 50px -10px rgba(216,231,250,.35);
+  opacity:0;transform:translateY(16px) scale(.94);transform-origin:80% 100%;pointer-events:none;
+  transition:opacity .45s ease, transform .6s cubic-bezier(.2,1.2,.3,1);
+}
+.wf3-panel.is-on {opacity:1;transform:none;pointer-events:auto}
+.wf3-panel video {display:block;width:100%;aspect-ratio:9/13;object-fit:cover;background:#000}
+.wf3-panel-bar {display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;color:#EEEEF0}
+.wf3-panel-bar > span {flex:1;min-width:0}
+.wf3-panel-bar small {display:block;font:600 9.5px/1.3 'JetBrains Mono', ui-monospace, monospace;color:#8E90A0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf3-panel-bar strong {display:block;margin-top:2px;font-size:14px;font-weight:650;line-height:1.2;letter-spacing:-.02em}
+.world-feed .wf3-watch {flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px 0 9px;border-radius:999px;color:#07080C;background:#D8E7FA;font-size:12.5px;font-weight:700}
+.wf3-watch svg {width:13px;height:13px}
+
+/* tour dots */
+.wf3-dots {position:absolute;left:18px;bottom:20px;z-index:6;display:flex;gap:8px}
+.wf3-dots button {width:8px;height:8px;padding:0;border:0;border-radius:999px;background:rgba(216,231,250,.3);cursor:pointer;transition:width .4s ease, background .3s ease}
+.wf3-dots button[aria-pressed="true"] {width:26px;background:#D8E7FA}
 
 /* dialog (unchanged behaviour) */
 .world-dialog {position:fixed;inset:0;margin:auto;width:min(400px,94vw);max-height:93dvh;padding:0;overflow:auto;border:0;border-radius:16px;background:var(--paper);color:var(--ink);font-family:inherit}
@@ -110,20 +156,24 @@ html[data-theme="dark"] #global.world-feed {
 .world-open-post svg {width:15px}
 
 @media(max-width:900px) {
-  .wf2 {grid-template-columns:minmax(0,1fr);gap:8px}
+  .wf2 {grid-template-columns:minmax(0,1fr);gap:14px}
   .wf2-copy {display:contents}
-  .wf2-kicker, .world-feed .wf2 h2, .world-feed .wf2-lede, .world-feed .wf-feed-link {order:1}
-  .wf2-stage {order:2;min-height:0;padding:70px 0 80px}
-  .wf-next {order:3;margin-top:0}
+  .wf2-kicker, .world-feed .wf2 h2, .world-feed .wf2-lede {order:1}
+  .wf2-stage {order:2;height:min(118vw,520px);border-radius:22px;margin-top:6px}
+  .wf-next {order:3;margin-top:4px}
+  .world-feed .wf-feed-link {order:4}
   .world-feed .wf2 h2 {font-size:44px}
-  .wf2-globe {width:min(78vw,340px)}
-  .wf2-card {max-width:200px;padding:5px 10px 5px 5px;gap:8px}
-  .wf2-card img {width:34px;height:46px}
-  .wf2-card strong {font-size:13.5px}
-  .wf2-pin .wf2-card {left:18px;top:-66px}
-  .wf2-pin.is-flip .wf2-card {left:auto;right:18px}
-  .wf2-stage {padding:80px 0 80px}
+  .wf2-globe {width:76%}
+  .wf2-stage[data-stop="1"] .wf2-globe {transform:translate(-80%,-58%) scale(1.6)}
+  .wf2-stage[data-stop="2"] .wf2-globe {transform:translate(-50%,46%) scale(1.15)}
+  .wf3-panel {width:44%;right:12px;bottom:12px}
+  .wf3-panel video {aspect-ratio:9/12}
+  .wf3-panel-bar {flex-wrap:wrap;gap:8px;padding:9px}
+  .world-feed .wf3-watch {width:100%;justify-content:center}
+  .wf3-place {left:12px;top:12px;font-size:10px}
+  .wf3-dots {left:14px;bottom:16px}
 }
 @media (prefers-reduced-motion: reduce) {
-  .wf2-dot::after {animation:none}
+  .wf2-dot::after, .wf3-stars, .wf3-place i, .wf-row.is-active .wf-row-bar i {animation:none !important}
+  .wf2-globe, .wf3-nebula, .wf3-panel {transition-duration:.01s !important}
 }
