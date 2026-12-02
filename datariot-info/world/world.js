@@ -41,66 +41,84 @@
     media.replaceChildren();
   });
 
-  // Orthographic projection of the Blue Marble day map. Precompute the visible
-  // hemisphere once. Turning it only shifts the longitude sampled per pixel.
+  // Datariot-style globe: the Blue Marble map reduced to a land mask, drawn as
+  // a grid of square ice pixels on an orthographic sphere. Land is lit by a
+  // soft key light; the ocean is a faint dot field so the sphere still reads.
   const globe = section.querySelector('.world-earth');
   const canvas = globe.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  let texture, columns, rows, light, rim, pixels, width;
+  let mask, mw, mh, cells, n, step;
   let rotation = +globe.getAttribute('aria-valuenow') || 33;
   let pending = false;
+  let ink = '#D8E7FA', inkAt = 0;
   const map = new Image();
   map.onload = () => {
     const buffer = document.createElement('canvas');
-    width = buffer.width = map.width;
-    buffer.height = map.height;
+    mw = buffer.width = map.width;
+    mh = buffer.height = map.height;
     const source = buffer.getContext('2d');
     source.drawImage(map, 0, 0);
-    texture = source.getImageData(0, 0, width, map.height).data;
-    const n = Math.min(640, Math.ceil(globe.clientWidth * (window.devicePixelRatio || 1)));
-    canvas.width = canvas.height = n;
-    pixels = ctx.createImageData(n, n);
-    columns = new Int32Array(n * n);
-    rows = new Int32Array(n * n);
-    light = new Float32Array(n * n);
-    rim = new Float32Array(n * n);
-    const tilt = 19 * Math.PI / 180;
-    for (let i = 0; i < columns.length; i++) {
-      const x = ((i % n + .5) / n - .5) * 2;
-      const y = (.5 - (Math.floor(i / n) + .5) / n) * 2;
-      const radius = Math.hypot(x, y);
-      if (radius >= 1) continue;
-      const z = Math.sqrt(1 - radius * radius);
-      const lng = Math.atan2(x, z * Math.cos(tilt) - y * Math.sin(tilt));
-      const lat = Math.asin(y * Math.cos(tilt) + z * Math.sin(tilt));
-      columns[i] = Math.floor((.5 + lng / (2 * Math.PI)) * width);
-      rows[i] = Math.floor((.5 - lat / Math.PI) * (map.height - 1)) * width;
-      light[i] = .46 + .54 * Math.max(0, -.44 * x + .4 * y + .8 * z);
-      rim[i] = (1 - z) ** 4;
-      pixels.data[i * 4 + 3] = 255 * Math.min(1, (1 - radius) * n);
+    const px = source.getImageData(0, 0, mw, mh).data;
+    mask = new Uint8Array(mw * mh);
+    for (let i = 0; i < mask.length; i++) {
+      const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2];
+      mask[i] = (g > b + 4 || r > b + 4 || r + g + b > 520) ? 1 : 0;
     }
+    const dpr = window.devicePixelRatio || 1;
+    n = Math.min(1100, Math.ceil(globe.clientWidth * dpr));
+    canvas.width = canvas.height = n;
+    const across = globe.clientWidth < 360 ? 64 : 84;      // pixels across the disc
+    step = n / across;
+    const tilt = 19 * Math.PI / 180;
+    cells = [];
+    for (let gy = 0; gy < across; gy++) {
+      for (let gx = 0; gx < across; gx++) {
+        const x = ((gx + .5) / across - .5) * 2;
+        const y = (.5 - (gy + .5) / across) * 2;
+        const rad = Math.hypot(x, y);
+        if (rad >= .985) continue;
+        const z = Math.sqrt(1 - rad * rad);
+        const lng = Math.atan2(x, z * Math.cos(tilt) - y * Math.sin(tilt));
+        const lat = Math.asin(y * Math.cos(tilt) + z * Math.sin(tilt));
+        cells.push({
+          x: gx * step, y: gy * step,
+          col: (.5 + lng / (2 * Math.PI)) * mw,
+          row: Math.floor((.5 - lat / Math.PI) * (mh - 1)) * mw,
+          light: .3 + .7 * Math.max(0, -.4 * x + .45 * y + .8 * z),
+          edge: z
+        });
+      }
+    }
+    globe.classList.add('is-ready');
     draw();
   };
   function draw() {
     pending = false;
-    const offset = Math.round(rotation * width / 360);
-    const dest = pixels.data;
-    for (let i = 0; i < columns.length; i++) {
-      if (!dest[i * 4 + 3]) continue;
-      const j = 4 * (rows[i] + (columns[i] + offset) % width);
-      dest[4 * i] = texture[j] * light[i] + rim[i] * 43;
-      dest[4 * i + 1] = texture[j + 1] * light[i] + rim[i] * 75;
-      dest[4 * i + 2] = texture[j + 2] * light[i] + rim[i] * 108;
+    const now = performance.now();
+    if (now - inkAt > 1000) { ink = getComputedStyle(section).getPropertyValue('--ice').trim() || ink; inkAt = now; }
+    const offset = rotation * mw / 360;
+    ctx.clearRect(0, 0, n, n);
+    ctx.fillStyle = ink;
+    const land = step * .66, sea = Math.max(1, step * .16);
+    for (const c of cells) {
+      const col = Math.floor(c.col + offset) % mw;
+      if (mask[c.row + col]) {
+        ctx.globalAlpha = c.light * (.35 + .65 * Math.min(1, c.edge * 2.2));
+        ctx.fillRect(c.x + (step - land) / 2, c.y + (step - land) / 2, land, land);
+      } else {
+        ctx.globalAlpha = .1 * Math.min(1, c.edge * 3);
+        ctx.fillRect(c.x + (step - sea) / 2, c.y + (step - sea) / 2, sea, sea);
+      }
     }
-    ctx.putImageData(pixels, 0, 0);
+    ctx.globalAlpha = 1;
   }
   function turn(degrees) {
     rotation = ((degrees % 360) + 360) % 360;
     globe.setAttribute('aria-valuenow', Math.round(rotation));
     place();
     if (!map.src) map.src = globe.dataset.map;
-    if (texture && !pending) {
+    if (mask && !pending) {
       pending = true;
       requestAnimationFrame(draw);
     }
