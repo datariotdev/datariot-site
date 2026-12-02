@@ -5692,9 +5692,12 @@
                             --sub: #8E90A0;
                             --line: rgba(216, 231, 250, .12);
                             --bg: #0B0C11;
+                            position: relative;
                             max-width: 920px;
                             color: #EEEEF0;
                         }
+                        #features .rx3-fly { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+                        #features .rx3-card.is-landing { box-shadow: 0 0 0 2px var(--ice), 0 0 50px -6px rgba(216, 231, 250, .7); }
                         html[data-theme="light"] #features .rx3 { --ice: #07080C; --sub: #4c5d70; --line: rgba(7, 8, 12, .12); --bg: #EEF2F8; color: #07080C; }
 
                         #features .rx3-label {
@@ -5901,6 +5904,8 @@
                         </div>
                     </div>
 
+                    <canvas class="rx3-fly" aria-hidden="true"></canvas>
+
                     <div class="rx3-orv">
                         <span class="rx3-label">Orvelis</span>
                         <p><b>They agree emotion carries signal.</b> They split on when to trust it.</p>
@@ -5930,6 +5935,8 @@
                             var veil = card.querySelector('.rx3-veil'), vctx = veil.getContext('2d');
                             var holdUntil = 0, FALLBACK = 42, active = -1, inView = false, raf = 0, clock0 = 0, burstAt = -1, revealAt = -1, order = [];
                             var levels = new Float32Array(9);
+                            var fly = root.querySelector('.rx3-fly'), flyctx = fly.getContext('2d'), parts = [], flyAt = -1;
+                            var screenEl = root.querySelector('.rx3-screen');
                             function ink() { return document.documentElement.getAttribute('data-theme') === 'light' ? '7,8,12' : '216,231,250'; }
                             function bg() { return document.documentElement.getAttribute('data-theme') === 'light' ? '#EEF2F8' : '#0B0C11'; }
                             function dur() { return video && isFinite(video.duration) && video.duration > 0 ? video.duration : FALLBACK; }
@@ -5943,6 +5950,8 @@
                                 eq.width = Math.round(eq.clientWidth * dpr); eq.height = Math.round(eq.clientHeight * dpr);
                                 veil.width = Math.round(veil.clientWidth / 6) || 60; veil.height = Math.round(veil.clientHeight / 6) || 24;
                                 fx.width = 64; fx.height = 36;
+                                var dpr2 = window.devicePixelRatio || 1;
+                                fly.width = Math.round(root.clientWidth * dpr2); fly.height = Math.round(root.scrollHeight * dpr2);
                                 labels();
                             }
                             function labels() {
@@ -5969,12 +5978,55 @@
                                 stage.style.height = card.offsetHeight + 'px';
                                 if (animate && !reduce) {
                                     burstAt = -1;
-                                    try { if (video && video.readyState >= 2) { snctx.drawImage(video, 0, 0, 128, 72); burstAt = performance.now(); } } catch (e) { }
-                                    revealAt = performance.now();
+                                    try { if (video && video.readyState >= 2) { snctx.drawImage(video, 0, 0, 128, 72); burstAt = performance.now(); launch(); } } catch (e) { }
+                                    revealAt = performance.now() + (burstAt > 0 ? 420 : 0);
                                     order = [];
                                     for (var k = 0; k < veil.width * veil.height; k++) order.push(k);
                                     for (var r = order.length - 1; r > 0; r--) { var q = Math.floor(Math.random() * (r + 1)); var t = order[r]; order[r] = order[q]; order[q] = t; }
                                 }
+                            }
+                            function launch() {
+                                var dpr = window.devicePixelRatio || 1;
+                                fly.width = Math.round(root.clientWidth * dpr); fly.height = Math.round(root.scrollHeight * dpr);
+                                var rr = root.getBoundingClientRect(), sr = screenEl.getBoundingClientRect(), cr = card.getBoundingClientRect();
+                                var data;
+                                try { data = snctx.getImageData(0, 0, 128, 72).data; } catch (e) { return; }
+                                var GX = 32, GY = 18, cw = sr.width / GX, ch = sr.height / GY;
+                                parts = [];
+                                for (var i = 0; i < 260; i++) {
+                                    var gx = Math.floor(Math.random() * GX), gy = Math.floor(Math.random() * GY);
+                                    var px = 4 * ((gy * 4 + 2) * 128 + gx * 4 + 2);
+                                    parts.push({
+                                        sx: (sr.left - rr.left + (gx + .5) * cw) * dpr, sy: (sr.top - rr.top + (gy + .5) * ch) * dpr,
+                                        tx: (cr.left - rr.left + 8 + Math.random() * (cr.width - 16)) * dpr,
+                                        ty: (cr.top - rr.top + 8 + Math.random() * (cr.height - 16)) * dpr,
+                                        s0: Math.max(cw, ch) * dpr * .92, s1: 5 * dpr,
+                                        c: 'rgb(' + data[px] + ',' + data[px + 1] + ',' + data[px + 2] + ')',
+                                        d: Math.random() * 260 + (gy / GY) * 140, bend: (Math.random() - .5) * 160 * dpr
+                                    });
+                                }
+                                flyAt = performance.now();
+                            }
+                            function drawFly(t) {
+                                if (flyAt < 0) return;
+                                var W = fly.width, H = fly.height, done = true, rgb = ink();
+                                flyctx.clearRect(0, 0, W, H);
+                                for (var i = 0; i < parts.length; i++) {
+                                    var p = parts[i], k = (t - flyAt - p.d) / 760;
+                                    if (k < 0) { done = false; k = 0; }
+                                    if (k >= 1) continue;
+                                    done = false;
+                                    var e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+                                    var x = p.sx + (p.tx - p.sx) * e + Math.sin(Math.PI * e) * p.bend;
+                                    var y = p.sy + (p.ty - p.sy) * e;
+                                    var sz = p.s0 + (p.s1 - p.s0) * e;
+                                    flyctx.globalAlpha = 1 - Math.max(0, (k - .8) / .2);
+                                    flyctx.fillStyle = k > .55 ? 'rgb(' + rgb + ')' : p.c;
+                                    flyctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+                                }
+                                flyctx.globalAlpha = 1;
+                                card.classList.toggle('is-landing', !done && t - flyAt > 500);
+                                if (done) { flyAt = -1; card.classList.remove('is-landing'); flyctx.clearRect(0, 0, W, H); }
                             }
                             function drawBurst(t) {
                                 var k = Math.max(0, (t - burstAt) / 700);
@@ -5992,7 +6044,7 @@
                             function drawVeil(t) {
                                 var W = veil.width, H = veil.height;
                                 if (revealAt < 0) { vctx.clearRect(0, 0, W, H); return; }
-                                var k = Math.min(1, (t - revealAt) / 650);
+                                var k = Math.max(0, Math.min(1, (t - revealAt) / 650));
                                 vctx.fillStyle = bg();
                                 vctx.clearRect(0, 0, W, H);
                                 var hidden = Math.floor(order.length * (1 - k));
@@ -6029,6 +6081,7 @@
                                 if (idx === -1) idx = 0;                          // before the first mark: show what's coming
                                 if (idx !== active && performance.now() > holdUntil) show(idx, true);
                                 drawBurst(t);
+                                drawFly(t);
                                 drawVeil(t);
                                 drawEq(t);
                                 if (inView && !reduce) raf = requestAnimationFrame(frame);
