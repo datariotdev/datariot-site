@@ -5681,198 +5681,230 @@
                     <p class="flow-intro">Answer a creator on camera. Then use Orvelis to dig into what both sides are
                         saying.</p>
                 </div>
-                <div class="rx2" id="rxThread">
+                <div class="rx3" id="rxThread">
                     <style>
-                        /* Video replies, minimal and pixel: the clip on one side, the
-                           replies as LED tiles that "speak" in turn on the other,
-                           joined by a marching pixel wire. Graphite + ice only. */
-                        #features .rx2 {
+                        /* Replies on the timeline: the clip plays whole; under it a pixel
+                           timeline carries a mark for each video reply. When playback
+                           reaches a mark the frame breaks into pixels for a beat and the
+                           reply card assembles under that second, square by square. */
+                        #features .rx3 {
                             --ice: #D8E7FA;
                             --sub: #8E90A0;
                             --line: rgba(216, 231, 250, .12);
-                            display: grid;
-                            grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
-                            gap: clamp(28px, 4vw, 56px);
-                            align-items: start;
+                            --bg: #0B0C11;
+                            max-width: 920px;
                             color: #EEEEF0;
                         }
-                        html[data-theme="light"] #features .rx2 { --ice: #07080C; --sub: #4c5d70; --line: rgba(7, 8, 12, .12); color: #07080C; }
+                        html[data-theme="light"] #features .rx3 { --ice: #07080C; --sub: #4c5d70; --line: rgba(7, 8, 12, .12); --bg: #EEF2F8; color: #07080C; }
 
-                        #features .rx2-clip { margin: 0; }
-                        #features .rx2-clip video {
-                            display: block;
-                            width: 100%;
-                            aspect-ratio: 16 / 9;
-                            object-fit: contain;
-                            border-radius: 18px;
-                            background: #000;
-                            box-shadow: 0 0 0 1px var(--line);
-                        }
-                        #features .rx2-label {
+                        #features .rx3-label {
                             display: block;
                             font: 600 11px/1 'JetBrains Mono', ui-monospace, monospace;
                             letter-spacing: .14em;
                             text-transform: uppercase;
                             color: var(--sub);
                         }
-                        #features .rx2-clip figcaption { padding-top: 16px; }
-                        #features .rx2-clip p {
-                            margin: 10px 0 0;
-                            font-size: clamp(19px, 1.7vw, 23px);
+                        #features .rx3-q {
+                            margin: 10px 0 18px;
+                            font-size: clamp(19px, 1.8vw, 24px);
                             font-weight: 600;
                             line-height: 1.3;
                             letter-spacing: -.02em;
                         }
 
-                        /* the wire: pixels marching from the clip to the replies */
-                        #features .rx2-wire {
-                            height: 4px;
-                            margin: 0 0 18px;
-                            background: linear-gradient(90deg, var(--ice) 0 4px, transparent 4px 10px) 0 0 / 10px 4px repeat-x;
-                            opacity: .45;
-                            animation: rx2-march .9s linear infinite;
-                        }
-                        @keyframes rx2-march { to { background-position: 10px 0; } }
-
-                        #features .rx2-replies {
-                            display: grid;
-                            grid-template-columns: repeat(3, minmax(0, 1fr));
-                            gap: 14px;
-                            margin: 0;
-                            padding: 0;
-                            list-style: none;
-                        }
-                        #features .rx2-reply {
-                            display: block;
-                            width: 100%;
-                            padding: 0;
-                            text-align: left;
-                            color: inherit;
-                            font: inherit;
-                            background: none;
-                            border: 0;
-                            cursor: pointer;
-                            opacity: .5;
-                            transition: opacity .35s ease;
-                        }
-                        #features .rx2-reply.is-on,
-                        #features .rx2-reply:hover { opacity: 1; }
-                        #features .rx2-reply canvas {
-                            display: block;
-                            width: 100%;
-                            aspect-ratio: 9 / 12;
-                            border-radius: 14px;
-                            background: #0B0C11;
+                        #features .rx3-screen {
+                            position: relative;
+                            border-radius: 18px;
+                            overflow: hidden;
+                            background: #000;
                             box-shadow: 0 0 0 1px var(--line);
-                            transition: box-shadow .35s ease;
                         }
-                        html[data-theme="light"] #features .rx2-reply canvas { background: #EEF2F8; }
-                        #features .rx2-reply.is-on canvas { box-shadow: 0 0 0 1px var(--ice); }
-                        #features .rx2-meta { display: block; margin-top: 14px; }
-                        #features .rx2-stance {
+                        #features .rx3-screen video {
+                            display: block;
+                            width: 100%;
+                            aspect-ratio: 16 / 9;
+                            object-fit: contain;
+                            background: #000;
+                        }
+                        #features .rx3-screen canvas {
+                            position: absolute;
+                            inset: 0;
+                            width: 100%;
+                            height: 100%;
+                            image-rendering: pixelated;
+                            pointer-events: none;
+                            opacity: 0;
+                        }
+
+                        /* the pixel timeline */
+                        #features .rx3-track {
+                            position: relative;
+                            height: 34px;
+                            margin-top: 14px;
+                        }
+                        #features .rx3-cells {
+                            position: absolute;
+                            left: 0;
+                            right: 0;
+                            top: 15px;
+                            height: 4px;
+                            background: linear-gradient(90deg, var(--ice) 0 4px, transparent 4px 7px) 0 0 / 7px 4px repeat-x;
+                            opacity: .18;
+                        }
+                        #features .rx3-played {
+                            position: absolute;
+                            left: 0;
+                            top: 15px;
+                            height: 4px;
+                            width: 0;
+                            background: linear-gradient(90deg, var(--ice) 0 4px, transparent 4px 7px) 0 0 / 7px 4px repeat-x;
+                        }
+                        #features .rx3-mark {
+                            position: absolute;
+                            top: 5px;
+                            width: 24px;
+                            height: 24px;
+                            margin-left: -12px;
+                            padding: 0;
+                            border: 0;
+                            background: none;
+                            cursor: pointer;
+                        }
+                        #features .rx3-mark::before {
+                            content: "";
+                            position: absolute;
+                            left: 6px;
+                            top: 6px;
+                            width: 12px;
+                            height: 12px;
+                            background: var(--bg);
+                            box-shadow: inset 0 0 0 2px var(--ice);
+                            transition: background .2s ease, transform .3s cubic-bezier(.2, 1.4, .4, 1);
+                        }
+                        #features .rx3-mark.is-past::before { background: var(--ice); }
+                        #features .rx3-mark.is-on::before { background: var(--ice); transform: scale(1.35); }
+                        #features .rx3-mark span {
+                            position: absolute;
+                            left: 50%;
+                            top: 100%;
+                            transform: translateX(-50%);
+                            white-space: nowrap;
+                            font: 600 10px/1 'JetBrains Mono', ui-monospace, monospace;
+                            color: var(--sub);
+                        }
+
+                        /* the reply that comes out of that second */
+                        #features .rx3-stage { position: relative; height: 150px; margin-top: 22px; transition: height .3s ease; }
+                        #features .rx3-stem {
+                            position: absolute;
+                            top: -16px;
+                            width: 4px;
+                            height: 16px;
+                            margin-left: -2px;
+                            background: linear-gradient(180deg, var(--ice) 0 4px, transparent 4px 7px) 0 0 / 4px 7px repeat-y;
+                            transition: left .5s cubic-bezier(.65, 0, .35, 1);
+                        }
+                        #features .rx3-card {
+                            position: absolute;
+                            top: 0;
+                            width: min(100%, 420px);
+                            display: grid;
+                            grid-template-columns: 92px minmax(0, 1fr);
+                            gap: 16px;
+                            padding: 12px;
+                            border-radius: 16px;
+                            background: var(--bg);
+                            box-shadow: 0 0 0 1px var(--ice), 0 24px 60px -30px rgba(216, 231, 250, .45);
+                            transition: left .5s cubic-bezier(.65, 0, .35, 1);
+                        }
+                        #features .rx3-card .rx3-eq { width: 92px; height: 122px; border-radius: 10px; background: rgba(0, 0, 0, .25); }
+                        html[data-theme="light"] #features .rx3-card .rx3-eq { background: rgba(255, 255, 255, .6); }
+                        #features .rx3-stance {
                             display: inline-flex;
                             align-items: center;
                             gap: 7px;
-                            margin-top: 10px;
+                            margin-top: 9px;
                             font: 600 10.5px/1 'JetBrains Mono', ui-monospace, monospace;
                             letter-spacing: .12em;
                             text-transform: uppercase;
                         }
-                        #features .rx2-stance::before {
-                            content: "";
-                            width: 7px;
-                            height: 7px;
-                            background: var(--ice);
-                        }
-                        #features [data-stance="push"] .rx2-stance::before { background: none; box-shadow: inset 0 0 0 1.5px var(--ice); }
-                        #features [data-stance="adds"] .rx2-stance::before { background: linear-gradient(90deg, var(--ice) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--ice); }
-                        #features .rx2-q {
-                            display: block;
-                            margin-top: 8px;
-                            font-size: 15px;
-                            font-weight: 600;
-                            line-height: 1.4;
-                            letter-spacing: -.01em;
+                        #features .rx3-stance::before { content: ""; width: 7px; height: 7px; background: var(--ice); }
+                        #features .rx3-card[data-stance="push"] .rx3-stance::before { background: none; box-shadow: inset 0 0 0 1.5px var(--ice); }
+                        #features .rx3-card[data-stance="adds"] .rx3-stance::before { background: linear-gradient(90deg, var(--ice) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--ice); }
+                        #features .rx3-quote { margin: 9px 0 0; font-size: 15.5px; font-weight: 600; line-height: 1.4; }
+                        #features .rx3-veil {
+                            position: absolute;
+                            inset: 0;
+                            width: 100%;
+                            height: 100%;
+                            border-radius: 16px;
+                            pointer-events: none;
+                            image-rendering: pixelated;
                         }
 
-                        #features .rx2-orv {
+                        #features .rx3-orv {
                             display: grid;
                             grid-template-columns: auto minmax(0, 1fr) auto;
                             align-items: baseline;
                             gap: 18px;
-                            margin-top: 30px;
+                            margin-top: 18px;
                             padding-top: 18px;
                             border-top: 1px solid var(--line);
                         }
-                        #features .rx2-orv p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--sub); }
-                        #features .rx2-orv p b { color: inherit; font-weight: 600; color: #EEEEF0; }
-                        html[data-theme="light"] #features .rx2-orv p b { color: #07080C; }
-                        #features .rx2-orv .flow-link { white-space: nowrap; }
+                        #features .rx3-orv p { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--sub); }
+                        #features .rx3-orv p b { font-weight: 600; color: #EEEEF0; }
+                        html[data-theme="light"] #features .rx3-orv p b { color: #07080C; }
+                        #features .rx3-orv .flow-link { white-space: nowrap; }
 
-                            #features .rx2-right { position: relative; padding-left: 22px; }
-                            #features .rx2-wire {
-                                position: absolute;
-                                left: 0;
-                                top: 0;
-                                bottom: 0;
-                                width: 4px;
-                                height: auto;
-                                margin: 0;
-                                background: linear-gradient(180deg, var(--ice) 0 4px, transparent 4px 10px) 0 0 / 4px 10px repeat-y;
-                                animation-name: rx2-march-v;
-                            }
-                            @keyframes rx2-march-v { to { background-position: 0 10px; } }
-                            #features .rx2-replies { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-                            #features .rx2-reply { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 14px; align-items: start; }
-                            #features .rx2-reply canvas { grid-row: span 3; border-radius: 10px; }
-                            #features .rx2-meta { margin-top: 2px; }
-                            #features .rx2-stance { margin-top: 8px; }
-                            #features .rx2-orv { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-                                                @media (max-width: 860px) {
-                            #features .rx2 { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-                        }
-                        @media (prefers-reduced-motion: reduce) {
-                            #features .rx2-wire { animation: none; }
+                        @media (max-width: 680px) {
+                            #features .rx3-card { grid-template-columns: 70px minmax(0, 1fr); gap: 12px; }
+                            #features .rx3-card .rx3-eq { width: 70px; height: 96px; }
+                            #features .rx3-quote { font-size: 14.5px; }
+                            #features .rx3-orv { grid-template-columns: minmax(0, 1fr); gap: 10px; }
                         }
                     </style>
 
-                    <figure class="rx2-clip">
-                        <video autoplay muted loop playsinline webkit-playsinline preload="metadata" aria-label="The original clip">
+                    <span class="rx3-label">Original clip · 3 video replies</span>
+                    <p class="rx3-q">What role should logic and emotion each play in a decision?</p>
+
+                    <div class="rx3-screen">
+                        <video autoplay muted loop playsinline webkit-playsinline preload="auto" aria-label="The original clip">
                             <source src="assets/datariot-video-replies.mp4" type="video/mp4">
                         </video>
-                        <figcaption>
-                            <span class="rx2-label">Original clip · <span id="rxCount">3 video replies</span></span>
-                            <p>What role should logic and emotion each play in a decision?</p>
-                        </figcaption>
-                    </figure>
+                        <canvas aria-hidden="true"></canvas>
+                    </div>
 
-                    <div class="rx2-right">
-                        <div class="rx2-wire" aria-hidden="true"></div>
-                        <ol class="rx2-replies">
-                            <li><button class="rx2-reply" type="button" data-stance="builds">
-                                <canvas aria-hidden="true"></canvas>
-                                <span class="rx2-label rx2-meta">@lina.k · 0:24</span>
-                                <span class="rx2-stance">Builds on</span>
-                                <span class="rx2-q">Emotion tells me what matters. Logic checks what to do about it.</span>
-                            </button></li>
-                            <li><button class="rx2-reply" type="button" data-stance="push">
-                                <canvas aria-hidden="true"></canvas>
-                                <span class="rx2-label rx2-meta">@marcus.dev · 0:41</span>
-                                <span class="rx2-stance">Pushes back</span>
-                                <span class="rx2-q">A gut call is fast pattern-matching. Trust it only where you've had feedback.</span>
-                            </button></li>
-                            <li><button class="rx2-reply" type="button" data-stance="adds">
-                                <canvas aria-hidden="true"></canvas>
-                                <span class="rx2-label rx2-meta">@ava.thinks · 0:33</span>
-                                <span class="rx2-stance">Adds context</span>
-                                <span class="rx2-q">Under stress emotion gets louder. That's when to write the logic out.</span>
-                            </button></li>
-                        </ol>
-                        <div class="rx2-orv">
-                            <span class="rx2-label">Orvelis</span>
-                            <p><b>They agree emotion carries signal.</b> They split on when to trust it.</p>
-                            <a class="flow-link" href="#ai-core">Meet Orvelis AI <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m4 12 8-8M6 4h6v6" /></svg></a>
+                    <div class="rx3-track">
+                        <span class="rx3-cells" aria-hidden="true"></span>
+                        <span class="rx3-played" aria-hidden="true"></span>
+                        <button class="rx3-mark" type="button" data-at=".22" data-handle="@lina.k" data-dur="0:24" data-stance="builds"
+                            data-stance-label="Builds on" data-quote="Emotion tells me what matters. Logic checks what to do about it."
+                            aria-label="Reply from @lina.k"><span></span></button>
+                        <button class="rx3-mark" type="button" data-at=".52" data-handle="@marcus.dev" data-dur="0:41" data-stance="push"
+                            data-stance-label="Pushes back" data-quote="A gut call is fast pattern-matching. Trust it only where you've had feedback."
+                            aria-label="Reply from @marcus.dev"><span></span></button>
+                        <button class="rx3-mark" type="button" data-at=".8" data-handle="@ava.thinks" data-dur="0:33" data-stance="adds"
+                            data-stance-label="Adds context" data-quote="Under stress emotion gets louder. That's when to write the logic out."
+                            aria-label="Reply from @ava.thinks"><span></span></button>
+                    </div>
+
+                    <div class="rx3-stage" aria-live="polite">
+                        <span class="rx3-stem" aria-hidden="true"></span>
+                        <div class="rx3-card" data-stance="builds">
+                            <canvas class="rx3-eq" aria-hidden="true"></canvas>
+                            <div>
+                                <span class="rx3-label rx3-who">@lina.k · reply · 0:24</span>
+                                <span class="rx3-stance">Builds on</span>
+                                <p class="rx3-quote">Emotion tells me what matters. Logic checks what to do about it.</p>
+                            </div>
+                            <canvas class="rx3-veil" aria-hidden="true"></canvas>
                         </div>
+                    </div>
+
+                    <div class="rx3-orv">
+                        <span class="rx3-label">Orvelis</span>
+                        <p><b>They agree emotion carries signal.</b> They split on when to trust it.</p>
+                        <a class="flow-link" href="#ai-core">Meet Orvelis AI <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m4 12 8-8M6 4h6v6" /></svg></a>
                     </div>
 
                     <script>
@@ -5880,77 +5912,151 @@
                             var root = document.getElementById('rxThread');
                             if (!root) return;
                             var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                            var btns = [].slice.call(root.querySelectorAll('.rx2-reply'));
-                            var COLS = 9, ROWS = 12;
-                            var tiles = btns.map(function (b, i) {
-                                return { b: b, c: b.querySelector('canvas'), seed: i * 1.7 + .3, level: new Float32Array(COLS) };
-                            });
-                            var active = 0, inView = false, raf = 0, last = 0, timer = 0, held = 0;
+                            var video = root.querySelector('video');
+                            var fx = root.querySelector('.rx3-screen canvas');
+                            var fctx = fx.getContext('2d');
+                            var small = document.createElement('canvas'), sctx = small.getContext('2d');
+                            var snap = document.createElement('canvas'), snctx = snap.getContext('2d');
+                            snap.width = 128; snap.height = 72;
+                            var played = root.querySelector('.rx3-played');
+                            var marks = [].slice.call(root.querySelectorAll('.rx3-mark'));
+                            var stage = root.querySelector('.rx3-stage');
+                            var stem = root.querySelector('.rx3-stem');
+                            var card = root.querySelector('.rx3-card');
+                            var who = card.querySelector('.rx3-who');
+                            var stance = card.querySelector('.rx3-stance');
+                            var quote = card.querySelector('.rx3-quote');
+                            var eq = card.querySelector('.rx3-eq'), ectx = eq.getContext('2d');
+                            var veil = card.querySelector('.rx3-veil'), vctx = veil.getContext('2d');
+                            var holdUntil = 0, FALLBACK = 42, active = -1, inView = false, raf = 0, clock0 = 0, burstAt = -1, revealAt = -1, order = [];
+                            var levels = new Float32Array(9);
                             function ink() { return document.documentElement.getAttribute('data-theme') === 'light' ? '7,8,12' : '216,231,250'; }
-                            function sizeAll() {
+                            function bg() { return document.documentElement.getAttribute('data-theme') === 'light' ? '#EEF2F8' : '#0B0C11'; }
+                            function dur() { return video && isFinite(video.duration) && video.duration > 0 ? video.duration : FALLBACK; }
+                            function now() {
+                                if (video && isFinite(video.duration) && video.duration > 0 && video.readyState > 1) return video.currentTime;
+                                return ((performance.now() - clock0) / 1000) % FALLBACK;
+                            }
+                            function fmt(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+                            function size() {
                                 var dpr = window.devicePixelRatio || 1;
-                                tiles.forEach(function (t) {
-                                    t.c.width = Math.round(t.c.clientWidth * dpr);
-                                    t.c.height = Math.round(t.c.clientHeight * dpr);
+                                eq.width = Math.round(eq.clientWidth * dpr); eq.height = Math.round(eq.clientHeight * dpr);
+                                veil.width = Math.round(veil.clientWidth / 6) || 60; veil.height = Math.round(veil.clientHeight / 6) || 24;
+                                fx.width = 64; fx.height = 36;
+                                labels();
+                            }
+                            function labels() {
+                                marks.forEach(function (m) {
+                                    m.style.left = (+m.dataset.at * 100) + '%';
+                                    m.querySelector('span').textContent = fmt(+m.dataset.at * dur());
                                 });
                             }
-                            function drawTile(t, now, on) {
-                                var ctx = t.c.getContext('2d'), W = t.c.width, H = t.c.height;
+                            function place(i) {
+                                var m = marks[i], x = +m.dataset.at * stage.clientWidth;
+                                stem.style.left = x + 'px';
+                                var w = card.offsetWidth, left = Math.max(0, Math.min(stage.clientWidth - w, x - w / 2));
+                                card.style.left = left + 'px';
+                            }
+                            function show(i, animate) {
+                                active = i;
+                                var m = marks[i];
+                                marks.forEach(function (k, j) { k.classList.toggle('is-on', j === i); });
+                                card.dataset.stance = m.dataset.stance;
+                                who.textContent = m.dataset.handle + ' · replied at ' + fmt(+m.dataset.at * dur());
+                                stance.textContent = m.dataset.stanceLabel;
+                                quote.textContent = m.dataset.quote;
+                                place(i);
+                                stage.style.height = card.offsetHeight + 'px';
+                                if (animate && !reduce) {
+                                    burstAt = -1;
+                                    try { if (video && video.readyState >= 2) { snctx.drawImage(video, 0, 0, 128, 72); burstAt = performance.now(); } } catch (e) { }
+                                    revealAt = performance.now();
+                                    order = [];
+                                    for (var k = 0; k < veil.width * veil.height; k++) order.push(k);
+                                    for (var r = order.length - 1; r > 0; r--) { var q = Math.floor(Math.random() * (r + 1)); var t = order[r]; order[r] = order[q]; order[q] = t; }
+                                }
+                            }
+                            function drawBurst(t) {
+                                var k = Math.max(0, (t - burstAt) / 700);
+                                if (burstAt < 0 || k >= 1) { fx.style.opacity = 0; return; }
+                                var block = Math.round(4 + 22 * Math.sin(Math.PI * Math.min(1, k)));
+                                small.width = Math.max(4, Math.round(64 * 4 / block)); small.height = Math.max(2, Math.round(36 * 4 / block));
+                                try {
+                                    sctx.drawImage(snap, 0, 0, small.width, small.height);
+                                    fctx.imageSmoothingEnabled = false;
+                                    fctx.clearRect(0, 0, fx.width, fx.height);
+                                    fctx.drawImage(small, 0, 0, fx.width, fx.height);
+                                    fx.style.opacity = (1 - Math.pow(k, 3)).toFixed(3);
+                                } catch (e) { fx.style.opacity = 0; }
+                            }
+                            function drawVeil(t) {
+                                var W = veil.width, H = veil.height;
+                                if (revealAt < 0) { vctx.clearRect(0, 0, W, H); return; }
+                                var k = Math.min(1, (t - revealAt) / 650);
+                                vctx.fillStyle = bg();
+                                vctx.clearRect(0, 0, W, H);
+                                var hidden = Math.floor(order.length * (1 - k));
+                                for (var i = 0; i < hidden; i++) { var c = order[i]; vctx.fillRect(c % W, Math.floor(c / W), 1, 1); }
+                                if (k >= 1) revealAt = -1;
+                            }
+                            function drawEq(t) {
+                                var W = eq.width, H = eq.height, COLS = 9, ROWS = 12;
                                 if (!W) return;
-                                var px = Math.min(W / (COLS + 2), H / (ROWS + 2)), d = px * .72;
-                                var ox = (W - COLS * px) / 2, oy = (H - ROWS * px) / 2, rgb = ink();
-                                ctx.clearRect(0, 0, W, H);
+                                var px = Math.min(W / (COLS + 2), H / (ROWS + 2)), d = px * .72, ox = (W - COLS * px) / 2, oy = (H - ROWS * px) / 2, rgb = ink();
+                                ectx.clearRect(0, 0, W, H);
                                 for (var x = 0; x < COLS; x++) {
-                                    var target;
-                                    if (on && !reduce) {
-                                        var s = now / 1000 * 7 + t.seed;
-                                        var v = .5 + .5 * Math.sin(s + x * .9) * Math.sin(s * .37 + x * 1.7);
-                                        var talk = .55 + .45 * Math.sin(now / 1000 * 2.3 + t.seed);
-                                        target = (.25 + .75 * Math.abs(v) * talk) * (1 - Math.abs(x - (COLS - 1) / 2) / COLS * .9);
-                                    } else {
-                                        target = .08 + .04 * Math.sin(x * 1.3 + t.seed);
-                                    }
-                                    t.level[x] += (target - t.level[x]) * .25;
-                                    var lit = Math.max(1, Math.round(t.level[x] * ROWS));
-                                    var top = Math.round((ROWS - lit) / 2);
+                                    var s = t / 1000 * 7 + active;
+                                    var v = reduce ? .4 : .5 + .5 * Math.sin(s + x * .9) * Math.sin(s * .37 + x * 1.7);
+                                    var target = (.22 + .78 * Math.abs(v)) * (1 - Math.abs(x - 4) / 9 * .9);
+                                    levels[x] += (target - levels[x]) * .25;
+                                    var lit = Math.max(1, Math.round(levels[x] * ROWS)), top = Math.round((ROWS - lit) / 2);
                                     for (var y = 0; y < ROWS; y++) {
-                                        var isLit = y >= top && y < top + lit;
-                                        ctx.fillStyle = 'rgba(' + rgb + ',' + (isLit ? (on ? 1 : .55) : .07) + ')';
-                                        ctx.fillRect(ox + x * px + (px - d) / 2, oy + y * px + (px - d) / 2, d, d);
+                                        ectx.fillStyle = 'rgba(' + rgb + ',' + (y >= top && y < top + lit ? 1 : .08) + ')';
+                                        ectx.fillRect(ox + x * px + (px - d) / 2, oy + y * px + (px - d) / 2, d, d);
                                     }
                                 }
                             }
-                            function frame(now) {
+                            function frame(t) {
                                 raf = 0;
-                                tiles.forEach(function (t, i) { drawTile(t, now, i === active); });
+                                var p = now() / dur();
+                                played.style.width = (p * 100) + '%';
+                                var idx = -1;
+                                marks.forEach(function (m, i) {
+                                    var past = p >= +m.dataset.at;
+                                    m.classList.toggle('is-past', past);
+                                    if (past) idx = i;
+                                });
+                                if (idx === -1) idx = 0;                          // before the first mark: show what's coming
+                                if (idx !== active && performance.now() > holdUntil) show(idx, true);
+                                drawBurst(t);
+                                drawVeil(t);
+                                drawEq(t);
                                 if (inView && !reduce) raf = requestAnimationFrame(frame);
                             }
-                            function setActive(i) {
-                                active = i;
-                                btns.forEach(function (b, k) { b.classList.toggle('is-on', k === i); });
-                                if (reduce && !raf) frame(performance.now());
-                            }
-                            function cycle() {
-                                clearTimeout(timer);
-                                if (!inView || reduce) return;
-                                timer = setTimeout(function () {
-                                    if (Date.now() > held) setActive((active + 1) % btns.length);
-                                    cycle();
-                                }, 3600);
-                            }
-                            btns.forEach(function (b, i) {
-                                b.addEventListener('click', function () { held = Date.now() + 8000; setActive(i); });
+                            marks.forEach(function (m, i) {
+                                m.addEventListener('click', function () {
+                                    var at = +m.dataset.at * dur() + .05;
+                                    holdUntil = performance.now() + 6000;
+                                    show(i, true);                       // grab the frame before seeking
+                                    if (video && isFinite(video.duration)) { try { video.currentTime = at; } catch (e) { } }
+                                    else clock0 = performance.now() - at * 1000;
+                                });
                             });
-                            sizeAll();
-                            setActive(0);
-                            window.addEventListener('resize', function () { sizeAll(); if (!raf) frame(performance.now()); });
+                            clock0 = performance.now();
+                            size();
+                            show(0, false);
+                            if (video) video.addEventListener('loadedmetadata', function () { labels(); });
+                            window.addEventListener('resize', function () { size(); if (active >= 0) place(active); });
                             if ('IntersectionObserver' in window) {
                                 new IntersectionObserver(function (e) {
                                     inView = e[0].isIntersecting;
-                                    if (inView) { if (!raf) raf = requestAnimationFrame(frame); cycle(); }
-                                    else clearTimeout(timer);
+                                    if (inView) {
+                                        if (video && !reduce) { var pr = video.play(); if (pr && pr.catch) pr.catch(function () { }); }
+                                        if (!raf) raf = requestAnimationFrame(frame);
+                                    } else if (video) video.pause();
                                 }, { threshold: .2 }).observe(root);
-                            } else { frame(performance.now()); }
+                            } else frame(performance.now());
+                            if (reduce) frame(performance.now());
                         })();
                     </script>
                 </div>
