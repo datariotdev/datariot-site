@@ -5005,23 +5005,23 @@
                     font: 600 clamp(15px, 2vw, 19px)/1.6 'Manrope', sans-serif;
                 }
 
-                #manifesto .feed-stage__art {
-                    position: relative;
-                    display: grid;
-                    place-items: center;
-                    min-height: 210px;
-                    background: radial-gradient(closest-side, #679de147, transparent);
-                }
-
-                #manifesto .feed-stage__art img {
-                    width: clamp(76px, 12vw, 124px);
-                    height: auto;
-                    border-radius: 20%;
-                }
+                #manifesto .feed-stage__art.fsx { position: relative; display: grid; justify-items: center; gap: 12px; min-height: 0; background: none; }
+                #manifesto .fsx-phone { --w: 208px; position: relative; width: var(--w); aspect-ratio: 9 / 16; border-radius: 22px; overflow: hidden; background: #08090D; box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .16), 0 30px 80px -30px rgba(0, 0, 0, .8); cursor: pointer; pointer-events: auto; }
+                #manifesto .fsx-cv { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+                #manifesto .fsx-meta { position: absolute; left: 14px; right: 14px; bottom: 26px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: #D8E7FA; text-shadow: 0 1px 6px #08090D; }
+                #manifesto .fsx-time { color: #8E90A0; }
+                #manifesto .fsx-bar { position: absolute; left: 14px; right: 14px; bottom: 13px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+                #manifesto .fsx-bar i { height: 4px; background: rgba(216, 231, 250, .14); }
+                #manifesto .fsx-bar i.on { background: #D8E7FA; }
+                #manifesto .fsx-count { font: 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .12em; color: #8E90A0; text-transform: uppercase; }
+                #manifesto .fsx-count b { color: #D8E7FA; font-weight: 600; }
+                #manifesto .fsx-count span { margin-left: 10px; }
+                html[data-theme="light"] #manifesto .fsx-count b { color: #07080C; }
+                html[data-theme="light"] #manifesto .fsx-phone { box-shadow: inset 0 0 0 1px rgba(7, 8, 12, .2), 0 30px 70px -34px rgba(7, 8, 12, .5); }
 
                 @media (max-width: 620px) {
                     #manifesto .feed-stage__shell {
-                        grid-template-columns: minmax(0, 1fr) minmax(82px, .28fr);
+                        grid-template-columns: minmax(0, 1fr) auto;
                         gap: 12px;
                     }
 
@@ -5034,9 +5034,12 @@
                         font-size: 14px;
                     }
 
-                    #manifesto .feed-stage__art {
-                        min-height: 116px;
-                    }
+                    #manifesto .fsx-phone { --w: 118px; border-radius: 14px; }
+                    #manifesto .fsx-meta { left: 8px; right: 8px; bottom: 17px; font-size: 7.5px; letter-spacing: .06em; }
+                    #manifesto .fsx-bar { left: 8px; right: 8px; bottom: 8px; gap: 2px; }
+                    #manifesto .fsx-bar i { height: 3px; }
+                    #manifesto .fsx-count { font-size: 9px; letter-spacing: .08em; }
+                    #manifesto .fsx-count span { margin-left: 6px; }
                 }
 
                 /* Mobile profile shown inside The Feed and in the hero phone stack. */
@@ -5345,10 +5348,104 @@
                     <h2 id="miniFeedTitle">The <span>Feed.</span></h2>
                     <p>Short videos with something to say.</p>
                 </div>
-                <div class="feed-stage__art" aria-hidden="true">
-                    <img src="assets/datariot-mark.jpg" alt="" width="124" height="124" loading="lazy" decoding="async">
+                <div class="feed-stage__art fsx" aria-hidden="true">
+                    <div class="fsx-phone"><canvas class="fsx-cv"></canvas>
+                        <div class="fsx-meta"><span class="fsx-tag">Address machine</span><span class="fsx-time">0:17</span></div>
+                        <div class="fsx-bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    </div>
+                    <div class="fsx-count"><b>01</b>/05 <span>swipe&nbsp;&uarr;</span></div>
                 </div>
             </div>
+            <script>
+            (function () {
+                var root = document.getElementById('manifesto'); if (!root) return;
+                var box = root.querySelector('.fsx'); if (!box) return;
+                var phone = box.querySelector('.fsx-phone'), cv = box.querySelector('.fsx-cv'), ctx = cv.getContext('2d');
+                var tag = box.querySelector('.fsx-tag'), time = box.querySelector('.fsx-time'), num = box.querySelector('.fsx-count b');
+                var cells = [].slice.call(box.querySelectorAll('.fsx-bar i'));
+                var clips = [
+                    { src: 'assets/animated-shorts/Datariot-The-Address-Machine.jpg', t: 'Address machine', d: '0:17' },
+                    { src: '/datariot-info/assets/feed-cold-drop.jpg', t: 'Cold drop', d: '0:12' },
+                    { src: 'assets/animated-shorts/Datariot-The-Signal-Duet.jpg', t: 'Signal duet', d: '0:18' },
+                    { src: '/datariot-info/assets/feed-dirt-line.jpg', t: 'Dirt line', d: '0:12' },
+                    { src: 'assets/animated-shorts/Datariot-The-Thirsty-Seed.jpg', t: 'Thirsty seed', d: '0:17' }
+                ];
+                var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var W = 0, H = 0, dpr = 1, FINE = 34, LEVELS = [6, 10, 17, 34];
+                var cur = 0, prev = -1, phase = 'idle', t0 = 0, level = 3, visible = false, raf = 0, dwell = 3400;
+                function grid(img, cols) {
+                    var rows = Math.round(cols * 16 / 9), c = document.createElement('canvas'); c.width = cols; c.height = rows;
+                    var x = c.getContext('2d'), ar = img.naturalWidth / img.naturalHeight, tw = 9 / 16, sw, sh, sx, sy;
+                    if (ar > tw) { sh = img.naturalHeight; sw = sh * tw; sx = (img.naturalWidth - sw) / 2; sy = 0; }
+                    else { sw = img.naturalWidth; sh = sw / tw; sx = 0; sy = (img.naturalHeight - sh) / 2; }
+                    x.imageSmoothingEnabled = true; x.drawImage(img, sx, sy, sw, sh, 0, 0, cols, rows);
+                    var d = x.getImageData(0, 0, cols, rows).data, L = new Float32Array(cols * rows), lo = 1, hi = 0, i;
+                    for (i = 0; i < L.length; i++) { L[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255; }
+                    var s = Array.prototype.slice.call(L).sort(); lo = s[Math.floor(s.length * .04)]; hi = s[Math.floor(s.length * .97)];
+                    for (i = 0; i < L.length; i++) L[i] = Math.max(0, Math.min(1, (L[i] - lo) / Math.max(.05, hi - lo)));
+                    return { cols: cols, rows: rows, L: L };
+                }
+                clips.forEach(function (c) {
+                    var im = new Image(); im.decoding = 'async';
+                    im.onload = function () { c.g = LEVELS.map(function (n) { return grid(im, n); }); if (visible) kick(); };
+                    im.src = c.src;
+                });
+                function size() {
+                    var r = phone.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
+                    W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+                    FINE = W < 160 ? 22 : 34; LEVELS[3] = FINE;
+                    clips.forEach(function (c) { if (c.g && c.g[3].cols !== FINE) { c.g = null; var im = new Image(); im.onload = function () { c.g = LEVELS.map(function (n) { return grid(im, n); }); draw(); }; im.src = c.src; } });
+                    draw();
+                }
+                function paint(g, oy, a) {
+                    if (!g) return;
+                    var cw = W / g.cols, ch = H / g.rows, x, y, v, s, q;
+                    for (y = 0; y < g.rows; y++) {
+                        var py = y * ch + oy; if (py > H || py + ch < 0) continue;
+                        for (x = 0; x < g.cols; x++) {
+                            v = Math.pow(g.L[y * g.cols + x], 1.7); if (v < .04) continue;
+                            q = 1 - Math.max(0, (py / H - .62) / .38) * .85;
+                            ctx.fillStyle = 'rgba(216,231,250,' + (a * q * (.28 + .72 * v)).toFixed(3) + ')';
+                            s = Math.max(1, Math.round((cw - Math.max(1.4, cw * .22)) * Math.sqrt(v) * dpr)) / dpr;
+                            ctx.fillRect(Math.round((x * cw + (cw - s) / 2) * dpr) / dpr, Math.round((py + (ch - s) / 2) * dpr) / dpr, s, s);
+                        }
+                    }
+                }
+                function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+                function draw(now) {
+                    now = now || performance.now();
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+                    var c = clips[cur], k = (now - t0);
+                    if (phase === 'swipe') {
+                        var p = Math.min(1, k / 560), e = ease(p);
+                        if (prev >= 0 && clips[prev].g) paint(clips[prev].g[1], -e * H, 1 - e * .6);
+                        if (c.g) paint(c.g[0], (1 - e) * H, 1);
+                        if (p >= 1) { phase = 'resolve'; t0 = now; level = 0; }
+                    } else if (phase === 'resolve') {
+                        level = Math.min(3, Math.floor(k / 110));
+                        if (c.g) paint(c.g[level], 0, 1);
+                        if (level >= 3) { phase = 'dwell'; t0 = now; }
+                    } else if (c.g) paint(c.g[3], 0, 1);
+                    var fill = phase === 'dwell' ? Math.min(1, k / dwell) : 0;
+                    var on = Math.round(fill * cells.length);
+                    cells.forEach(function (el, i) { el.classList.toggle('on', i < on); });
+                    if (phase === 'dwell' && k >= dwell && !reduce) next();
+                }
+                function setMeta() { var c = clips[cur]; tag.textContent = c.t; time.textContent = c.d; num.textContent = ('0' + (cur + 1)).slice(-2); }
+                function next() {
+                    var n = (cur + 1) % clips.length; if (!clips[n].g) { t0 = performance.now() - dwell + 300; return; }
+                    prev = cur; cur = n; phase = 'swipe'; t0 = performance.now(); setMeta();
+                }
+                function loop(now) { raf = 0; if (!visible) return; draw(now); raf = requestAnimationFrame(loop); }
+                function kick() { if (reduce) { phase = 'idle'; draw(); return; } if (phase === 'idle') { phase = 'resolve'; t0 = performance.now(); } if (!raf) raf = requestAnimationFrame(loop); }
+                phone.addEventListener('click', function () { if (phase === 'dwell' || phase === 'idle') next(); if (reduce) { phase = 'idle'; draw(); } else kick(); });
+                if ('IntersectionObserver' in window) {
+                    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) kick(); }, { threshold: .2 }).observe(phone);
+                } else { visible = true; kick(); }
+                if (window.ResizeObserver) new ResizeObserver(size).observe(phone); else window.addEventListener('resize', size);
+                size(); setMeta();
+            })();
+            </script>
         </section>
 
         <section class="section reply-network" id="features" data-inview aria-labelledby="replyNetworkTitle">
