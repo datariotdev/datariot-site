@@ -8795,15 +8795,35 @@
 
                 <style>
                     #ai-core .orx { --ice: #D8E7FA; --sub: #8E90A0; --line: rgba(216, 231, 250, .12); grid-column: 1 / -1; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 72px); align-items: center; margin: clamp(24px, 4vw, 48px) 0 clamp(36px, 5vw, 64px); }
-                    #ai-core .orx-stage { position: relative; aspect-ratio: 1; width: 100%; max-width: 540px; justify-self: center; }
-                    #ai-core .orx-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
-                    #ai-core .orx-clip { position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 16 / 9; transform: translate(-50%, -50%); overflow: hidden; background: #08090D; box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .22), 0 20px 60px -20px rgba(0, 0, 0, .9); clip-path: var(--px-notch); }
-                    #ai-core .orx-clip video { width: 100%; height: 100%; object-fit: cover; display: block; }
-                    #ai-core .orx-clip::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--ice); box-shadow: 0 0 12px 2px rgba(216, 231, 250, .5); opacity: 0; }
-                    #ai-core .orx.is-thinking .orx-clip::after { animation: orx-scan 1.1s cubic-bezier(.5, 0, .5, 1) infinite; }
+                    #ai-core .orx-left { display: grid; gap: 18px; min-width: 0; }
+                    #ai-core .orx-card { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #08090D; box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .18), 0 40px 90px -50px rgba(0, 0, 0, .9); clip-path: var(--px-notch); }
+                    #ai-core .orx-card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+                    #ai-core .orx-card::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgba(8, 9, 13, .5), transparent 22%, transparent 70%, rgba(8, 9, 13, .85)); pointer-events: none; }
+                    #ai-core .orx-card::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 2px; background: var(--ice); box-shadow: 0 0 14px 2px rgba(216, 231, 250, .5); opacity: 0; }
+                    #ai-core .orx.is-thinking .orx-card::after { animation: orx-scan 1.1s cubic-bezier(.5, 0, .5, 1) infinite; }
                     @keyframes orx-scan { 0% { top: 0; opacity: 1; } 100% { top: 100%; opacity: .3; } }
-                    #ai-core .orx-cliplab { position: absolute; left: 50%; top: calc(50% + 46% * 9 / 32 + 12px); transform: translateX(-50%); white-space: nowrap; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--sub); }
-                    #ai-core .orx-cliplab b { color: #F1F4FA; font-weight: 600; }
+                    #ai-core .orx-tag, #ai-core .orx-time { position: absolute; z-index: 2; top: 14px; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #F1F4FA; }
+                    #ai-core .orx-tag { left: 16px; }
+                    #ai-core .orx-time { right: 16px; top: auto; bottom: 30px; color: #C9D3E2; letter-spacing: .08em; }
+                    #ai-core .orx-eye { position: absolute; z-index: 2; right: 14px; top: 10px; display: grid; grid-template-columns: repeat(3, 5px); gap: 2px; }
+                    #ai-core .orx-eye i { width: 5px; height: 5px; background: rgba(216, 231, 250, .3); }
+                    #ai-core .orx-eye i:nth-child(odd) { background: var(--ice); }
+                    #ai-core .orx.is-thinking .orx-eye i { animation: orx-eye .6s step-end infinite; }
+                    #ai-core .orx.is-thinking .orx-eye i:nth-child(3n) { animation-delay: .2s; }
+                    #ai-core .orx.is-thinking .orx-eye i:nth-child(3n+1) { animation-delay: .4s; }
+                    @keyframes orx-eye { 50% { background: rgba(216, 231, 250, .15); } }
+                    #ai-core .orx-tl { position: absolute; z-index: 2; left: 16px; right: 16px; bottom: 16px; height: 3px; background: rgba(216, 231, 250, .2); }
+                    #ai-core .orx-tl b { position: absolute; left: 0; top: 0; bottom: 0; width: var(--p, 0%); background: var(--ice); }
+                    #ai-core .orx-tl em { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; background: #08090D; box-shadow: inset 0 0 0 1.5px rgba(216, 231, 250, .6); transition: background .25s, transform .25s; }
+                    #ai-core .orx-tl em.on { background: var(--ice); box-shadow: none; transform: scale(1.35); }
+                    #ai-core .orx-said small { display: block; margin-bottom: 10px; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--sub); }
+                    #ai-core .orx-said p { margin: 0; font: 600 clamp(17px, 1.7vw, 21px)/1.55 'Manrope', sans-serif; color: #8E90A0; }
+                    #ai-core .orx-said span { transition: color .3s, background .3s, box-shadow .3s; padding: 0 .1em; }
+                    #ai-core .orx-said span.on { color: #07080C; background: var(--ice); }
+                    #ai-core .orx-said span.half { color: #F1F4FA; background: none; box-shadow: inset 0 -2px 0 var(--ice); }
+                    #ai-core .orx-said .orx-not { display: none; color: #F1F4FA; box-shadow: inset 0 -2px 0 rgba(216, 231, 250, .45); font-style: normal; }
+                    #ai-core .orx-said .orx-not.show { display: inline; }
+                    html[data-theme="light"] #ai-core .orx-said p { color: #5b6070; }
                     #ai-core .orx-side { display: grid; gap: 16px; min-width: 0; }
                     #ai-core .orx-input { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 8px 0 18px; background: #0E1017; box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .22); clip-path: var(--px-notch); }
                     #ai-core .orx-input .g { flex: none; width: 22px; height: 22px; color: var(--ice); }
@@ -8832,21 +8852,27 @@
                     #ai-core .orx-src span.on { opacity: 1; transform: none; }
                     html[data-theme="light"] #ai-core .orx-q.is-ph { color: #8a8f9c; }
                     @media (max-width: 860px) {
-                        #ai-core .orx { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-                        #ai-core .orx-stage { max-width: 380px; }
-                        #ai-core .orx-clip { width: 50%; }
-                        #ai-core .orx-cliplab { top: calc(50% + 50% * 9 / 32 + 10px); font-size: 9px; }
+                        #ai-core .orx { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+                        #ai-core .orx-said p { font-size: 17px; }
                         #ai-core .orx-q { font-size: 15px; }
                         #ai-core .orx-chip { height: 34px; padding: 0 11px; font-size: 13px; }
                         #ai-core .orx-out { min-height: 250px; padding: 16px; }
                     }
-                    @media (prefers-reduced-motion: reduce) { #ai-core .orx-q i, #ai-core .orx-a i { animation: none; } }
+                    @media (prefers-reduced-motion: reduce) { #ai-core .orx-q i, #ai-core .orx-a i, #ai-core .orx-eye i { animation: none !important; } }
                 </style>
                 <div class="orx" id="orvRing">
-                    <div class="orx-stage" aria-hidden="true">
-                        <canvas class="orx-cv"></canvas>
-                        <div class="orx-clip"><video muted loop playsinline preload="none" poster="assets/orvelis-volcano.webp" data-src="https://uycrtobdewnscwazshcu.supabase.co/storage/v1/object/public/videos/editorial/hd-2026-11/008.mp4"></video></div>
-                        <span class="orx-cliplab"><b>Watching</b> &middot; Kīlauea uplift &middot; 0:31</span>
+                    <div class="orx-left">
+                        <div class="orx-card">
+                            <video muted loop playsinline preload="none" poster="assets/orvelis-volcano.webp" data-src="https://uycrtobdewnscwazshcu.supabase.co/storage/v1/object/public/videos/editorial/hd-2026-11/008.mp4" aria-hidden="true"></video>
+                            <span class="orx-tag">Clip &middot; Kīlauea uplift</span>
+                            <span class="orx-eye" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                            <span class="orx-time">0:00 / 0:31</span>
+                            <div class="orx-tl" aria-hidden="true"><b></b><em data-k="0" style="left: 29%"></em><em data-k="1" style="left: 45%"></em><em data-k="2" style="left: 61%"></em></div>
+                        </div>
+                        <div class="orx-said">
+                            <small>What the clip says</small>
+                            <p>Satellites show the ground near the north flank <span data-k="0">rose four centimeters</span>. <span data-k="1">That means magma is moving up.</span> <span data-k="2">An eruption could be next.</span><span class="orx-not" data-k="3"> Not said: earthquakes, gas, alert level.</span></p>
+                        </div>
                     </div>
                     <div class="orx-side">
                         <div class="orx-input" aria-hidden="true">
@@ -8871,7 +8897,7 @@
                 <script>
                 (function () {
                     var root = document.getElementById('orvRing'); if (!root) return;
-                    var stage = root.querySelector('.orx-stage'), cv = root.querySelector('.orx-cv'), ctx = cv.getContext('2d');
+                    var marks = [].slice.call(root.querySelectorAll('.orx-tl em')), said = [].slice.call(root.querySelectorAll('.orx-said [data-k]')), tl = root.querySelector('.orx-tl'), timeEl = root.querySelector('.orx-time');
                     var vid = root.querySelector('video'), qEl = root.querySelector('.orx-q'), aEl = root.querySelector('.orx-a'), srcEl = root.querySelector('.orx-src');
                     var state = root.querySelector('.orx-state'), cells = [].slice.call(root.querySelectorAll('.orx-cells i')), chips = [].slice.call(root.querySelectorAll('.orx-chip'));
                     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8881,43 +8907,15 @@
                         { q: 'Both sides', a: 'Worried: uplift often comes before eruptions.\nCalm: many bulges never erupt, and the clip shows no quakes or gas data.', s: ['USGS HVO', 'HVO seismic network'] },
                         { q: 'What’s missing?', a: 'A time window, earthquake counts, gas readings, and the observatory’s current alert level.', s: ['HVO seismic network', 'Volcano alert level'] }
                     ];
-                    /* ring */
-                    var W = 0, H = 0, dpr = 1, raf = 0, vis = false, t = 0, last = 0, heat = 0, heatT = 0;
-                    var P = [];
-                    for (var i = 0; i < 360; i++) { P.push({ u: i / 360, j: Math.random() * 6.28, r: Math.random() }); }
-                    var D = []; for (i = 0; i < 70; i++) D.push({ a: Math.random() * 6.28, r: .55 + Math.random() * .5, z: Math.random() * 2 - 1, s: .1 + Math.random() * .3 });
-                    function size() { var r = stage.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-                    function draw(now) {
-                        raf = 0; if (!vis && !reduce) return;
-                        var dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
-                        heat += (heatT - heat) * Math.min(1, dt * 3); t += dt * (.35 + heat * 1.6);
-                        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-                        var cx = W / 2, cy = H / 2, R = Math.min(W, H) * .43, tilt = 38 * Math.PI / 180, spin = Math.sin(t * .45) * .55, ct = Math.cos(tilt), st = Math.sin(tilt), pts = [], flow = t * .06;
-                        for (var k = 0; k < P.length; k++) {
-                            var p = P[k], uu = (p.u + flow) % 1, arc = (uu > .035 && uu < .465) ? 0 : (uu > .535 && uu < .965) ? 1 : -1; if (arc < 0) continue;
-                            var ang = p.u * 6.2832, ex = Math.cos(ang) * .74, ey = Math.sin(ang);
-                            var jit = heat * .16 * Math.sin(t * 3 + p.j) * (p.r + .3);
-                            ex *= 1 + jit; ey *= 1 + jit;
-                            var x = ex * ct - ey * st, y = ex * st + ey * ct;
-                            var cs = Math.cos(spin), sn = Math.sin(spin), x3 = x * cs, z3 = x * sn;
-                            var f = 2.6 / (2.6 + z3);
-                            pts.push({ x: cx + x3 * R * f, y: cy + y * R * f, z: z3, arc: arc });
-                        }
-                        for (k = 0; k < D.length; k++) {
-                            var d = D[k]; d.a += dt * d.s * (1 + heat * 4);
-                            var dx = Math.cos(d.a) * d.r, dz = Math.sin(d.a) * d.r, fz = 2.6 / (2.6 + dz);
-                            pts.push({ x: cx + dx * R * 1.05 * fz, y: cy + d.z * R * .9 * fz, z: dz, arc: 2 });
-                        }
-                        pts.sort(function (a, b) { return b.z - a.z; });
-                        for (k = 0; k < pts.length; k++) {
-                            var q = pts[k], front = (1 - q.z) / 2, sz;
-                            if (q.arc === 2) { sz = 1.5 + front * 1.5; ctx.fillStyle = 'rgba(216,231,250,' + (.08 + front * .25 + heat * .15).toFixed(3) + ')'; }
-                            else { sz = 3 + front * 4; ctx.fillStyle = q.arc === 0 ? 'rgba(238,243,252,' + (.25 + front * .75).toFixed(3) + ')' : 'rgba(142,144,160,' + (.25 + front * .7).toFixed(3) + ')'; }
-                            ctx.fillRect(Math.round(q.x - sz / 2), Math.round(q.y - sz / 2), Math.round(sz), Math.round(sz));
-                        }
-                        if (!reduce) raf = requestAnimationFrame(draw);
+                    var raf = 0, vis = false;
+                    function tick() { raf = 0; if (!vis) return; var d = vid.duration || 31, c = vid.currentTime || 0; tl.style.setProperty('--p', (c / d * 100).toFixed(2) + '%'); var sec = Math.floor(c); timeEl.textContent = '0:' + ('0' + sec).slice(-2) + ' / 0:31'; raf = requestAnimationFrame(tick); }
+                    function kick() { if (!raf) raf = requestAnimationFrame(tick); }
+                    var HL = [{ on: [0], half: [2] }, { on: [1], half: [] }, { on: [], half: [2] }, { on: [], half: [], not: true }];
+                    function mark(i) {
+                        var h = HL[i] || { on: [], half: [] };
+                        said.forEach(function (n) { var k = +n.getAttribute('data-k'); n.classList.toggle('on', h.on.indexOf(k) > -1); n.classList.toggle('half', h.half.indexOf(k) > -1); if (k === 3) n.classList.toggle('show', !!h.not); });
+                        marks.forEach(function (m) { var k = +m.getAttribute('data-k'); m.classList.toggle('on', h.on.indexOf(k) > -1 || h.half.indexOf(k) > -1); });
                     }
-                    function kick() { if (!raf) { last = 0; raf = requestAnimationFrame(draw); } }
                     /* dialog */
                     var T = [], cur = -1, auto = true;
                     function at(ms, fn) { T.push(setTimeout(fn, ms)); }
@@ -8928,18 +8926,18 @@
                         chips.forEach(function (c, k) { c.classList.toggle('is-on', k === i); c.setAttribute('aria-selected', k === i); });
                         cells.forEach(function (c) { c.classList.remove('on'); });
                         srcEl.innerHTML = ''; aEl.textContent = ''; qEl.classList.remove('is-ph'); qEl.textContent = '';
-                        if (reduce) { qEl.textContent = it.q; aEl.textContent = it.a; state.textContent = 'Answered'; it.s.forEach(function (s) { var n = document.createElement('span'); n.className = 'on'; n.textContent = s; srcEl.appendChild(n); }); return; }
+                        if (reduce) { mark(i); qEl.textContent = it.q; aEl.textContent = it.a; state.textContent = 'Answered'; it.s.forEach(function (s) { var n = document.createElement('span'); n.className = 'on'; n.textContent = s; srcEl.appendChild(n); }); return; }
                         var tt = 0, cur1 = document.createElement('i');
                         state.textContent = 'Listening';
                         it.q.split('').forEach(function (ch, k) { at(tt += 45, function () { qEl.textContent = it.q.slice(0, k + 1); qEl.appendChild(cur1); }); });
-                        at(tt += 350, function () { cur1.remove(); state.textContent = 'Watching & checking'; heatT = 1; root.classList.add('is-thinking'); });
+                        at(tt += 350, function () { cur1.remove(); state.textContent = 'Watching & checking'; root.classList.add('is-thinking'); mark(-1); });
                         cells.forEach(function (c, k) { at(tt + k * 70, function () { c.classList.add('on'); }); });
                         tt += cells.length * 70 + 250;
-                        at(tt, function () { heatT = .15; root.classList.remove('is-thinking'); state.textContent = 'Answering'; });
+                        at(tt, function () { root.classList.remove('is-thinking'); state.textContent = 'Answering'; mark(i); });
                         var cur2 = document.createElement('i');
                         for (var c = 0; c < it.a.length; c += 2) (function (c) { at(tt += 22, function () { aEl.textContent = it.a.slice(0, c + 2); aEl.appendChild(cur2); }); })(c);
                         it.s.forEach(function (s, k) { at(tt + 250 + k * 180, function () { var n = document.createElement('span'); n.textContent = s; srcEl.appendChild(n); requestAnimationFrame(function () { n.classList.add('on'); }); }); });
-                        at(tt + 400, function () { state.textContent = 'Answered · ' + it.s.length + (it.s.length > 1 ? ' sources' : ' source'); heatT = 0; });
+                        at(tt + 400, function () { state.textContent = 'Answered · ' + it.s.length + (it.s.length > 1 ? ' sources' : ' source'); });
                         at(tt + 6500, function () { if (auto && vis) ask((cur + 1) % QA.length); });
                     }
                     chips.forEach(function (c) { c.addEventListener('click', function () { ask(+c.getAttribute('data-i'), true); }); });
@@ -8955,8 +8953,6 @@
                             } else { vid.pause(); }
                         }, { threshold: .3 }).observe(root);
                     } else { vis = true; kick(); ask(0); }
-                    if (window.ResizeObserver) new ResizeObserver(function () { size(); if (reduce) draw(performance.now()); }).observe(stage); else { window.addEventListener('resize', size); }
-                    size(); if (reduce) draw(performance.now());
                 })();
                 </script>
                 <div class="orv__actions">
