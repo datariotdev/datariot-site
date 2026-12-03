@@ -4691,7 +4691,8 @@
             <div class="hx-px" aria-hidden="true"><canvas class="hx-px__cv"></canvas></div>
             <style>
                 #hero > .hx-px { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: #07080C; overflow: hidden; }
-                #hero > .hx-px::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 46% 40% at 50% 46%, rgba(7, 8, 12, .7), transparent 70%), linear-gradient(#07080C, transparent 18%); }
+                #hero > .hx-px::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 40% 38% at 28% 46%, rgba(7, 8, 12, .78), transparent 72%), linear-gradient(#07080C, transparent 14%); }
+                @media (max-width: 760px) { #hero > .hx-px::after { background: radial-gradient(ellipse 70% 34% at 50% 34%, rgba(7, 8, 12, .8), transparent 75%), linear-gradient(#07080C, transparent 10%); } }
                 #hero .hx-px__cv { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
                 html[data-theme="light"] #hero > .hx-px { background: #F6F8FC; }
                 html[data-theme="light"] #hero > .hx-px::after { background: radial-gradient(ellipse 46% 40% at 50% 46%, rgba(246, 248, 252, .75), transparent 70%), linear-gradient(#F6F8FC, transparent 18%); }
@@ -4702,49 +4703,113 @@
                 var box = hero.querySelector('.hx-px'); if (!box) return;
                 var cv = box.querySelector('canvas'), ctx = cv.getContext('2d');
                 var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var SRC = ['/datariot-info/assets/wall/cold-drop-1.jpg', '/datariot-info/assets/wall/cold-drop-2.jpg', '/datariot-info/assets/wall/cold-drop-3.jpg', '/datariot-info/assets/wall/cold-drop-4.jpg', '/datariot-info/assets/wall/address-machine-1.jpg', '/datariot-info/assets/wall/address-machine-2.jpg', '/datariot-info/assets/wall/address-machine-3.jpg', '/datariot-info/assets/wall/address-machine-4.jpg', '/datariot-info/assets/wall/dirt-line-1.jpg', '/datariot-info/assets/wall/dirt-line-2.jpg', '/datariot-info/assets/wall/dirt-line-3.jpg', '/datariot-info/assets/wall/dirt-line-4.jpg', '/datariot-info/assets/wall/signal-duet-1.jpg', '/datariot-info/assets/wall/signal-duet-2.jpg', '/datariot-info/assets/wall/signal-duet-3.jpg', '/datariot-info/assets/wall/signal-duet-4.jpg', '/datariot-info/assets/wall/thirsty-seed-1.jpg', '/datariot-info/assets/wall/thirsty-seed-2.jpg', '/datariot-info/assets/wall/thirsty-seed-3.jpg', '/datariot-info/assets/wall/thirsty-seed-4.jpg'];
                 var B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-                var W = 0, H = 0, C = 8, cols = 0, rows = 0, raf = 0, vis = true, t0 = performance.now(), mx = -1e4, my = -1e4, pm = 0;
+                var imgs = [], C = 5, cols = 0, rows = 0, SW = 24, SH = 43, slots = [], drops = [], raf = 0, vis = true, last = 0, spawnAcc = 0, pick = 0;
+                var A = [0, 46, 120, 215];
+                SRC.forEach(function (u, i) { var im = new Image(); im.decoding = 'async'; im.onload = function () { im.ok = true; }; im.src = u; imgs[i] = im; });
                 function light() { return document.documentElement.getAttribute('data-theme') === 'light'; }
-                function size() {
-                    var r = box.getBoundingClientRect(); W = r.width; H = r.height;
-                    C = W < 760 ? 4 : 6; cols = Math.ceil(W / C); rows = Math.ceil(H / C);
-                    cv.width = cols; cv.height = rows; draw(performance.now());
+                function sample(im) {
+                    var c = document.createElement('canvas'); c.width = SW; c.height = SH; var x = c.getContext('2d');
+                    x.drawImage(im, 0, 0, SW, SH);
+                    var d = x.getImageData(0, 0, SW, SH).data, n = SW * SH, L = new Float32Array(n), i, lo, hi;
+                    for (i = 0; i < n; i++) L[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255;
+                    var srt = Array.prototype.slice.call(L).sort(); lo = srt[Math.floor(n * .05)]; hi = srt[Math.floor(n * .97)];
+                    var out = new Uint8Array(n);
+                    for (i = 0; i < n; i++) {
+                        var v = Math.max(0, Math.min(1, (L[i] - lo) / Math.max(.05, hi - lo))), q = v * 3, lv = Math.floor(q);
+                        if ((q - lv) * 16 > B[(Math.floor(i / SW) & 3) * 4 + (i % SW & 3)] + .5) lv++;
+                        out[i] = Math.min(3, lv);
+                    }
+                    return out;
                 }
-                function draw(now) {
-                    var t = reduce ? 6 : (now - t0) / 1000, L = light();
-                    var img = ctx.createImageData(cols, rows), d = img.data;
-                    var ice = L ? [7, 8, 12] : [216, 231, 250];
-                    var pcx = mx / C, pcy = my / C, pr = (W < 760 ? 70 : 120) / C, R = Math.min(rows, Math.ceil(window.innerHeight * (W < 760 ? .98 : 1.02) / C));
-                    for (var x = 0; x < cols; x++) {
-                        var u = x / cols;
-                        var h = .64 + .07 * Math.sin(u * 3.1 + t * .23) + .035 * Math.sin(u * 7.3 - t * .41) + .015 * Math.sin(u * 17 + t * .9);
-                        var h2 = .78 + .05 * Math.sin(u * 4.3 - t * .19 + 1.7) + .02 * Math.sin(u * 11 + t * .6);
-                        for (var y = 0; y < rows; y++) {
-                            var v = y / R, I = 0, dy = (v - h) / .055;
-                            I += Math.exp(-dy * dy) * (.85 + .15 * Math.sin(u * 23 + t * 1.3));
-                            if (v > h) I += .42 * Math.exp(-(v - h) / .2) * (.6 + .4 * Math.sin((v - h) * 60 - t * 1.6 + u * 2));
-                            var dy2 = (v - h2) / .03; I += .55 * Math.exp(-dy2 * dy2);
-                            if (v < h) I += .3 * Math.exp(-(h - v) / .1);
-                            else if (v > h2 + .08) I *= Math.max(0, 1 - (v - h2 - .08) / .5);
-                            if (I < .2) { var hs = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; hs -= Math.floor(hs); if (hs > .9965) I = .5 + .5 * Math.sin(t * 2 + hs * 60); }
-                            if (pm > 0) { var ex = x - pcx, ey = y - pcy, dd = (ex * ex + ey * ey) / (pr * pr); if (dd < 1) I += pm * .55 * (1 - dd); }
-                            var q = I * 2.6, lv = Math.floor(q), fr = q - lv;
-                            if (fr * 16 > B[(y & 3) * 4 + (x & 3)] + .5) lv++;
-                            if (lv <= 0) continue;
-                            var k = (y * cols + x) * 4, c = ice;
-                            d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = L ? (lv === 1 ? 22 : lv === 2 ? 55 : 110) : (lv === 1 ? 26 : lv === 2 ? 70 : 150);
+                function free(x, y) {
+                    if (x < 1 || y < 1 || x + SW > cols - 1 || y + SH + 3 > rows - 1) return false;
+                    for (var j = 0; j < ex.length; j++) { var e = ex[j]; if (x < e[2] && x + SW > e[0] && y < e[3] && y + SH + 3 > e[1]) return false; }
+                    for (var i = 0; i < slots.length; i++) { var o = slots[i]; if (o.state && x < o.x + SW + 3 && x + SW + 3 > o.x && y < o.y + SH + 5 && y + SH + 5 > o.y) return false; }
+                    return true;
+                }
+                var ex = [];
+                function exclude() {
+                    var br = box.getBoundingClientRect(), mob = br.width < 760;
+                    var sel = '.hx-title, .hx-cta, .hero__qr-wrap, .hero__phone-showcase' + (mob ? '' : ', .hx-brand, .hero__lede');
+                    ex = [].map.call(hero.querySelectorAll(sel), function (n) { var r = n.getBoundingClientRect(); return [Math.floor((r.left - br.left) / C) - 2, Math.floor((r.top - br.top) / C) - 2, Math.ceil((r.right - br.left) / C) + 2, Math.ceil((r.bottom - br.top) / C) + 2]; });
+                }
+                function place(sl) {
+                    exclude();
+                    var ready = imgs.filter(function (m) { return m.ok; }); if (!ready.length) { sl.state = 0; sl.wait = .4; return; }
+                    for (var tries = 0; tries < 80; tries++) {
+                        var x = Math.floor(Math.random() * (cols - SW)), y = Math.floor(Math.random() * (rows - SH - 4));
+                        sl.state = 0; if (free(x, y)) {
+                            sl.x = x; sl.y = y; sl.t = sample(ready[pick++ % ready.length]); sl.fill = new Uint8Array(SW); sl.state = 1; sl.time = 0; sl.dur = 2.6 + Math.random() * 1.6; return;
                         }
+                    }
+                    sl.state = 0; sl.wait = .5;
+                }
+                function size() {
+                    var r = box.getBoundingClientRect(), mob = r.width < 760;
+                    C = mob ? 4 : 5; SW = mob ? 20 : 24; SH = Math.round(SW * 16 / 9);
+                    cols = Math.ceil(r.width / C); rows = Math.ceil(r.height / C); cv.width = cols; cv.height = rows;
+                    var n = Math.max(2, Math.min(mob ? 4 : 7, Math.floor(cols * Math.min(rows, 220) / (SW * SH * 5.5))));
+                    slots = []; drops = [];
+                    for (var i = 0; i < n; i++) { slots.push({ state: 0, wait: i * .7 }); }
+                    if (reduce) { slots.forEach(function (sl) { place(sl); if (sl.state) { sl.fill.fill(SH); sl.state = 2; } }); }
+                }
+                function spawn(x, y, v, lv, len) { drops.push({ x: x, y: y, v: v, lv: lv, len: len }); }
+                function step(dt) {
+                    var i, sl;
+                    for (i = 0; i < slots.length; i++) {
+                        sl = slots[i];
+                        if (!sl.state) { sl.wait -= dt; if (sl.wait <= 0) place(sl); continue; }
+                        sl.time += dt;
+                        if (sl.state === 1) {
+                            var done = true; for (var c = 0; c < SW; c++) if (sl.fill[c] < SH) { done = false; break; }
+                            if (done) { sl.state = 2; sl.time = 0; }
+                            spawnAcc += dt * 85;
+                            while (spawnAcc > 1) { spawnAcc--; var cx = sl.x + Math.floor(Math.random() * SW); spawn(cx, -Math.random() * 20, 38 + Math.random() * 30, 2 + (Math.random() < .3), 3 + Math.floor(Math.random() * 5)); }
+                        } else if (sl.state === 2 && sl.time > sl.dur) {
+                            for (var y = 0; y < SH; y++) for (var x = 0; x < SW; x++) { var lv = sl.t[y * SW + x]; if (lv && Math.random() < .55) spawn(sl.x + x, sl.y + y, 6 + Math.random() * 30 + (SH - y) * .4, lv, 1 + (lv > 1)); }
+                            sl.state = 0; sl.wait = .3 + Math.random() * .8;
+                        }
+                    }
+                    if (Math.random() < dt * 26) spawn(Math.floor(Math.random() * cols), -4, 30 + Math.random() * 40, 1 + (Math.random() < .25), 4 + Math.floor(Math.random() * 6));
+                    for (i = drops.length - 1; i >= 0; i--) {
+                        var d = drops[i]; d.y += d.v * dt; d.v = Math.min(90, d.v + 30 * dt);
+                        if (d.len > 2) {
+                            for (var k = 0; k < slots.length; k++) {
+                                sl = slots[k];
+                                if (sl.state !== 1 || d.x < sl.x || d.x >= sl.x + SW) continue;
+                                var col = d.x - sl.x, f = sl.fill[col]; if (f >= SH) continue;
+                                if (d.y >= sl.y + SH - f) { sl.fill[col] = Math.min(SH, f + 2 + Math.floor(Math.random() * 3)); drops.splice(i, 1); d = null; break; }
+                            }
+                            if (!d) continue;
+                        }
+                        if (d.y - d.len > rows) drops.splice(i, 1);
+                    }
+                }
+                function draw() {
+                    var img = ctx.createImageData(cols, rows), D = img.data, L = light(), ic = L ? [7, 8, 12] : [216, 231, 250], i, x, y;
+                    function put(px, py, a) { if (px < 0 || py < 0 || px >= cols || py >= rows) return; var k = (py * cols + px) * 4; if (D[k + 3] >= a) return; D[k] = ic[0]; D[k + 1] = ic[1]; D[k + 2] = ic[2]; D[k + 3] = L ? a * .6 : a; }
+                    for (i = 0; i < slots.length; i++) {
+                        var sl = slots[i]; if (!sl.state) continue;
+                        for (x = 0; x < SW; x++) { var f = sl.fill[x]; for (y = SH - f; y < SH; y++) { var lv = sl.t[y * SW + x]; if (lv) put(sl.x + x, sl.y + y, A[lv]); } }
+                        var ca = 70, X0 = sl.x - 1, Y0 = sl.y - 1, X1 = sl.x + SW, Y1 = sl.y + SH;
+                        for (var k2 = 0; k2 < 3; k2++) { put(X0 + k2, Y0, ca); put(X0, Y0 + k2, ca); put(X1 - k2, Y0, ca); put(X1, Y0 + k2, ca); put(X0 + k2, Y1, ca); put(X0, Y1 - k2, ca); put(X1 - k2, Y1, ca); put(X1, Y1 - k2, ca); }
+                        if (sl.state === 2) { var pw = Math.round(SW * Math.min(1, sl.time / sl.dur)); for (x = 0; x < SW; x++) put(sl.x + x, sl.y + SH + 2, x < pw ? 200 : 40); }
+                    }
+                    for (i = 0; i < drops.length; i++) {
+                        var d = drops[i], hy = Math.floor(d.y);
+                        for (var t = 0; t < d.len; t++) put(d.x, hy - t, Math.round(A[Math.min(3, d.lv)] * (1 - t / d.len) * (d.len > 2 ? .9 : 1)));
                     }
                     ctx.putImageData(img, 0, 0);
                 }
-                function loop(now) { raf = 0; if (!vis) return; pm += ((mx > -1e3 ? 1 : 0) - pm) * .08; draw(now); raf = requestAnimationFrame(loop); }
-                function kick() { if (!reduce && !raf && vis) raf = requestAnimationFrame(loop); }
-                hero.addEventListener('pointermove', function (e) { var r = box.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; kick(); });
-                hero.addEventListener('pointerleave', function () { mx = my = -1e4; });
+                function loop(now) { raf = 0; if (!vis) return; var dt = Math.min(.05, (now - (last || now)) / 1000); last = now; step(dt); draw(); raf = requestAnimationFrame(loop); }
+                function kick() { if (reduce) { draw(); return; } if (!raf && vis) { last = 0; raf = requestAnimationFrame(loop); } }
                 if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; kick(); }).observe(box);
-                if (window.ResizeObserver) new ResizeObserver(size).observe(box); else window.addEventListener('resize', size);
-                new MutationObserver(function () { draw(performance.now()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-                size(); kick();
+                var rw = 0; function rs() { var w = box.clientWidth; if (Math.abs(w - rw) > 40 || !cols) { rw = w; size(); } else { var r = box.getBoundingClientRect(); rows = Math.ceil(r.height / C); cv.height = rows; } draw(); }
+                if (window.ResizeObserver) new ResizeObserver(rs).observe(box); else window.addEventListener('resize', rs);
+                new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+                rs(); kick();
             })();
             </script>
             <div class="datariot-depth-field" aria-hidden="true"><span
