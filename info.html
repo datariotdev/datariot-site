@@ -8790,271 +8790,174 @@
                         </span>
                         <h2 class="orv__title" id="orvelisReadingTitle">Orvelis AI.<span>A second look.</span></h2>
                     </div>
-                    <p class="orv-intro__sub">Watch Orvelis take one clip apart, live: what is said, what is claimed, what is missing, and what the sources say.</p>
+                    <p class="orv-intro__sub">Ask anything about the clip you are watching. Orvelis watches it with you, checks it, and answers with its sources.</p>
                 </div>
 
-                <div class="orv-live" id="orvLive" data-stage="-1">
-                    <!-- LEFT: the clip and what it says -->
-                    <div class="orv-live__clip">
-                        <div class="orv-live__video">
-                            <video muted loop playsinline preload="metadata" poster="assets/orvelis-volcano.webp" aria-hidden="true">
-                                <source src="https://uycrtobdewnscwazshcu.supabase.co/storage/v1/object/public/videos/editorial/hd-2026-11/008.mp4" type="video/mp4">
-                            </video>
-                            <span class="orv-live__scan" aria-hidden="true"></span>
-                            <span class="orv-live__framebox" aria-hidden="true"><i></i><i></i><i></i><i></i><b>Frame 0:14 · active fountain</b></span>
-                            <span class="orv-live__creator">@maya.geo</span>
-                            <span class="orv-live__time" id="orvLiveTime">0:00 / 0:31</span>
-                            <span class="orv-live__bar" aria-hidden="true"><i id="orvLiveBar"></i><em data-m="claim" style="--t: 29%;"></em><em data-m="missing" style="--t: 45%;"></em><em data-m="context" style="--t: 61%;"></em></span>
-                        </div>
-                        <div class="orv-live__transcript">
-                            <span class="orv-live__label">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
-                                What the clip says
-                            </span>
-                            <p class="orv-live__text" id="orvLiveText">Satellites show the ground near the north flank <span data-tag="claim">rose four centimeters</span>. <span data-tag="missing">That means magma is moving up.</span> <span data-tag="context">An eruption could be next.</span></p>
-                        </div>
+                <style>
+                    #ai-core .orx { --ice: #D8E7FA; --sub: #8E90A0; --line: rgba(216, 231, 250, .12); grid-column: 1 / -1; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 72px); align-items: center; margin: clamp(24px, 4vw, 48px) 0 clamp(36px, 5vw, 64px); }
+                    #ai-core .orx-stage { position: relative; aspect-ratio: 1; width: 100%; max-width: 540px; justify-self: center; }
+                    #ai-core .orx-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+                    #ai-core .orx-clip { position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 16 / 9; transform: translate(-50%, -50%); overflow: hidden; background: #08090D; box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .22), 0 20px 60px -20px rgba(0, 0, 0, .9); clip-path: var(--px-notch); }
+                    #ai-core .orx-clip video { width: 100%; height: 100%; object-fit: cover; display: block; }
+                    #ai-core .orx-clip::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--ice); box-shadow: 0 0 12px 2px rgba(216, 231, 250, .5); opacity: 0; }
+                    #ai-core .orx.is-thinking .orx-clip::after { animation: orx-scan 1.1s cubic-bezier(.5, 0, .5, 1) infinite; }
+                    @keyframes orx-scan { 0% { top: 0; opacity: 1; } 100% { top: 100%; opacity: .3; } }
+                    #ai-core .orx-cliplab { position: absolute; left: 50%; top: calc(50% + 46% * 9 / 32 + 12px); transform: translateX(-50%); white-space: nowrap; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--sub); }
+                    #ai-core .orx-cliplab b { color: #F1F4FA; font-weight: 600; }
+                    #ai-core .orx-side { display: grid; gap: 16px; min-width: 0; }
+                    #ai-core .orx-input { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 8px 0 18px; background: #0E1017; box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .22); clip-path: var(--px-notch); }
+                    #ai-core .orx-input .g { flex: none; width: 22px; height: 22px; color: var(--ice); }
+                    #ai-core .orx-q { flex: 1; min-width: 0; font: 600 16px/1.3 'Manrope', sans-serif; color: #F1F4FA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                    #ai-core .orx-q.is-ph { color: #5d6170; }
+                    #ai-core .orx-q i { display: inline-block; width: 8px; height: 17px; margin-left: 2px; vertical-align: -3px; background: var(--ice); animation: faqx-blink 1.1s step-end infinite; }
+                    #ai-core .orx-send { flex: none; width: 42px; height: 42px; display: grid; place-items: center; background: var(--ice); color: #07080C; clip-path: var(--px-notch); }
+                    #ai-core .orx-send svg { width: 18px; height: 18px; }
+                    #ai-core .orx-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+                    #ai-core .orx-chip { height: 36px; padding: 0 14px; border: 0; background: none; box-shadow: inset 0 0 0 1px var(--line); color: #C9D3E2; font: 600 13.5px/1 'Manrope', sans-serif; cursor: pointer; transition: box-shadow .2s, color .2s, background .2s; }
+                    #ai-core .orx-chip:hover { box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .4); color: #F1F4FA; }
+                    #ai-core .orx-chip.is-on { background: var(--ice); color: #07080C; box-shadow: none; }
+                    #ai-core .orx-chip:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
+                    #ai-core .orx-out { position: relative; min-height: 236px; padding: 18px 20px 20px; background: #0B0C11; box-shadow: inset 0 0 0 1px var(--line); }
+                    #ai-core .orx-head { display: flex; align-items: center; gap: 10px; font: 600 10.5px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--sub); }
+                    #ai-core .orx-head b { color: #F1F4FA; font-weight: 600; }
+                    #ai-core .orx-head span { margin-left: auto; }
+                    #ai-core .orx-cells { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin: 12px 0 14px; }
+                    #ai-core .orx-cells i { height: 3px; background: rgba(216, 231, 250, .12); }
+                    #ai-core .orx-cells i.on { background: var(--ice); }
+                    #ai-core .orx-a { margin: 0; font: 600 clamp(16px, 1.5vw, 18px)/1.55 'Manrope', sans-serif; color: #F1F4FA; white-space: pre-line; }
+                    #ai-core .orx-a i { display: inline-block; width: 8px; height: 16px; margin-left: 2px; vertical-align: -2px; background: var(--ice); animation: faqx-blink 1.1s step-end infinite; }
+                    #ai-core .orx-src { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+                    #ai-core .orx-src span { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .08em; color: #C9D3E2; box-shadow: inset 0 0 0 1px var(--line); opacity: 0; transform: translateY(4px); transition: opacity .3s, transform .3s; }
+                    #ai-core .orx-src span::before { content: ""; width: 7px; height: 7px; background: var(--ice); }
+                    #ai-core .orx-src span.on { opacity: 1; transform: none; }
+                    html[data-theme="light"] #ai-core .orx-q.is-ph { color: #8a8f9c; }
+                    @media (max-width: 860px) {
+                        #ai-core .orx { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+                        #ai-core .orx-stage { max-width: 380px; }
+                        #ai-core .orx-clip { width: 50%; }
+                        #ai-core .orx-cliplab { top: calc(50% + 50% * 9 / 32 + 10px); font-size: 9px; }
+                        #ai-core .orx-q { font-size: 15px; }
+                        #ai-core .orx-chip { height: 34px; padding: 0 11px; font-size: 13px; }
+                        #ai-core .orx-out { min-height: 250px; padding: 16px; }
+                    }
+                    @media (prefers-reduced-motion: reduce) { #ai-core .orx-q i, #ai-core .orx-a i { animation: none; } }
+                </style>
+                <div class="orx" id="orvRing">
+                    <div class="orx-stage" aria-hidden="true">
+                        <canvas class="orx-cv"></canvas>
+                        <div class="orx-clip"><video muted loop playsinline preload="none" poster="assets/orvelis-volcano.webp" data-src="https://uycrtobdewnscwazshcu.supabase.co/storage/v1/object/public/videos/editorial/hd-2026-11/008.mp4"></video></div>
+                        <span class="orx-cliplab"><b>Watching</b> &middot; Kīlauea uplift &middot; 0:31</span>
                     </div>
-
-                    <!-- RIGHT: Orvelis working -->
-                    <div class="orv-live__brain">
-                        <header class="orv-live__head">
-                            <span class="orv-live__glyph" aria-hidden="true">
-                                <svg viewBox="0 0 128 128" fill="none"><g transform="rotate(38 64 64)" stroke-width="13" stroke-linecap="round"><path stroke="#EEF3FC" d="M 57.9223 108.3163 A 35 45 0 0 1 57.9223 19.6837"/><path stroke="#8DB4E6" d="M 70.0777 19.6837 A 35 45 0 0 1 70.0777 108.3163"/></g></svg>
-                            </span>
-                            <div class="orv-live__who">
-                                <b>Orvelis</b>
-                                <span id="orvLiveStatus" aria-live="polite">Listening to audio &amp; reading frames…</span>
-                            </div>
-                            <button class="orv-live__replay" id="orvLiveReplay" type="button">
-                                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9L2.5 5.8"/><path d="M2.5 2.5v3.3h3.3"/></svg>
-                                Replay
-                            </button>
-                        </header>
-
-                        <ol class="orv-live__stages" aria-hidden="true">
-                            <li data-s="0"><i></i>Listen &amp; watch</li>
-                            <li data-s="1"><i></i>Separate</li>
-                            <li data-s="2"><i></i>Check sources</li>
-                            <li data-s="3"><i></i>Answer</li>
-                        </ol>
-
-                        <div class="orv-live__cards">
-                            <article class="orv-live__card is-claim" data-card="claim">
-                                <b>Claim</b>
-                                <p>The ground rose 4&nbsp;cm near the north flank.</p>
-                                <small>said at 0:09</small>
-                            </article>
-                            <article class="orv-live__card is-missing" data-card="missing">
-                                <b>Missing</b>
-                                <p>Uplift can also be water or gas pressure, and no time window is given.</p>
-                                <small>assumed at 0:14</small>
-                            </article>
-                            <article class="orv-live__card is-context" data-card="context">
-                                <b>Context</b>
-                                <p>Earthquakes and SO₂ gas are what turn uplift into an eruption warning.</p>
-                                <small>0:19 + frame 0:14</small>
-                            </article>
+                    <div class="orx-side">
+                        <div class="orx-input" aria-hidden="true">
+                            <svg class="g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><ellipse cx="12" cy="12" rx="6.5" ry="8.5" transform="rotate(38 12 12)"/></svg>
+                            <span class="orx-q is-ph">Ask Orvelis about this clip&hellip;</span>
+                            <span class="orx-send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
                         </div>
-
-                        <ul class="orv-live__sources">
-                            <li><i></i><b>USGS Hawaiian Volcano Observatory</b><span>daily status &amp; alert level</span></li>
-                            <li><i></i><b>Sentinel-1 radar (InSAR)</b><span>ground deformation over time</span></li>
-                            <li><i></i><b>HVO seismic network</b><span>earthquake counts &amp; depth</span></li>
-                        </ul>
-
-                        <div class="orv-live__answer">
-                            <b id="orvLiveAnswerLabel">Orvelis answer</b>
-                            <p id="orvLiveAnswer" data-text="The 4 cm rise is real, but on its own it isn't a forecast. Check the time window, earthquakes and SO₂ before calling it an eruption warning."></p>
+                        <div class="orx-chips" role="tablist" aria-label="Questions for Orvelis">
+                            <button class="orx-chip" type="button" role="tab" data-i="0">Is it true?</button>
+                            <button class="orx-chip" type="button" role="tab" data-i="1">Explain it simply</button>
+                            <button class="orx-chip" type="button" role="tab" data-i="2">Both sides</button>
+                            <button class="orx-chip" type="button" role="tab" data-i="3">What&rsquo;s missing?</button>
                         </div>
-
-                        <div class="orv-live__ask" id="orvLiveAsk">
-                            <span>Ask about 0:18</span>
-                            <button type="button" data-a="Not from this clip alone. The official call is the USGS alert level for Kīlauea, updated daily. Start there, not with the 4 cm.">Is it dangerous right now?</button>
-                            <button type="button" data-a="Uplift that keeps going, plus a swarm of shallow earthquakes, plus a jump in SO₂ gas. One signal on its own is not enough.">What would confirm an eruption?</button>
-                            <button type="button" data-a="01 Hook · “4 cm sounds scary. Here's what it actually means.”&#10;02 Proof · Uplift can be magma, water or gas. Quakes and SO₂ tell them apart.&#10;03 Close · Check the HVO alert level before you share.">Outline a 30s reply</button>
+                        <div class="orx-out" aria-live="polite">
+                            <div class="orx-head"><b>Orvelis</b><span class="orx-state">Ready</span></div>
+                            <div class="orx-cells" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                            <p class="orx-a">Pick a question, or watch Orvelis pick one.</p>
+                            <div class="orx-src"></div>
                         </div>
                     </div>
                 </div>
                 <script>
-                    (function () {
-                        var root = document.getElementById('orvLive');
-                        if (!root) return;
-                        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                        var text = document.getElementById('orvLiveText');
-                        var status = document.getElementById('orvLiveStatus');
-                        var timeEl = document.getElementById('orvLiveTime');
-                        var bar = document.getElementById('orvLiveBar');
-                        var answer = document.getElementById('orvLiveAnswer');
-                        var answerLabel = document.getElementById('orvLiveAnswerLabel');
-                        var askBox = document.getElementById('orvLiveAsk');
-                        var askBtns = askBox ? [].slice.call(askBox.querySelectorAll('button')) : [];
-                        var video = root.querySelector('video');
-                        var sources = [].slice.call(root.querySelectorAll('.orv-live__sources li'));
-                        var STATUS = ['Listening to audio & reading frames…', 'Separating claims from what is missing…', 'Checking sources…', 'Answer ready'];
-
-                        // split the transcript into word spans, keeping tagged phrases
-                        var words = [];
-                        (function split(node, tag, phrase) {
-                            [].slice.call(node.childNodes).forEach(function (n) {
-                                if (n.nodeType === 3) {
-                                    var frag = document.createDocumentFragment();
-                                    n.textContent.split(/(\s+)/).forEach(function (part) {
-                                        if (!part) return;
-                                        if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
-                                        var w = document.createElement('span');
-                                        w.className = 'orv-live__w';
-                                        w.textContent = part;
-                                        words.push({ el: w, tag: tag, phrase: phrase });
-                                        frag.appendChild(w);
-                                    });
-                                    node.replaceChild(frag, n);
-                                } else if (n.nodeType === 1) {
-                                    n.classList.add('orv-live__phrase');
-                                    split(n, n.getAttribute('data-tag'), n);
-                                }
-                            });
-                        })(text, null, null);
-
-                        var timers = [], running = false, inView = false, started = false;
-                        function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
-                        function clear() { timers.forEach(clearTimeout); timers = []; }
-                        function fmt(s) { s = Math.round(s); return '0:' + (s < 10 ? '0' : '') + s; }
-                        function setStage(i) {
-                            root.setAttribute('data-stage', i);
-                            if (status) status.textContent = STATUS[i] || '';
+                (function () {
+                    var root = document.getElementById('orvRing'); if (!root) return;
+                    var stage = root.querySelector('.orx-stage'), cv = root.querySelector('.orx-cv'), ctx = cv.getContext('2d');
+                    var vid = root.querySelector('video'), qEl = root.querySelector('.orx-q'), aEl = root.querySelector('.orx-a'), srcEl = root.querySelector('.orx-src');
+                    var state = root.querySelector('.orx-state'), cells = [].slice.call(root.querySelectorAll('.orx-cells i')), chips = [].slice.call(root.querySelectorAll('.orx-chip'));
+                    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    var QA = [
+                        { q: 'Is it true?', a: 'Partly. The 4 cm rise is real: satellite radar measured it. “An eruption could be next” is a guess. Uplift alone does not time an eruption.', s: ['Sentinel-1 InSAR', 'USGS HVO'] },
+                        { q: 'Explain it simply', a: 'Magma pushes up from below, so the ground bulges like a lid on a pot. Satellites bounce radar off the surface and see that bulge down to the centimeter.', s: ['Sentinel-1 InSAR'] },
+                        { q: 'Both sides', a: 'Worried: uplift often comes before eruptions.\nCalm: many bulges never erupt, and the clip shows no quakes or gas data.', s: ['USGS HVO', 'HVO seismic network'] },
+                        { q: 'What’s missing?', a: 'A time window, earthquake counts, gas readings, and the observatory’s current alert level.', s: ['HVO seismic network', 'Volcano alert level'] }
+                    ];
+                    /* ring */
+                    var W = 0, H = 0, dpr = 1, raf = 0, vis = false, t = 0, last = 0, heat = 0, heatT = 0;
+                    var P = [];
+                    for (var i = 0; i < 360; i++) { P.push({ u: i / 360, j: Math.random() * 6.28, r: Math.random() }); }
+                    var D = []; for (i = 0; i < 70; i++) D.push({ a: Math.random() * 6.28, r: .55 + Math.random() * .5, z: Math.random() * 2 - 1, s: .1 + Math.random() * .3 });
+                    function size() { var r = stage.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+                    function draw(now) {
+                        raf = 0; if (!vis && !reduce) return;
+                        var dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+                        heat += (heatT - heat) * Math.min(1, dt * 3); t += dt * (.35 + heat * 1.6);
+                        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+                        var cx = W / 2, cy = H / 2, R = Math.min(W, H) * .43, tilt = 38 * Math.PI / 180, spin = Math.sin(t * .45) * .55, ct = Math.cos(tilt), st = Math.sin(tilt), pts = [], flow = t * .06;
+                        for (var k = 0; k < P.length; k++) {
+                            var p = P[k], uu = (p.u + flow) % 1, arc = (uu > .035 && uu < .465) ? 0 : (uu > .535 && uu < .965) ? 1 : -1; if (arc < 0) continue;
+                            var ang = p.u * 6.2832, ex = Math.cos(ang) * .74, ey = Math.sin(ang);
+                            var jit = heat * .16 * Math.sin(t * 3 + p.j) * (p.r + .3);
+                            ex *= 1 + jit; ey *= 1 + jit;
+                            var x = ex * ct - ey * st, y = ex * st + ey * ct;
+                            var cs = Math.cos(spin), sn = Math.sin(spin), x3 = x * cs, z3 = x * sn;
+                            var f = 2.6 / (2.6 + z3);
+                            pts.push({ x: cx + x3 * R * f, y: cy + y * R * f, z: z3, arc: arc });
                         }
-                        function setClip(sec) {
-                            if (timeEl) timeEl.textContent = fmt(sec) + ' / 0:31';
-                            if (bar) bar.style.transform = 'scaleX(' + (sec / 31) + ')';
+                        for (k = 0; k < D.length; k++) {
+                            var d = D[k]; d.a += dt * d.s * (1 + heat * 4);
+                            var dx = Math.cos(d.a) * d.r, dz = Math.sin(d.a) * d.r, fz = 2.6 / (2.6 + dz);
+                            pts.push({ x: cx + dx * R * 1.05 * fz, y: cy + d.z * R * .9 * fz, z: dz, arc: 2 });
                         }
-                        function type(el, full, delay, speed) {
-                            el.textContent = '';
-                            for (var c = 1; c <= full.length; c++) {
-                                (function (c) { at(delay + c * speed, function () { el.textContent = full.slice(0, c); }); })(c);
-                            }
-                            return delay + full.length * speed;
+                        pts.sort(function (a, b) { return b.z - a.z; });
+                        for (k = 0; k < pts.length; k++) {
+                            var q = pts[k], front = (1 - q.z) / 2, sz;
+                            if (q.arc === 2) { sz = 1.5 + front * 1.5; ctx.fillStyle = 'rgba(216,231,250,' + (.08 + front * .25 + heat * .15).toFixed(3) + ')'; }
+                            else { sz = 3 + front * 4; ctx.fillStyle = q.arc === 0 ? 'rgba(238,243,252,' + (.25 + front * .75).toFixed(3) + ')' : 'rgba(142,144,160,' + (.25 + front * .7).toFixed(3) + ')'; }
+                            ctx.fillRect(Math.round(q.x - sz / 2), Math.round(q.y - sz / 2), Math.round(sz), Math.round(sz));
                         }
-                        function ask(i, auto) {
-                            var btn = askBtns[i];
-                            if (!btn || !answer) return 0;
-                            askBtns.forEach(function (b) { b.classList.remove('is-active', 'is-tap'); });
-                            btn.classList.add('is-active');
-                            if (auto) btn.classList.add('is-tap');
-                            root.classList.add('is-asking');
-                            setStage(3);
-                            if (status) status.textContent = 'Thinking about 0:18…';
-                            if (answerLabel) answerLabel.textContent = 'You asked · ' + btn.textContent;
-                            answer.textContent = '';
-                            var d = type(answer, btn.getAttribute('data-a'), 700, reduce ? 0 : 22);
-                            at(d, function () { if (status) status.textContent = 'Answer ready'; root.classList.remove('is-asking'); });
-                            return d;
-                        }
-                        function fly(phrase, card) {
-                            var mark = root.querySelector('[data-m="' + phrase.getAttribute('data-tag') + '"]');
-                            if (mark) mark.classList.add('is-on');
-                            card.classList.add('is-in');
-                            if (reduce || !phrase.animate) return;
-                            var a = phrase.getBoundingClientRect(), b = card.getBoundingClientRect();
-                            if (!a.width || !b.width) return;
-                            var chip = document.createElement('span');
-                            chip.className = 'orv-live__fly is-' + phrase.getAttribute('data-tag');
-                            chip.textContent = phrase.textContent;
-                            chip.style.left = a.left + 'px';
-                            chip.style.top = a.top + 'px';
-                            document.body.appendChild(chip);
-                            var dx = b.left + 12 - a.left, dy = b.top + 30 - a.top;
-                            card.classList.add('is-waiting');
-                            chip.animate([
-                                { transform: 'translate(0,0) scale(1)', opacity: 1 },
-                                { transform: 'translate(' + dx * .5 + 'px,' + (dy * .5 - 40) + 'px) scale(1.08)', opacity: 1, offset: .5 },
-                                { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.85)', opacity: 0 }
-                            ], { duration: 850, easing: 'cubic-bezier(.5,0,.2,1)' }).onfinish = function () {
-                                chip.remove();
-                                card.classList.remove('is-waiting');
-                                card.classList.add('is-pop');
-                            };
-                        }
-                        function reset() {
-                            clear();
-                            setStage(-1);
-                            setClip(0);
-                            words.forEach(function (w) { w.el.classList.remove('is-said'); });
-                            [].slice.call(root.querySelectorAll('.is-caught, .is-in, .is-pop, .is-done, .is-checking')).forEach(function (el) {
-                                el.classList.remove('is-caught', 'is-in', 'is-pop', 'is-done', 'is-checking');
-                            });
-                            root.classList.remove('is-frame', 'can-ask', 'is-asking');
-                            [].slice.call(root.querySelectorAll('[data-m]')).forEach(function (m) { m.classList.remove('is-on'); });
-                            askBtns.forEach(function (b) { b.classList.remove('is-active', 'is-tap'); });
-                            if (answerLabel) answerLabel.textContent = 'Orvelis answer';
-                            if (answer) answer.textContent = '';
-                        }
-                        function showAll() {
-                            setStage(3); setClip(22);
-                            words.forEach(function (w) { w.el.classList.add('is-said'); });
-                            [].slice.call(root.querySelectorAll('.orv-live__phrase')).forEach(function (p) { p.classList.add('is-caught'); });
-                            [].slice.call(root.querySelectorAll('.orv-live__card')).forEach(function (c) { c.classList.add('is-in'); });
-                            sources.forEach(function (s) { s.classList.add('is-done'); });
-                            root.classList.add('is-frame', 'can-ask');
-                            [].slice.call(root.querySelectorAll('[data-m]')).forEach(function (m) { m.classList.add('is-on'); });
-                            if (answer) answer.textContent = answer.getAttribute('data-text');
-                        }
-                        function run() {
-                            reset();
-                            running = true;
-                            if (reduce) { showAll(); return; }
-                            setStage(0);
-                            var step = 270, t = 400, seenStage1 = false;
-                            words.forEach(function (w, i) {
-                                at(t, function () {
-                                    w.el.classList.add('is-said');
-                                    setClip(Math.min(22, (i + 1) * 22 / words.length));
-                                    var last = w.phrase && (i === words.length - 1 || words[i + 1].phrase !== w.phrase);
-                                    if (last) {
-                                        w.phrase.classList.add('is-caught');
-                                        if (!seenStage1) { seenStage1 = true; setStage(1); }
-                                        fly(w.phrase, root.querySelector('[data-card="' + w.tag + '"]'));
-                                    }
-                                });
-                                t += step + (/[.,]$/.test(w.el.textContent) ? 260 : 0);
-                            });
-                            at(Math.round(t * .55), function () { root.classList.add('is-frame'); });
-                            t += 900;
-                            at(t, function () { setStage(2); });
-                            sources.forEach(function (s, k) {
-                                at(t + k * 650, function () { s.classList.add('is-checking'); });
-                                at(t + k * 650 + 600, function () { s.classList.remove('is-checking'); s.classList.add('is-done'); });
-                            });
-                            t += sources.length * 650 + 500;
-                            at(t, function () { setStage(3); });
-                            t = type(answer, answer.getAttribute('data-text'), t, 24);
-                            at(t + 600, function () { root.classList.add('can-ask'); });
-                            // show the Ask feature: Orvelis taps the first question itself
-                            at(t + 2600, function () {
-                                var d = ask(0, true);
-                                at(d + 6500, function () { if (inView) run(); else { running = false; } });
-                            });
-                        }
-                        var replay = document.getElementById('orvLiveReplay');
-                        if (replay) replay.addEventListener('click', run);
-                        askBtns.forEach(function (b, i) {
-                            b.addEventListener('click', function () {
-                                clear();
-                                running = true;
-                                root.classList.add('can-ask');
-                                ask(i, false);
-                            });
-                        });
-
-                        if ('IntersectionObserver' in window) {
-                            new IntersectionObserver(function (entries) {
-                                inView = entries[0].isIntersecting;
-                                if (inView) {
-                                    if (!started || !running) { started = true; run(); }
-                                    if (video && !reduce) { var p = video.play(); if (p && p.catch) p.catch(function () { }); }
-                                } else if (video) { video.pause(); }
-                            }, { threshold: 0.35 }).observe(root);
-                        } else { run(); }
-                    })();
+                        if (!reduce) raf = requestAnimationFrame(draw);
+                    }
+                    function kick() { if (!raf) { last = 0; raf = requestAnimationFrame(draw); } }
+                    /* dialog */
+                    var T = [], cur = -1, auto = true;
+                    function at(ms, fn) { T.push(setTimeout(fn, ms)); }
+                    function clear() { T.forEach(clearTimeout); T = []; }
+                    function ask(i, user) {
+                        clear(); cur = i; if (user) auto = false;
+                        var it = QA[i];
+                        chips.forEach(function (c, k) { c.classList.toggle('is-on', k === i); c.setAttribute('aria-selected', k === i); });
+                        cells.forEach(function (c) { c.classList.remove('on'); });
+                        srcEl.innerHTML = ''; aEl.textContent = ''; qEl.classList.remove('is-ph'); qEl.textContent = '';
+                        if (reduce) { qEl.textContent = it.q; aEl.textContent = it.a; state.textContent = 'Answered'; it.s.forEach(function (s) { var n = document.createElement('span'); n.className = 'on'; n.textContent = s; srcEl.appendChild(n); }); return; }
+                        var tt = 0, cur1 = document.createElement('i');
+                        state.textContent = 'Listening';
+                        it.q.split('').forEach(function (ch, k) { at(tt += 45, function () { qEl.textContent = it.q.slice(0, k + 1); qEl.appendChild(cur1); }); });
+                        at(tt += 350, function () { cur1.remove(); state.textContent = 'Watching & checking'; heatT = 1; root.classList.add('is-thinking'); });
+                        cells.forEach(function (c, k) { at(tt + k * 70, function () { c.classList.add('on'); }); });
+                        tt += cells.length * 70 + 250;
+                        at(tt, function () { heatT = .15; root.classList.remove('is-thinking'); state.textContent = 'Answering'; });
+                        var cur2 = document.createElement('i');
+                        for (var c = 0; c < it.a.length; c += 2) (function (c) { at(tt += 22, function () { aEl.textContent = it.a.slice(0, c + 2); aEl.appendChild(cur2); }); })(c);
+                        it.s.forEach(function (s, k) { at(tt + 250 + k * 180, function () { var n = document.createElement('span'); n.textContent = s; srcEl.appendChild(n); requestAnimationFrame(function () { n.classList.add('on'); }); }); });
+                        at(tt + 400, function () { state.textContent = 'Answered · ' + it.s.length + (it.s.length > 1 ? ' sources' : ' source'); heatT = 0; });
+                        at(tt + 6500, function () { if (auto && vis) ask((cur + 1) % QA.length); });
+                    }
+                    chips.forEach(function (c) { c.addEventListener('click', function () { ask(+c.getAttribute('data-i'), true); }); });
+                    var started = false;
+                    if ('IntersectionObserver' in window) {
+                        new IntersectionObserver(function (es) {
+                            vis = es[0].isIntersecting;
+                            if (vis) {
+                                if (!vid.src) vid.src = vid.getAttribute('data-src');
+                                var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {});
+                                kick(); if (!started) { started = true; at(900, function () { ask(0); }); }
+                                else if (auto && !T.length) ask((cur + 1) % QA.length);
+                            } else { vid.pause(); }
+                        }, { threshold: .3 }).observe(root);
+                    } else { vis = true; kick(); ask(0); }
+                    if (window.ResizeObserver) new ResizeObserver(function () { size(); if (reduce) draw(performance.now()); }).observe(stage); else { window.addEventListener('resize', size); }
+                    size(); if (reduce) draw(performance.now());
+                })();
                 </script>
                 <div class="orv__actions">
                     <a class="orv__cta" href="https://datariot.xyz/ai" target="_blank"
