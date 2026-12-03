@@ -5343,27 +5343,14 @@
             <style>
                 #manifesto.feed-stage { padding: 0 !important; overflow: visible !important; }
                 html[data-theme="dark"] #manifesto > .datariot-shared-wave { overflow: clip !important; }
-                #manifesto .fw { position: relative; z-index: 2; flex: 1 1 100%; width: 100%; min-width: 0; height: 330vh; }
-                #manifesto .fw-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; perspective: 1600px; perspective-origin: 50% 50%; }
+                #manifesto .fw { position: relative; z-index: 2; flex: 1 1 100%; width: 100%; min-width: 0; }
+                #manifesto .fw-stage { position: relative; height: 100vh; height: 100svh; min-height: 620px; max-height: 1000px; overflow: hidden; perspective: 1600px; perspective-origin: 50% 50%; }
                 #manifesto .fw-wall { position: absolute; left: 0; top: 0; display: flex; gap: var(--gap); transform-style: flat; will-change: transform; }
                 #manifesto .fw-col { display: flex; flex-direction: column; gap: var(--gap); will-change: transform; }
-                #manifesto .fw-tile { position: relative; width: var(--tw); aspect-ratio: 9 / 16; flex: none; border-radius: var(--r); overflow: hidden; background: #0E1017; opacity: var(--o, .5); box-shadow: inset 0 0 0 calc(1px / var(--s, 1)) rgba(216, 231, 250, .14); }
+                #manifesto .fw-tile { position: relative; width: var(--tw); aspect-ratio: 9 / 16; flex: none; border-radius: var(--r); overflow: hidden; background: #0E1017; opacity: .55; box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .14); }
                 #manifesto .fw-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
-                #manifesto .fw-hero { opacity: 1; z-index: 2; box-shadow: 0 0 0 calc(1px / var(--s, 1)) rgba(216, 231, 250, calc(.35 + var(--z, 0) * .2)), 0 calc(40px * var(--z, 0)) calc(120px * var(--z, 0)) -20px rgba(0, 0, 0, .9); cursor: pointer; }
-                #manifesto .fw-hero video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #0B0C11; }
-                #manifesto .fw-hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: var(--hud, 0); }
-                #manifesto .fw-hud::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(8, 9, 13, .55), transparent 16%, transparent 72%, rgba(8, 9, 13, .82)); }
-                #manifesto .fw-top, #manifesto .fw-foot { position: absolute; left: 22px; right: 22px; display: flex; justify-content: space-between; align-items: end; gap: 12px; font: 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: #F1F4FA; }
-                #manifesto .fw-top { top: 22px; }
-                #manifesto .fw-foot { bottom: 40px; }
-                #manifesto .fw-foot b { display: block; margin-bottom: 7px; font: 700 20px/1.1 'Manrope', sans-serif; letter-spacing: -.01em; text-transform: none; }
-                #manifesto .fw-foot span { color: #C9D3E2; }
-                #manifesto .fw-foot .fw-tap { color: #8E90A0; white-space: nowrap; }
-                #manifesto .fw-bar { position: absolute; left: 22px; right: 22px; bottom: 20px; display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
-                #manifesto .fw-bar i { height: 4px; background: rgba(216, 231, 250, .22); }
-                #manifesto .fw-bar i.on { background: #D8E7FA; }
-                #manifesto .fw-veil { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(8, 9, 13, .92), rgba(8, 9, 13, .55) 55%, rgba(8, 9, 13, .15)), linear-gradient(#08090D, transparent 14%, transparent 86%, #08090D); opacity: calc(1 - var(--z, 0) * 1.4); }
-                #manifesto .fw-title { position: absolute; z-index: 4; left: 50%; top: 50%; width: min(92vw, 900px); text-align: center; transform: translate(-50%, calc(-50% - var(--z, 0) * 120px)); opacity: calc(1 - var(--z, 0) * 3.2); pointer-events: none; }
+                #manifesto .fw-veil { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(8, 9, 13, .92), rgba(8, 9, 13, .55) 55%, rgba(8, 9, 13, .15)), linear-gradient(#08090D, transparent 14%, transparent 86%, #08090D); }
+                #manifesto .fw-title { position: absolute; z-index: 4; left: 50%; top: 50%; width: min(92vw, 900px); text-align: center; transform: translate(-50%, -50%); pointer-events: none; }
                 #manifesto .fw-eyebrow { display: inline-flex; gap: 10px; align-items: center; margin: 0 0 18px; font: 600 12px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #8E90A0; }
                 #manifesto .fw-eyebrow i { width: 7px; height: 7px; background: #D8E7FA; animation: faqx-blink 1.1s step-end infinite; }
                 #manifesto .fw-eyebrow b { color: #D8E7FA; font-weight: 600; }
@@ -5372,7 +5359,7 @@
                 #manifesto .fw-title p { margin: 18px auto 0; max-width: 34ch; font: 600 clamp(15px, 1.6vw, 19px)/1.5 'Manrope', sans-serif; color: #C9D3E2; }
                 #manifesto .fw-scroll { display: inline-block; margin-top: 26px; font: 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .16em; text-transform: uppercase; color: #8E90A0; }
                 #manifesto .fw-scroll::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 10px; background: #D8E7FA; animation: faqx-blink 1.1s step-end infinite; }
-                #manifesto .fw-count { position: absolute; z-index: 4; right: clamp(18px, 4vw, 48px); bottom: clamp(18px, 4vh, 40px); font: 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #8E90A0; opacity: calc(1 - var(--z, 0) * 3); }
+                #manifesto .fw-count { position: absolute; z-index: 4; right: clamp(18px, 4vw, 48px); bottom: clamp(18px, 4vh, 40px); font: 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #8E90A0; }
                 #manifesto .fw-count b { color: #D8E7FA; font-weight: 600; }
                 html[data-theme="light"] #manifesto .fw-stage { background: #EEF2F8; }
                 html[data-theme="light"] #manifesto .fw-veil { background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(238, 242, 248, .94), rgba(238, 242, 248, .6) 55%, rgba(238, 242, 248, .15)), linear-gradient(#EEF2F8, transparent 14%, transparent 86%, #EEF2F8); }
@@ -5382,13 +5369,7 @@
                 html[data-theme="light"] #manifesto .fw-eyebrow i, html[data-theme="light"] #manifesto .fw-scroll::after { background: #07080C; }
                 html[data-theme="light"] #manifesto .fw-eyebrow b, html[data-theme="light"] #manifesto .fw-count b { color: #07080C; }
                 @media (max-width: 760px) {
-                    #manifesto .fw { height: 300vh; }
-                    #manifesto .fw-top, #manifesto .fw-foot { left: 16px; right: 16px; font-size: 10px; }
-                    #manifesto .fw-top { top: 16px; }
-                    #manifesto .fw-foot { bottom: 32px; }
-                    #manifesto .fw-foot b { font-size: 17px; }
-                    #manifesto .fw-bar { left: 16px; right: 16px; bottom: 16px; }
-                }
+                                    }
                 @media (prefers-reduced-motion: reduce) {
                     #manifesto .fw { height: auto; }
                     #manifesto .fw-stage { position: relative; }
@@ -5403,7 +5384,7 @@
                         <div class="fw-eyebrow"><i aria-hidden="true"></i><b>01</b> The feed</div>
                         <h2 id="miniFeedTitle">The <span>Feed.</span></h2>
                         <p>Short videos with something to say.</p>
-                        <span class="fw-scroll">Scroll in</span>
+                        <span class="fw-scroll">Scroll for more</span>
                     </div>
                     <div class="fw-count" aria-hidden="true"><b>&infin;</b> clips &middot; one at a time</div>
                 </div>
@@ -5414,91 +5395,45 @@
                 var fw = root.querySelector('.fw'); if (!fw) return;
                 var stage = fw.querySelector('.fw-stage'), wall = fw.querySelector('.fw-wall');
                 var FR = ['/datariot-info/assets/wall/cold-drop-1.jpg', '/datariot-info/assets/wall/cold-drop-2.jpg', '/datariot-info/assets/wall/cold-drop-3.jpg', '/datariot-info/assets/wall/cold-drop-4.jpg', '/datariot-info/assets/wall/address-machine-1.jpg', '/datariot-info/assets/wall/address-machine-2.jpg', '/datariot-info/assets/wall/address-machine-3.jpg', '/datariot-info/assets/wall/address-machine-4.jpg', '/datariot-info/assets/wall/dirt-line-1.jpg', '/datariot-info/assets/wall/dirt-line-2.jpg', '/datariot-info/assets/wall/dirt-line-3.jpg', '/datariot-info/assets/wall/dirt-line-4.jpg', '/datariot-info/assets/wall/signal-duet-1.jpg', '/datariot-info/assets/wall/signal-duet-2.jpg', '/datariot-info/assets/wall/signal-duet-3.jpg', '/datariot-info/assets/wall/signal-duet-4.jpg', '/datariot-info/assets/wall/thirsty-seed-1.jpg', '/datariot-info/assets/wall/thirsty-seed-2.jpg', '/datariot-info/assets/wall/thirsty-seed-3.jpg', '/datariot-info/assets/wall/thirsty-seed-4.jpg'];
-                var CL = [
-                    { v: '/datariot-info/assets/feed-cold-drop.mp4', p: '/datariot-info/assets/wall/cold-drop-1.jpg', t: 'Cold drop', k: 'POV \u00b7 Snowboard' },
-                    { v: 'assets/animated-shorts/Datariot-The-Address-Machine.mp4', p: '/datariot-info/assets/wall/address-machine-1.jpg', t: 'Address machine', k: 'Animated short \u00b7 Internet' },
-                    { v: '/datariot-info/assets/feed-dirt-line.mp4', p: '/datariot-info/assets/wall/dirt-line-1.jpg', t: 'Dirt line', k: 'POV \u00b7 Trail ride' },
-                    { v: 'assets/animated-shorts/Datariot-The-Signal-Duet.mp4', p: '/datariot-info/assets/wall/signal-duet-1.jpg', t: 'Signal duet', k: 'Animated short \u00b7 Bluetooth' },
-                    { v: 'assets/animated-shorts/Datariot-The-Thirsty-Seed.mp4', p: '/datariot-info/assets/wall/thirsty-seed-1.jpg', t: 'Thirsty seed', k: 'Animated short \u00b7 Space gardening' }
-                ];
                 var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-                var cols = [], hero, video, hud, cells, ttl, kind, num, ci = 0;
-                var TW, TH, GAP, S0, NC, NR, near = false, raf = 0, z = 0, lastT = 0, colOff = [];
-                function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
+                var cols = [], colOff = [], TW, TH, GAP, NC, NR = 6, near = false, raf = 0, lastT = 0;
                 function build() {
-                    var vw = stage.clientWidth, vh = stage.clientHeight, mob = vw < 760;
-                    TH = Math.round(Math.min(vh * (mob ? .76 : .8), mob ? vw * .86 * 16 / 9 : 820)); TW = Math.round(TH * 9 / 16);
-                    GAP = Math.round(TW * .07); S0 = (mob ? 96 : 150) / TW;
-                    NC = mob ? 7 : 13; NR = 6;
-                    wall.style.setProperty('--tw', TW + 'px'); wall.style.setProperty('--gap', GAP + 'px'); wall.style.setProperty('--r', Math.round(TW * .075) + 'px');
+                    var vw = stage.clientWidth, mob = vw < 760;
+                    TW = mob ? 104 : 156; TH = Math.round(TW * 16 / 9); GAP = Math.round(TW * .08);
+                    NC = Math.ceil((vw * 1.7) / (TW + GAP)) | 1;
+                    wall.style.setProperty('--tw', TW + 'px'); wall.style.setProperty('--gap', GAP + 'px'); wall.style.setProperty('--r', Math.round(TW * .08) + 'px');
                     wall.innerHTML = ''; cols = []; colOff = [];
-                    var mid = Math.floor(NC / 2);
                     for (var c = 0; c < NC; c++) {
-                        var col = el('div', 'fw-col'); var n = c === mid ? 7 : NR * 2;
-                        for (var r = 0; r < n; r++) {
-                            if (c === mid && r === 3) {
-                                hero = el('div', 'fw-tile fw-hero', '<video muted playsinline preload="none"></video><div class="fw-hud"><div class="fw-top"><span>For you</span><span class="fw-num">01 / 05</span></div><div class="fw-foot"><div><b class="fw-t"></b><span class="fw-k"></span></div><span class="fw-tap">Tap &uarr; next</span></div><div class="fw-bar">' + new Array(21).join('<i></i>') + '</div></div>');
-                                col.appendChild(hero); continue;
-                            }
-                            var t = el('div', 'fw-tile'), im = new Image(); im.alt = ''; im.decoding = 'async';
-                            im.src = FR[(c * 7 + (r % NR) * 3 + (c % 2) * 2) % FR.length]; t.appendChild(im); col.appendChild(t);
+                        var col = document.createElement('div'); col.className = 'fw-col';
+                        for (var r = 0; r < NR * 2; r++) {
+                            var t = document.createElement('div'); t.className = 'fw-tile';
+                            var im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = FR[(c * 7 + (r % NR) * 3 + (c % 2) * 2) % FR.length];
+                            t.appendChild(im); col.appendChild(t);
                         }
-                        wall.appendChild(col); cols.push(col); colOff.push(Math.random() * NR * (TH + GAP));
+                        wall.appendChild(col); cols.push(col); colOff.push(((c * 0.37) % 1) * NR * (TH + GAP));
                     }
-                    video = hero.querySelector('video'); hud = hero.querySelector('.fw-hud'); cells = [].slice.call(hero.querySelectorAll('.fw-bar i'));
-                    ttl = hero.querySelector('.fw-t'); kind = hero.querySelector('.fw-k'); num = hero.querySelector('.fw-num');
-                    video.loop = true; setClip(ci, true);
-                    hero.addEventListener('click', function () { if (z > .9) next(); });
                     frame(performance.now());
                 }
-                function setClip(i, quiet) {
-                    ci = i; var c = CL[i]; video.poster = c.p; video.src = c.v; video.preload = near ? 'auto' : 'none';
-                    ttl.textContent = c.t; kind.textContent = c.k; num.textContent = '0' + (i + 1) + ' / 05';
-                    if (!quiet && z > .55) { var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); }
-                }
-                function next() {
-                    var n = (ci + 1) % CL.length;
-                    if (!video.animate || reduce) { setClip(n); return; }
-                    video.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 260, easing: 'cubic-bezier(.6,0,.9,.4)' }).onfinish = function () {
-                        setClip(n); video.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
-                    };
-                }
-                function sm(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
-                function prog() { var r = fw.getBoundingClientRect(), span = r.height - stage.clientHeight; return reduce ? 1 : Math.max(0, Math.min(1, -r.top / Math.max(1, span))); }
                 function frame(now) {
                     raf = 0;
-                    var dt = Math.min(.05, (now - (lastT || now)) / 1000); lastT = now;
-                    var p = prog(); z = reduce ? 1 : sm(.06, .7, p);
-                    var e = z < .5 ? 4 * z * z * z : 1 - Math.pow(-2 * z + 2, 3) / 2;
-                    var s = S0 + (1 - S0) * e, rx = 26 * (1 - e), rz = -12 * (1 - e);
-                    var period = NR * (TH + GAP), mid = Math.floor(NC / 2);
+                    var dt = reduce ? 0 : Math.min(.05, (now - (lastT || now)) / 1000); lastT = now;
+                    var r = fw.getBoundingClientRect(), vh = window.innerHeight;
+                    var p = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / vh));
+                    var period = NR * (TH + GAP);
                     for (var c = 0; c < cols.length; c++) {
-                        if (c === mid) { cols[c].style.transform = 'translate3d(0,' + (-3 * (TH + GAP)) + 'px,0)'; continue; }
-                        var sp = (34 + (c * 37 % 5) * 12) / S0 * (c % 2 ? 1 : -1) * (1 - e * .7);
+                        var sp = (16 + (c * 37 % 5) * 7) * (c % 2 ? 1 : -1);
                         colOff[c] = ((colOff[c] + sp * dt) % period + period) % period;
-                        cols[c].style.transform = 'translate3d(0,' + (-colOff[c] - 3 * TH) + 'px,0)';
+                        cols[c].style.transform = 'translate3d(0,' + (-colOff[c] - period * .5 + p * (c % 2 ? 60 : -60)) + 'px,0)';
                     }
-                    var hx = hero.parentNode.offsetLeft + TW / 2, hy = TH / 2;
-                    var cx = stage.clientWidth / 2, cy = stage.clientHeight / 2 + (stage.clientWidth < 760 ? 22 : 30) * e;
-                    wall.style.transformOrigin = hx + 'px ' + hy + 'px';
-                    wall.style.transform = 'translate3d(' + (cx - hx) + 'px,' + (cy - hy) + 'px,0) rotateX(' + rx + 'deg) rotateZ(' + rz + 'deg) scale(' + s + ')';
-                    wall.style.setProperty('--s', s); wall.style.setProperty('--o', (.5 * (1 - sm(.25, .85, z))).toFixed(3));
-                    fw.style.setProperty('--z', z.toFixed(3)); hero.style.setProperty('--z', z.toFixed(3));
-                    hud.style.setProperty('--hud', sm(.82, 1, z).toFixed(3));
-                    if (near && z > .55 && video.paused) { var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); }
-                    if ((!near || z < .4) && !video.paused) video.pause();
-                    var f = video.duration ? video.currentTime / video.duration : 0, on = Math.round(f * cells.length);
-                    for (var k = 0; k < cells.length; k++) cells[k].classList.toggle('on', k < on);
+                    var W = wall.offsetWidth, cx = stage.clientWidth / 2, cy = stage.clientHeight / 2;
+                    wall.style.transformOrigin = (W / 2) + 'px ' + (period / 2) + 'px';
+                    wall.style.transform = 'translate3d(' + (cx - W / 2) + 'px,' + (cy - period / 2) + 'px,0) rotateX(' + (24 + p * 6) + 'deg) rotateZ(' + (-12 + p * 3) + 'deg)';
                     if (near && !reduce) raf = requestAnimationFrame(frame);
                 }
                 if ('IntersectionObserver' in window) {
-                    new IntersectionObserver(function (es) {
-                        near = es[0].isIntersecting;
-                        if (near) { if (video.preload !== 'auto') { video.preload = 'auto'; video.load(); } lastT = 0; if (!raf) raf = requestAnimationFrame(frame); }
-                    }, { rootMargin: '300px 0px' }).observe(fw);
+                    new IntersectionObserver(function (es) { near = es[0].isIntersecting; if (near) { lastT = 0; if (!raf) raf = requestAnimationFrame(frame); } }, { rootMargin: '100px 0px' }).observe(fw);
                 } else near = true;
-                var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { var w = stage.clientWidth; if (w !== build.w) { build.w = w; build(); } }, 150); });
-                if (reduce) window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
+                var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (stage.clientWidth !== build.w) { build.w = stage.clientWidth; build(); } }, 150); });
                 build.w = stage.clientWidth; build();
             })();
             </script>
