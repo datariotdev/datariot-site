@@ -11,6 +11,8 @@ export interface VideoThumbnailProps {
     style?: any;
     resizeMode?: 'cover' | 'contain';
     keyTimeSeconds?: number;
+    preview?: boolean;
+    onDuration?: (seconds: number) => void;
     onError?: () => void;
 }
 
@@ -21,6 +23,8 @@ export const VideoThumbnail = memo(({
     style,
     resizeMode = 'cover',
     keyTimeSeconds,
+    preview = false,
+    onDuration,
     onError,
 }: VideoThumbnailProps) => {
     const p = usePalette();
@@ -28,9 +32,11 @@ export const VideoThumbnail = memo(({
     const [failedVideo, setFailedVideo] = useState(false);
     const [ready, setReady] = useState(false);
     const host = useRef<React.ElementRef<typeof View>>(null);
-    const [near, setNear] = useState(true);
-
+    const [near, setNear] = useState(typeof IntersectionObserver === 'undefined');
+    const player = useRef<HTMLVideoElement>(null);
+    const [playing, setPlaying] = useState(false);
     const hasRealThumb = !!thumbnailUrl && !/picsum\.photos|pravatar\.cc/.test(thumbnailUrl);
+    const showImage = hasRealThumb && !failedImage;
     const encodedUrl = encodeVideoUrl(videoUrl);
 
     useEffect(() => {
@@ -53,13 +59,25 @@ export const VideoThumbnail = memo(({
     }, []);
 
     const defaultTime = typeof keyTimeSeconds === 'number' && keyTimeSeconds >= 0 ? keyTimeSeconds : 1.0;
+    useEffect(() => {
+        const video = player.current;
+        if (!video) return;
+        if (!preview) {
+            video.pause();
+            return;
+        }
+        video.currentTime = 0;
+        void video.play().catch(() => setPlaying(false));
+        return () => video.pause();
+    }, [preview, near, encodedUrl, showImage]);
+
     const videoSrc = encodedUrl ? `${encodedUrl}#t=${defaultTime}` : undefined;
 
     return (
         <View ref={host} style={[styles.container, style]}>
             {/* Neutral skeleton / fallback poster underneath */}
             <PosterArt seed={title} isDark={p.isDark} glyph={!hasRealThumb && !ready} />
-            {hasRealThumb && !failedImage ? (
+            {showImage && (
                 <Image
                     source={{ uri: thumbnailUrl! }}
                     style={[StyleSheet.absoluteFill, styles.loadedMedia]}
@@ -70,16 +88,20 @@ export const VideoThumbnail = memo(({
                         if (!videoUrl) onError?.();
                     }}
                 />
-            ) : near && videoSrc && !failedVideo ? (
+            )}
+            {near && videoSrc && !failedVideo && (!showImage || preview || onDuration) && (
                 React.createElement('video', {
+                    ref: player,
                     src: videoSrc,
+                    loop: preview,
                     muted: true,
                     playsInline: true,
                     preload: 'metadata',
                     tabIndex: -1,
                     'aria-hidden': true,
                     controls: false,
-                    crossOrigin: 'anonymous',
+                    onPlaying: () => setPlaying(true),
+                    onPause: () => setPlaying(false),
                     style: {
                         position: 'absolute',
                         inset: 0,
@@ -88,12 +110,14 @@ export const VideoThumbnail = memo(({
                         objectFit: resizeMode,
                         pointerEvents: 'none',
                         zIndex: 1,
-                        opacity: ready ? 1 : 0,
+                        opacity: (showImage ? preview && playing : ready) ? 1 : 0,
                         transition: 'opacity 0.2s ease',
                     },
                     onLoadedMetadata: (event: React.SyntheticEvent<HTMLVideoElement>) => {
                         const video = event.currentTarget;
                         if (Number.isFinite(video.duration) && video.duration > 0) {
+                            onDuration?.(video.duration);
+                            if (preview || showImage) return;
                             const target = typeof keyTimeSeconds === 'number'
                                 ? Math.min(Math.max(0.1, keyTimeSeconds), Math.max(0.1, video.duration - 0.1))
                                 : Math.min(Math.max(1.0, video.duration * 0.15), Math.max(0.1, video.duration - 0.2));
@@ -103,7 +127,7 @@ export const VideoThumbnail = memo(({
                     onLoadedData: () => setReady(true),
                     onCanPlay: () => setReady(true),
                     onSeeked: (event: React.SyntheticEvent<HTMLVideoElement>) => {
-                        event.currentTarget.pause();
+                        if (!preview) event.currentTarget.pause();
                         setReady(true);
                     },
                     onError: () => {
@@ -112,7 +136,7 @@ export const VideoThumbnail = memo(({
                         onError?.();
                     },
                 })
-            ) : null}
+            )}
         </View>
     );
 });

@@ -25,7 +25,7 @@ export function WebFeedHeader({ tabs, activeTab, onTabPress, isFocused, hideSear
     const [searchFocused, setSearchFocused] = useState(false);
     const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
     const searchValue = searchQuery ?? query;
-    const searchLabel = onSearchChange ? 'Search Arena' : 'Search Insights or @people';
+    const searchLabel = onSearchChange ? 'Search Arena' : 'Search clips, Insights or @people';
 
     useEffect(() => {
         if (hideSearch || !isFocused || typeof document === 'undefined') return;
@@ -110,8 +110,8 @@ const styles = StyleSheet.create({
     tabs: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     tab: { minHeight: 40, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 9 },
     tabLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
-    search: { flexDirection: 'row', alignItems: 'center', width: 260, height: 42, borderWidth: 1, borderRadius: 11, paddingRight: 9 },
-    searchCompact: { width: 206 },
+    search: { flexDirection: 'row', alignItems: 'center', width: 286, height: 42, borderWidth: 1, borderRadius: 11, paddingRight: 9 },
+    searchCompact: { width: 242 },
     searchIcon: { width: 42, height: 40, justifyContent: 'center', alignItems: 'center' },
     input: { flex: 1, minWidth: 0, height: 40, padding: 0, paddingRight: 6, fontFamily: 'Inter_400Regular', fontSize: 13, outlineWidth: 0 },
     keycap: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 5 },

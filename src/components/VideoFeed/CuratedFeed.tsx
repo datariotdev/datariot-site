@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-    FlatList, Image, Linking, Modal, Pressable, StyleSheet,
+    FlatList, Image, Linking, Modal, Platform, Pressable, StyleSheet,
     Text, useWindowDimensions, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,6 +13,7 @@ import { useTheme } from '../Theme/ThemeProvider';
 import { usePalette } from '../../design-system/palette';
 import type { Video } from '../../lib/supabase/hooks/useVideos';
 import { CuratedFeedEntry, CuratedReel, mergeFeedEntries } from '../../lib/curated/reels';
+import { hasRecentClipAnalysis } from '../../lib/ai/client';
 import InstagramEmbed from './InstagramEmbed';
 import { VideoThumbnail } from './VideoThumbnail';
 import { PosterArt } from '../UI/PosterArt';
@@ -35,8 +36,8 @@ interface Props {
     category?: string | null;
 }
 
-function FeedCard({ entry, onPress, grid, columns, desktop }: {
-    entry: CuratedFeedEntry; onPress: () => void; grid: boolean; columns: number; desktop: boolean;
+function FeedCard({ entry, onPress, grid, columns, desktop, active }: {
+    entry: CuratedFeedEntry; onPress: () => void; grid: boolean; columns: number; desktop: boolean; active: boolean;
 }) {
     const p = usePalette();
     const external = entry.kind === 'instagram';
@@ -46,23 +47,38 @@ function FeedCard({ entry, onPress, grid, columns, desktop }: {
     const thumbnail = entry.kind === 'native' ? entry.video.thumbnailUrl : null;
     const videoUrl = entry.kind === 'native' ? entry.video.videoUrl : null;
 
+    const storedDuration = external ? entry.reel.duration_seconds : entry.video.duration;
+    const [mediaDuration, setMediaDuration] = useState(0);
+    const [hovered, setHovered] = useState(false);
+    // Some older uploads store milliseconds in the duration column. Read their media metadata.
+    const catalogSeconds = Number(storedDuration);
+    const knownDuration = catalogSeconds > 0 && catalogSeconds <= 3600 ? catalogSeconds : 0;
+    const seconds = Math.max(0, Math.round(mediaDuration || knownDuration));
+    const time = Number.isFinite(seconds) && seconds > 0
+        ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : '';
+    const enter = () => {
+        if (Platform.OS === 'web' && window.matchMedia('(any-hover: hover)').matches &&
+            !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setHovered(true);
+    };
+    const watchLabel = [`Watch ${title} by ${creator}`, time].filter(Boolean).join(', ');
+    const cover = <VideoThumbnail thumbnailUrl={thumbnail} videoUrl={videoUrl} title={title} style={styles.cover}
+        preview={hovered && active} onDuration={videoUrl && (!knownDuration || hovered) ? setMediaDuration : undefined} />;
+    const durationBadge = !!time && <View pointerEvents="none" style={[styles.duration, !desktop && styles.mobileDuration]}>
+        <Text style={styles.durationLabel}>{time}</Text>
+    </View>;
+
     if (desktop) {
         const likes = entry.kind === 'native' ? entry.video.likes : 0;
         const metadata = [creator || 'Datariot', topic].filter(Boolean).join(' · ');
 
         return (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Watch ${title} by ${creator}`} onPress={onPress}
+            <Pressable accessibilityRole="button" onHoverIn={enter} onHoverOut={() => setHovered(false)} accessibilityLabel={watchLabel} onPress={onPress}
                 style={({ pressed }) => [styles.webCard, { opacity: pressed ? 0.8 : 1 }]}>
                 <View style={styles.webCover}>
-                    <VideoThumbnail
-                        thumbnailUrl={thumbnail}
-                        videoUrl={videoUrl}
-                        title={title}
-                        style={styles.cover}
-                    />
-                    <View style={styles.webPlay}>
+                    {cover}
+                    {durationBadge || <View style={styles.webPlay}>
                         <Ionicons name="play" size={16} color="#FFFFFF" />
-                    </View>
+                    </View>}
                 </View>
                 <View style={styles.webDetails}>
                     <Text numberOfLines={2} style={[styles.webCardTitle, { color: p.text }]}>{title}</Text>
@@ -84,14 +100,9 @@ function FeedCard({ entry, onPress, grid, columns, desktop }: {
 
     return (
         <Pressable onPress={onPress} accessibilityRole="button"
-            accessibilityLabel={`Watch ${title} by ${creator}`}
+            onHoverIn={enter} onHoverOut={() => setHovered(false)} accessibilityLabel={watchLabel}
             style={[styles.card, cardStyle]}>
-            <VideoThumbnail
-                thumbnailUrl={thumbnail}
-                videoUrl={videoUrl}
-                title={title}
-                style={styles.cover}
-            />
+            {cover}
             <LinearGradient
                 colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.06)', 'rgba(0,0,0,0.52)', 'rgba(0,0,0,0.88)']}
                 locations={[0, 0.35, 0.7, 1]}
@@ -101,6 +112,7 @@ function FeedCard({ entry, onPress, grid, columns, desktop }: {
             <View style={styles.categoryBadge}>
                 <Text style={styles.categoryText} numberOfLines={1}>{String(topic || 'VIDEO').toUpperCase()}</Text>
             </View>
+            {durationBadge}
             <View style={styles.cardBottom}>
                 <Text style={styles.cardTitle} numberOfLines={2}>{title}</Text>
                 <View style={styles.cardMeta}>
@@ -278,16 +290,22 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
                 ) : <Text style={[styles.heading, { color: theme.colors.text.secondary }]}>{fetchError ? `Could not load videos: ${fetchError}` : 'No playable videos available.'}</Text>}
                 renderItem={({ item }) => (
                     <View style={desktop ? [styles.webCell, { width: `${100 / columns}%` }] : { width: `${100 / columns}%`, padding: 6 }}>
-                        <FeedCard entry={item} grid={grid} columns={columns} desktop={desktop} onPress={() => {
+                        <FeedCard entry={item} grid={grid} columns={columns} desktop={desktop} active={isFocused && !selected} onPress={() => {
                             if (item.kind === 'instagram') setSelectedUrl(item.reel.source_url);
                             else onSelectNative(item.video.id);
                         }} />
-                        {item.kind === 'native' && onOpenOrvelis && <Pressable accessibilityRole="button"
+                        {item.kind === 'native' && onOpenOrvelis && ((Date.parse(item.video.analysisExpiresAt || '') > Date.now() || hasRecentClipAnalysis(item.video.id)) ? (
+                            <Pressable accessibilityRole="button" accessibilityLabel={`Open Orvelis analysis for ${item.video.title}`}
+                                onPress={() => onOpenOrvelis(item.video)} style={[styles.analysisBadge, !desktop && { top: 46 }]}>
+                                <OrvelisMark mode="static" size={15} color="#365C8A" />
+                                <Text style={styles.analysisLabel}>Orvelis analysis</Text>
+                            </Pressable>
+                        ) : <Pressable accessibilityRole="button"
                             accessibilityLabel={`Analyze ${item.video.title} with Orvelis`} onPress={() => onOpenOrvelis(item.video)}
                             style={{ flexDirection: 'row', alignItems: 'center', gap: 7, padding: 10 }}>
                             <OrvelisMark size={15} color="#587EB5" /><Text style={{ fontSize: 11, color: '#587EB5', flex: 1 }}>Unpack this clip</Text>
                             <Ionicons name="arrow-forward" size={15} color="#587EB5" />
-                        </Pressable>}
+                        </Pressable>)}
                     </View>
                 )}
             />
@@ -354,6 +372,11 @@ const styles = StyleSheet.create({
     webCard: { width: '100%', borderRadius: 15 },
     webCover: { aspectRatio: 16 / 9, borderRadius: 15, overflow: 'hidden', backgroundColor: '#172132' },
     webMissing: { alignItems: 'center', justifyContent: 'center' },
+    duration: { position: 'absolute', right: 9, bottom: 9, backgroundColor: 'rgba(12, 19, 31, 0.82)', borderRadius: 5, paddingVertical: 2, paddingHorizontal: 6 },
+    mobileDuration: { top: 10, bottom: undefined, alignSelf: 'flex-start' },
+    durationLabel: { color: '#FFFFFF', fontFamily: 'Inter_600SemiBold', fontVariant: ['tabular-nums'], fontSize: 12, lineHeight: 17 },
+    analysisBadge: { position: 'absolute', left: 17, top: 9, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, minHeight: 26, borderRadius: 7, backgroundColor: '#E5EFFF' },
+    analysisLabel: { color: '#29466B', fontFamily: 'Inter_600SemiBold', fontSize: 11 },
     webPlay: { position: 'absolute', bottom: 11, right: 11, width: 35, height: 35, borderRadius: 18, backgroundColor: 'rgba(13, 23, 38, 0.72)', borderColor: 'rgba(255, 255, 255, 0.45)', borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
     webDetails: { paddingTop: 11, paddingHorizontal: 1, gap: 5 },
     webCardTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 18, lineHeight: 23, letterSpacing: -0.25 },

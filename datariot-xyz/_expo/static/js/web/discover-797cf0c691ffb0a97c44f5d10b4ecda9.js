@@ -1,0 +1,1 @@
+__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"default",{enumerable:!0,get:function(){return s}}),r(d[0]);var t=r(d[1]),n=r(d[2]);function s(){const{q:s}=(0,t.useLocalSearchParams)();return(0,n.jsx)(t.Redirect,{href:'string'==typeof s&&s?{pathname:'/insights',params:{q:s}}:'/insights'})}},792,[13,804,290]);

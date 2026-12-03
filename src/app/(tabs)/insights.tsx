@@ -9,6 +9,7 @@ import { EVIDENCE_ICONS } from '@components/Insights/EvidenceBadge';
 import { InsightCard } from '@components/Insights/InsightCard';
 import { InsightCover } from '@components/Insights/InsightCover';
 import { useInsightColors } from '@components/Insights/insightTheme';
+import { ClipSearchResults } from '@components/Discovery/ClipSearchResults';
 import { UserSearchResults } from '@components/Discovery/UserSearchResults';
 import { SafeAreaView } from '@components/UI/SafeAreaView';
 import { DiscoverRightPanel } from '@components/Web/DiscoverRightPanel';
@@ -136,8 +137,8 @@ export default function InsightsScreen() {
                             <TextInput
                                 testID="insights-search-input"
                                 style={[styles.searchInput, { color: c.text }]}
-                                accessibilityLabel="Search articles, or people by @username"
-                                placeholder="Search articles or @username"
+                                accessibilityLabel="Search clips, Insights or @people"
+                                placeholder="Search clips, Insights or @people"
                                 placeholderTextColor={c.muted}
                                 value={searchQuery}
                                 onChangeText={changeSearch}
@@ -177,13 +178,14 @@ export default function InsightsScreen() {
                         </View>
                     )}
 
+                    {!!query && !isUserSearch && <ClipSearchResults key={query} query={query} />}
                     {!!query && isUserSearch && <UserSearchResults {...userSearch} onRetry={userSearch.retry} />}
 
                     {!isUserSearch && (
                         <View style={styles.section}>
                             <View style={[styles.sectionHead, { borderColor: c.line }]}>
                                 <Text accessibilityRole="header" aria-level={2} style={[styles.sectionTitle, { color: c.text }]}>
-                                    {query ? 'Search results' : category ? CATEGORY_LABELS[category] : 'Latest'}
+                                    {query ? 'Insights' : category ? CATEGORY_LABELS[category] : 'Latest'}
                                 </Text>
                                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
                                     {[null, ...categories].map(id => {

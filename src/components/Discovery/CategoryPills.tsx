@@ -1,6 +1,6 @@
 /** @jsxImportSource react */
-import React from 'react';
-import { ScrollView, Text, StyleSheet, Pressable, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { ScrollView, Text, StyleSheet, Pressable, Platform, View } from 'react-native';
 import { useTheme } from '../Theme/ThemeProvider';
 
 interface CategoryPillsProps {
@@ -19,6 +19,13 @@ export const CategoryPills = ({ categories, activeCategory, onCategoryPress, des
 
     const activeBg = desktop ? isDark ? '#26354C' : '#DFEBFB' : solid;
     const activeText = desktop ? isDark ? '#D9E4FF' : '#25466D' : onSolid;
+    const sizes = useRef({ viewport: 0, content: 0, offset: 0 });
+    const [more, setMore] = useState(false);
+    function measure(field: keyof typeof sizes.current, value: number) {
+        sizes.current[field] = value;
+        const { content, viewport, offset } = sizes.current;
+        setMore(viewport > 0 && content - viewport - offset > 1);
+    }
     const chips = categories.map(category => {
         const active = activeCategory === category;
         return (
@@ -52,16 +59,21 @@ export const CategoryPills = ({ categories, activeCategory, onCategoryPress, des
         );
     });
 
-    return desktop ? <View style={styles.wrap}>{chips}</View> : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll}
-            contentContainerStyle={styles.container}>
+    return (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.scroll, Platform.OS === 'web' && more && {
+                maskImage: 'linear-gradient(to right, black calc(100% - 30px), transparent)',
+            } as any]}
+            onLayout={e => measure('viewport', e.nativeEvent.layout.width)}
+            onContentSizeChange={width => measure('content', width)}
+            onScroll={e => measure('offset', e.nativeEvent.contentOffset.x)} scrollEventThrottle={16}
+            contentContainerStyle={desktop ? styles.wrap : styles.container}>
             {chips}
         </ScrollView>
     );
 };
 
 const styles = StyleSheet.create({
-    wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+    wrap: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     desktopChip: { paddingHorizontal: 12 },
     scroll: { flexGrow: 0, flexShrink: 0, width: '100%' },
     container: {

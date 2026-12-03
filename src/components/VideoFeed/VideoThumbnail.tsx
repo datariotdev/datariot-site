@@ -12,6 +12,8 @@ export interface VideoThumbnailProps {
     style?: any;
     resizeMode?: 'cover' | 'contain';
     keyTimeSeconds?: number;
+    preview?: boolean;
+    onDuration?: (seconds: number) => void;
     onError?: () => void;
 }
 

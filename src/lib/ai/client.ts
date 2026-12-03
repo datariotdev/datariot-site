@@ -67,6 +67,10 @@ export async function generateDebateSeed(contentHint: string): Promise<DebateSee
 
 // Per-session deduplication. Only successful, recent analyses are cached; chats stay private.
 const cache = new Map<string, { expires: number; value: ClipAnalysis }>();
+const analyzedClips = new Map<string, number>();
+export function hasRecentClipAnalysis(videoId: string) {
+    return (analyzedClips.get(videoId) ?? 0) > Date.now();
+}
 const inFlight = new Map<string, Promise<ClipAnalysis>>();
 export async function getClipAnalysis(videoId: string): Promise<ClipAnalysis> {
     if (!supabase) throw new OrvelisError('SERVICE_UNAVAILABLE');
@@ -89,6 +93,7 @@ export async function getClipAnalysis(videoId: string): Promise<ClipAnalysis> {
         const analysis = parseJSON<ClipAnalysis>(result!.content);
         if (analysis.context !== 'video' || typeof analysis.summary !== 'string' || !Array.isArray(analysis.moments) || !analysis.quiz) throw new OrvelisError('INCOMPLETE_ANALYSIS');
         if (cache.size >= 50) cache.delete(cache.keys().next().value!);
+        analyzedClips.set(videoId, Date.now() + 300000);
         cache.set(key, { value: analysis, expires: Date.now() + 300000 });
         return analysis;
     })();

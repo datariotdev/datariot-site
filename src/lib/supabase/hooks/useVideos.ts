@@ -25,6 +25,7 @@ export interface Video {
     isFollowing: boolean;
     thumbnailUrl?: string; // Optional thumbnail URL
     duration?: number;
+    analysisExpiresAt?: string;
     category?: string;
     dnaRationale?: string;
     isHighSynergy?: boolean;
@@ -94,7 +95,8 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
             isSaved: false,
             isFollowing: false,
             thumbnailUrl: video.thumbnail_url || video.thumbnail || undefined,
-            duration: video.duration || undefined,
+            duration: Number(video.duration) || undefined,
+            analysisExpiresAt: video.orvelis_clip_badges?.expires_at,
             category: video.category || null,
             dnaRationale: Math.random() > 0.5 ? "Matches your interest in Engineering & Dev" : "Popular in your local DNA community",
             isHighSynergy: (video.id.charCodeAt(0) % 10 < 7) || Math.random() > 0.3, // ~70-80% chance for synergy to ensure sections aren't empty
@@ -117,7 +119,7 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
             // 1. Fetch videos - Increased range to fetch more in case many are filtered out
             let query = supabase
                 .from('videos')
-                .select('*');
+                .select('*,orvelis_clip_badges(expires_at)');
 
             if (sort === 'popular') {
                 query = query.order('likes', { ascending: false }); // Assuming 'likes' column exists (mapped from likes_count?) or use 'likes_count'
