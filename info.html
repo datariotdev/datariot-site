@@ -8790,204 +8790,209 @@
                         </span>
                         <h2 class="orv__title" id="orvelisReadingTitle">Orvelis AI.<span>A second look.</span></h2>
                     </div>
-                    <p class="orv-intro__sub">One tap on any clip. Orvelis checks the claim, explains the idea, maps both sides, or answers your question about the moment.</p>
-                             <style>
-                    #ai-core .ouc { --ice: #D8E7FA; --sub: #8E90A0; --line: rgba(216, 231, 250, .12); grid-column: 1 / -1; width: 100%; max-width: 1080px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(28px, 6vw, 88px); align-items: center; margin-top: clamp(28px, 4vw, 48px); }
-                    #ai-core .ouc-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-                    #ai-core .ouc-row { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 12px; width: 100%; padding: 20px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; color: var(--sub); cursor: pointer; font: inherit; transition: color .25s; }
-                    #ai-core .ouc-row .n { grid-row: 1 / 3; font: 600 11px/1.9 'JetBrains Mono', monospace; letter-spacing: .1em; }
-                    #ai-core .ouc-row .t { font: 700 clamp(19px, 2vw, 24px)/1.2 'Manrope', sans-serif; letter-spacing: -.01em; }
-                    #ai-core .ouc-row .d { font: 500 14px/1.5 'Manrope', sans-serif; opacity: .8; }
-                    #ai-core .ouc-row::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 1px; width: calc(var(--p, 0) * 100%); background: var(--ice); }
-                    #ai-core .ouc-row:hover { color: #C9D3E2; }
-                    #ai-core .ouc-row.is-on { color: #F1F4FA; }
-                    #ai-core .ouc-row.is-on .n { color: var(--ice); }
-                    #ai-core .ouc-row.is-on .n::before { content: "\25A0  "; }
-                    #ai-core .ouc-phone { position: relative; width: clamp(270px, 25vw, 330px); aspect-ratio: 9 / 18.5; border-radius: 38px; padding: 9px; background: #0B0C11; box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .16), 0 40px 90px -40px rgba(0, 0, 0, .9); }
-                    #ai-core .ouc-screen { position: relative; height: 100%; border-radius: 30px; overflow: hidden; background: #08090D; isolation: isolate; }
-                    #ai-core .ouc-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #08090D; transition: opacity .35s; }
-                    #ai-core .ouc-vid.is-wide { object-fit: contain; object-position: 50% 24%; }
-                    #ai-core .ouc-screen::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgba(8, 9, 13, .6), transparent 16%, transparent 64%, rgba(8, 9, 13, .85)); pointer-events: none; }
-                    #ai-core .ouc-top { position: absolute; z-index: 2; top: 16px; left: 18px; right: 18px; display: flex; justify-content: space-between; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #F1F4FA; }
-                    #ai-core .ouc-top span:last-child { color: var(--sub); }
-                    #ai-core .ouc-cap { position: absolute; z-index: 2; left: 16px; right: 64px; bottom: 26px; font: 600 13px/1.4 'Manrope', sans-serif; color: #F1F4FA; text-shadow: 0 1px 8px rgba(8, 9, 13, .8); }
-                    #ai-core .ouc-rail { position: absolute; z-index: 2; right: 12px; bottom: 26px; display: grid; gap: 14px; justify-items: center; }
-                    #ai-core .ouc-btn { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(8, 9, 13, .45); box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .22); color: #F1F4FA; }
-                    #ai-core .ouc-btn svg { width: 18px; height: 18px; }
-                    #ai-core .ouc-btn--orv { background: #D8E7FA; color: #07080C; box-shadow: none; }
-                    #ai-core .ouc-btn--orv::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; box-shadow: 0 0 0 2px #D8E7FA; opacity: 0; transform: scale(.6); }
-                    #ai-core .ouc.is-tap .ouc-btn--orv::after { animation: ouc-tap .7s ease-out; }
-                    #ai-core .ouc.is-tap .ouc-btn--orv { transform: scale(.9); transition: transform .12s; }
-                    @keyframes ouc-tap { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(1.6); } }
-                    #ai-core .ouc-sheet { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; min-height: 44%; max-height: 72%; padding: 10px 16px 22px; border-radius: 22px 22px 0 0; background: #0E1017; box-shadow: 0 -1px 0 rgba(216, 231, 250, .14), 0 -30px 60px -20px rgba(0, 0, 0, .8); transform: translateY(104%); transition: transform .55s cubic-bezier(.2, .8, .2, 1); display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
-                    #ai-core .ouc.is-open .ouc-sheet { transform: none; }
-                    #ai-core .ouc-grab { width: 36px; height: 4px; margin: 0 auto 2px; background: rgba(216, 231, 250, .22); border-radius: 2px; }
-                    #ai-core .ouc-sh { display: flex; align-items: center; gap: 9px; }
-                    #ai-core .ouc-sh .g { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #D8E7FA; color: #07080C; }
-                    #ai-core .ouc-sh .g svg { width: 14px; height: 14px; }
-                    #ai-core .ouc-sh b { font: 700 14px/1 'Manrope', sans-serif; color: #F1F4FA; }
-                    #ai-core .ouc-sh em { margin-left: auto; font: 600 9.5px/1 'JetBrains Mono', monospace; font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--sub); padding: 5px 7px; box-shadow: inset 0 0 0 1px var(--line); }
-                    #ai-core .ouc-think { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; }
-                    #ai-core .ouc-think i { height: 3px; background: rgba(216, 231, 250, .14); }
-                    #ai-core .ouc-think i.on { background: #D8E7FA; }
-                    #ai-core .ouc-body { display: flex; flex-direction: column; gap: 9px; min-height: 0; }
-                    #ai-core .ouc-it { opacity: 0; transform: translateY(6px); transition: opacity .35s, transform .35s; }
-                    #ai-core .ouc-it.on { opacity: 1; transform: none; }
-                    #ai-core .ouc-lab { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; font: 600 9.5px/1 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--sub); }
-                    #ai-core .ouc-lab i { width: 8px; height: 8px; flex: none; }
-                    #ai-core .ouc-lab i.full { background: #D8E7FA; }
-                    #ai-core .ouc-lab i.hollow { box-shadow: inset 0 0 0 1.5px #D8E7FA; }
-                    #ai-core .ouc-lab i.half { background: linear-gradient(90deg, #D8E7FA 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px #D8E7FA; }
-                    #ai-core .ouc-lab span { margin-left: auto; color: #C9D3E2; letter-spacing: .06em; }
-                    #ai-core .ouc-tx { margin: 0; font: 500 12.5px/1.45 'Manrope', sans-serif; color: #E3EAF5; }
-                    #ai-core .ouc-q { align-self: flex-end; max-width: 86%; padding: 8px 11px; font: 600 12.5px/1.4 'Manrope', sans-serif; color: #07080C; background: #D8E7FA; border-radius: 12px 12px 3px 12px; }
-                    #ai-core .ouc-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-                    #ai-core .ouc-chips span { padding: 5px 7px; font: 600 9.5px/1 'JetBrains Mono', monospace; letter-spacing: .06em; color: #C9D3E2; box-shadow: inset 0 0 0 1px var(--line); }
-                    #ai-core .ouc-cur { display: inline-block; width: 6px; height: 11px; margin-left: 2px; vertical-align: -1px; background: #D8E7FA; animation: faqx-blink 1.1s step-end infinite; }
-                    #ai-core .ouc-mob { display: none; }
-                    html[data-theme="light"] #ai-core .ouc { --ice: #07080C; --sub: #5b6070; --line: rgba(7, 8, 12, .12); }
-                    html[data-theme="light"] #ai-core .ouc-row:hover { color: #2a2f3a; }
-                    html[data-theme="light"] #ai-core .ouc-row.is-on { color: #07080C; }
+                    <p class="orv-intro__sub">Under every viral clip: thousands of comments, half panic, half noise. Flip Orvelis on and the noise turns into what is true, what is overstated and what people actually want to know.</p>
+                </div>
+
+                <style>
+                    #ai-core .obx { --ice: #D8E7FA; --sub: #8E90A0; --line: rgba(216, 231, 250, .12); grid-column: 1 / -1; width: 100%; max-width: 1120px; margin: clamp(28px, 4vw, 48px) auto 0; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); border-radius: 24px; background: #0B0C11; box-shadow: inset 0 0 0 1px var(--line), 0 40px 90px -50px rgba(0, 0, 0, .9); overflow: hidden; }
+                    #ai-core .obx-clip { position: relative; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+                    #ai-core .obx-vid { position: relative; aspect-ratio: 16 / 9; background: #08090D; overflow: hidden; }
+                    #ai-core .obx-vid video { width: 100%; height: 100%; object-fit: cover; display: block; }
+                    #ai-core .obx-vid::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(8, 9, 13, .75)); }
+                    #ai-core .obx-tag { position: absolute; z-index: 1; left: 14px; top: 12px; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #F1F4FA; padding: 6px 8px; background: rgba(8, 9, 13, .55); }
+                    #ai-core .obx-say { padding: 18px 20px 6px; }
+                    #ai-core .obx-say small { display: block; margin-bottom: 8px; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--sub); }
+                    #ai-core .obx-say p { margin: 0; font: 600 clamp(16px, 1.5vw, 19px)/1.45 'Manrope', sans-serif; color: #F1F4FA; }
+                    #ai-core .obx-stats { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
+                    #ai-core .obx-stats div { padding: 14px 20px; border-right: 1px solid var(--line); }
+                    #ai-core .obx-stats div:last-child { border-right: 0; }
+                    #ai-core .obx-stats b { display: block; font: 700 22px/1 'Manrope', sans-serif; color: #F1F4FA; font-variant-numeric: tabular-nums; }
+                    #ai-core .obx-stats span { display: block; margin-top: 6px; font: 600 9.5px/1.2 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--sub); }
+                    #ai-core .obx-feed { position: relative; display: flex; flex-direction: column; min-height: 520px; }
+                    #ai-core .obx-bar { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+                    #ai-core .obx-bar .ttl { font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--sub); }
+                    #ai-core .obx-bar .ttl b { color: #F1F4FA; font-weight: 600; }
+                    #ai-core .obx-sw { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; cursor: pointer; color: #F1F4FA; font: 700 14px/1 'Manrope', sans-serif; }
+                    #ai-core .obx-sw .glyph { width: 22px; height: 22px; display: grid; place-items: center; }
+                    #ai-core .obx-sw .glyph svg { width: 20px; height: 20px; }
+                    #ai-core .obx-sw .track { position: relative; width: 58px; height: 28px; box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .3); clip-path: var(--px-notch); background: #08090D; transition: background .25s; }
+                    #ai-core .obx-sw .knob { position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; background: #8E90A0; transition: transform .3s cubic-bezier(.2, .8, .2, 1), background .25s; }
+                    #ai-core .obx-sw .st { width: 26px; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .12em; color: var(--sub); }
+                    #ai-core .obx.is-on .obx-sw .track { background: #D8E7FA; }
+                    #ai-core .obx.is-on .obx-sw .knob { transform: translateX(30px); background: #07080C; }
+                    #ai-core .obx.is-on .obx-sw .st { color: #F1F4FA; }
+                    #ai-core .obx-sw:focus-visible { outline: 2px solid #D8E7FA; outline-offset: 4px; }
+                    #ai-core .obx-area { position: relative; flex: 1; overflow: hidden; }
+                    #ai-core .obx-c { position: absolute; left: 0; top: 0; max-width: 62%; padding: 8px 11px; border-radius: 12px 12px 12px 3px; background: #151821; box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .1); font: 500 13px/1.35 'Manrope', sans-serif; color: #C9D3E2; white-space: nowrap; will-change: transform; pointer-events: none; }
+                    #ai-core .obx-c b { font-weight: 700; color: #F1F4FA; }
+                    #ai-core .obx-c.is-px { padding: 0; width: 8px; height: 8px; border-radius: 0; background: #D8E7FA; box-shadow: none; overflow: hidden; color: transparent; }
+                    #ai-core .obx-cards { position: absolute; inset: 0; padding: 18px 20px; display: grid; grid-template-rows: auto auto auto; align-content: start; gap: 12px; pointer-events: none; }
+                    #ai-core .obx-card { position: relative; padding: 14px 16px 15px; background: #0E1017; box-shadow: inset 0 0 0 1px var(--line); opacity: 0; transform: translateY(10px); transition: opacity .4s, transform .4s; }
+                    #ai-core .obx.is-on .obx-card { opacity: 1; transform: none; }
+                    #ai-core .obx-card:nth-child(2) { transition-delay: .08s; }
+                    #ai-core .obx-card:nth-child(3) { transition-delay: .16s; }
+                    #ai-core .obx-card header { display: flex; align-items: center; gap: 8px; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--sub); }
+                    #ai-core .obx-card header i { width: 9px; height: 9px; flex: none; }
+                    #ai-core .obx-card header i.full { background: #D8E7FA; }
+                    #ai-core .obx-card header i.half { background: linear-gradient(90deg, #D8E7FA 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px #D8E7FA; }
+                    #ai-core .obx-card header i.hollow { box-shadow: inset 0 0 0 1.5px #D8E7FA; }
+                    #ai-core .obx-card header em { margin-left: auto; font-style: normal; color: #F1F4FA; font-variant-numeric: tabular-nums; }
+                    #ai-core .obx-card .sink { position: absolute; right: 16px; top: 12px; width: 1px; height: 1px; }
+                    #ai-core .obx-card p { margin: 9px 0 0; font: 600 14.5px/1.45 'Manrope', sans-serif; color: #F1F4FA; opacity: 0; transition: opacity .4s; }
+                    #ai-core .obx-card.is-full p { opacity: 1; }
+                    #ai-core .obx-card .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; opacity: 0; transition: opacity .4s .15s; }
+                    #ai-core .obx-card.is-full .chips { opacity: 1; }
+                    #ai-core .obx-card .chips span { padding: 5px 7px; font: 600 9.5px/1 'JetBrains Mono', monospace; letter-spacing: .06em; color: #C9D3E2; box-shadow: inset 0 0 0 1px var(--line); }
+                    #ai-core .obx-card.is-hit { box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .45); }
+                    #ai-core .obx-foot { padding: 12px 20px; border-top: 1px solid var(--line); font: 600 10px/1.4 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--sub); }
+                    #ai-core .obx-foot b { color: #F1F4FA; font-weight: 600; }
+                    html[data-theme="light"] #ai-core .obx { box-shadow: inset 0 0 0 1px rgba(7, 8, 12, .14), 0 40px 90px -50px rgba(7, 8, 12, .5); }
                     @media (max-width: 860px) {
-                        #ai-core .ouc { grid-template-columns: minmax(0, 1fr); gap: 18px; justify-items: center; }
-                        #ai-core .ouc-list { display: none; }
-                        #ai-core .ouc-mob { display: grid; width: 100%; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-                        #ai-core .ouc-mob button { position: relative; padding: 10px 4px 12px; border: 0; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--sub); font: 600 10px/1.25 'JetBrains Mono', monospace; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; overflow: hidden; }
-                        #ai-core .ouc-mob button::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--p, 0) * 100%); background: var(--ice); }
-                        #ai-core .ouc-mob button.is-on { color: #F1F4FA; box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .4); }
-                        html[data-theme="light"] #ai-core .ouc-mob button.is-on { color: #07080C; box-shadow: inset 0 0 0 1px rgba(7, 8, 12, .4); }
-                        #ai-core .ouc-desc { width: 100%; margin: 0; text-align: center; font: 500 14px/1.5 'Manrope', sans-serif; color: var(--sub); }
-                        #ai-core .ouc-phone { width: min(84vw, 330px); }
+                        #ai-core .obx { grid-template-columns: minmax(0, 1fr); border-radius: 18px; }
+                        #ai-core .obx-clip { border-right: 0; border-bottom: 1px solid var(--line); }
+                        #ai-core .obx-say { padding: 14px 16px 12px; }
+                        #ai-core .obx-say p { font-size: 15px; }
+                        #ai-core .obx-stats div { padding: 11px 14px; }
+                        #ai-core .obx-stats b { font-size: 18px; }
+                        #ai-core .obx-feed { min-height: 470px; }
+                        #ai-core .obx-bar { padding: 12px 14px; }
+                        #ai-core .obx-cards { padding: 14px; gap: 10px; }
+                        #ai-core .obx-card { padding: 12px 13px 13px; }
+                        #ai-core .obx-card p { font-size: 13.5px; }
+                        #ai-core .obx-c { font-size: 12px; max-width: 78%; }
+                        #ai-core .obx-foot { padding: 10px 14px; }
                     }
-                    @media (min-width: 861px) { #ai-core .ouc-desc { display: none; } }
-                    @media (prefers-reduced-motion: reduce) { #ai-core .ouc-sheet, #ai-core .ouc-it { transition: none; } #ai-core .ouc-cur { animation: none; } }
                 </style>
-                <div class="ouc" id="orvUses">
-                    <ol class="ouc-list" role="tablist" aria-label="What Orvelis does">
-                        <li><button class="ouc-row is-on" type="button" role="tab" data-i="0"><span class="n">01</span><span class="t">Check a claim</span><span class="d">Is what the clip says actually true?</span></button></li>
-                        <li><button class="ouc-row" type="button" role="tab" data-i="1"><span class="n">02</span><span class="t">Explain it simply</span><span class="d">Get the idea behind a clip in one breath.</span></button></li>
-                        <li><button class="ouc-row" type="button" role="tab" data-i="2"><span class="n">03</span><span class="t">See both sides</span><span class="d">Map the argument before you pick one.</span></button></li>
-                        <li><button class="ouc-row" type="button" role="tab" data-i="3"><span class="n">04</span><span class="t">Ask about the moment</span><span class="d">Pause anywhere and ask what you want to know.</span></button></li>
-                    </ol>
-                    <div class="ouc-mob" role="tablist" aria-label="What Orvelis does">
-                        <button type="button" class="is-on" data-i="0">Check</button><button type="button" data-i="1">Explain</button><button type="button" data-i="2">Both sides</button><button type="button" data-i="3">Ask</button>
+                <div class="obx" id="orvBox">
+                    <div class="obx-clip">
+                        <div class="obx-vid">
+                            <video muted loop playsinline preload="none" poster="assets/orvelis-volcano.webp" data-src="https://uycrtobdewnscwazshcu.supabase.co/storage/v1/object/public/videos/editorial/hd-2026-11/008.mp4" aria-hidden="true"></video>
+                            <span class="obx-tag">Trending &middot; 0:31</span>
+                        </div>
+                        <div class="obx-say">
+                            <small>What the clip says</small>
+                            <p>&ldquo;Satellites show the ground near the north flank rose four centimeters. An eruption could be next.&rdquo;</p>
+                        </div>
+                        <div class="obx-stats" aria-hidden="true">
+                            <div><b class="obx-n" data-to="2418">0</b><span>Comments</span></div>
+                            <div><b class="obx-n" data-to="61">0</b><span>% guessing</span></div>
+                            <div><b class="obx-n2">&mdash;</b><span>Orvelis read</span></div>
+                        </div>
                     </div>
-                    <p class="ouc-desc">Is what the clip says actually true?</p>
-                    <div class="ouc-phone" aria-hidden="true">
-                        <div class="ouc-screen">
-                            <video class="ouc-vid" muted loop playsinline preload="none"></video>
-                            <div class="ouc-top"><span>For you</span><span class="ouc-time">0:00</span></div>
-                            <p class="ouc-cap"></p>
-                            <div class="ouc-rail">
-                                <span class="ouc-btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.3-9.2C1.4 8.4 3.6 5 7 5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg></span>
-                                <span class="ouc-btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v12H8l-4 4z"/></svg></span>
-                                <span class="ouc-btn ouc-btn--orv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><ellipse cx="12" cy="12" rx="6.5" ry="8.5" transform="rotate(38 12 12)"/></svg></span>
-                            </div>
-                            <div class="ouc-sheet">
-                                <span class="ouc-grab"></span>
-                                <div class="ouc-sh"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><ellipse cx="12" cy="12" rx="6.5" ry="8.5" transform="rotate(38 12 12)"/></svg></span><b>Orvelis</b><em class="ouc-mode">Check</em></div>
-                                <div class="ouc-think"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                                <div class="ouc-body"></div>
+                    <div class="obx-feed">
+                        <div class="obx-bar">
+                            <span class="ttl"><b>Comments</b> &middot; live</span>
+                            <button class="obx-sw" type="button" role="switch" aria-checked="false" aria-label="Turn Orvelis on">
+                                <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><ellipse cx="12" cy="12" rx="6.5" ry="8.5" transform="rotate(38 12 12)"/></svg></span>
+                                Orvelis
+                                <span class="track" aria-hidden="true"><span class="knob"></span></span>
+                                <span class="st" aria-hidden="true">OFF</span>
+                            </button>
+                        </div>
+                        <div class="obx-area">
+                            <div class="obx-cards">
+                                <article class="obx-card" data-g="true"><span class="sink"></span><header><i class="full"></i>What is true<em>0</em></header><p>The ground did rise about 4 cm. Satellite radar measured it.</p><div class="chips"><span>Sentinel-1 InSAR</span><span>USGS HVO</span></div></article>
+                                <article class="obx-card" data-g="over"><span class="sink"></span><header><i class="half"></i>What is overstated<em>0</em></header><p>&ldquo;Eruption next&rdquo; is a leap. Uplift shows magma moving, not when or if it erupts.</p></article>
+                                <article class="obx-card" data-g="ask"><span class="sink"></span><header><i class="hollow"></i>What people want to know<em>0</em></header><p>Is it dangerous right now? Scientists watch earthquakes and gas alongside uplift.</p><div class="chips"><span>HVO seismic network</span><span>Volcano alert level</span></div></article>
                             </div>
                         </div>
+                        <div class="obx-foot" aria-live="polite"><span class="obx-msg"><b>2,418 comments.</b> Flip Orvelis on.</span></div>
                     </div>
                 </div>
                 <script>
                 (function () {
-                    var root = document.getElementById('orvUses'); if (!root) return;
-                    var vid = root.querySelector('.ouc-vid'), cap = root.querySelector('.ouc-cap'), body = root.querySelector('.ouc-body'), mode = root.querySelector('.ouc-mode');
-                    var timeEl = root.querySelector('.ouc-time'), desc = root.querySelector('.ouc-desc');
-                    var think = [].slice.call(root.querySelectorAll('.ouc-think i'));
-                    var rows = [].slice.call(root.querySelectorAll('.ouc-row')), tabs = [].slice.call(root.querySelectorAll('.ouc-mob button'));
+                    var root = document.getElementById('orvBox'); if (!root) return;
+                    var area = root.querySelector('.obx-area'), sw = root.querySelector('.obx-sw'), st = root.querySelector('.obx-sw .st'), msg = root.querySelector('.obx-msg');
+                    var vid = root.querySelector('video'), cards = [].slice.call(root.querySelectorAll('.obx-card')), n2 = root.querySelector('.obx-n2');
                     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-                    var S = [
-                        { mode: 'Check', v: 'https://uycrtobdewnscwazshcu.supabase.co/storage/v1/object/public/videos/editorial/hd-2026-11/008.mp4', poster: 'assets/orvelis-volcano.webp', wide: true,
-                          cap: 'Satellites show the ground rose 4 cm. An eruption could be next.', items: [
-                            { k: 'lab', icon: 'full', l: 'Claim', r: 'Backed', t: 'The ground near the north flank rose about 4 cm.' },
-                            { k: 'lab', icon: 'half', l: 'Leap', r: 'Overstated', t: 'Uplift shows magma moving. It does not say when, or if, it erupts.' },
-                            { k: 'lab', icon: 'hollow', l: 'Missing', r: '', t: 'Earthquake and gas readings, which scientists watch alongside uplift.' },
-                            { k: 'chips', c: ['USGS HVO', 'Sentinel-1 InSAR', 'HVO seismic network'] }] },
-                        { mode: 'Explain', v: 'assets/animated-shorts/Datariot-The-Address-Machine.mp4', poster: '/datariot-info/assets/wall/address-machine-1.jpg',
-                          cap: 'The Address Machine: how a browser finds a website.', items: [
-                            { k: 'q', t: 'Explain it like I’m new to this' },
-                            { k: 'lab', icon: 'full', l: 'In one breath', r: '', t: 'Computers find each other by number, an IP address. DNS is the phone book that turns a name like datariot.xyz into that number.' },
-                            { k: 'chips', c: ['Domain', 'IP address', 'DNS lookup'] }] },
-                        { mode: 'Both sides', v: '/datariot-info/assets/hero-clip.mp4', poster: '/datariot-info/assets/hero-clip.jpg', wide: true,
-                          cap: 'Should we prioritize logic over emotion?', items: [
-                            { k: 'lab', icon: 'full', l: 'For logic', r: '', t: 'Catches bias, works at scale, and is easier to explain to others.' },
-                            { k: 'lab', icon: 'hollow', l: 'For emotion', r: '', t: 'Tells you what actually matters to you, and is fast when data is thin.' },
-                            { k: 'lab', icon: 'half', l: 'Common ground', r: '', t: 'Feelings often set the goal. Logic tests the path to it.' }] },
-                        { mode: 'Ask', v: '/datariot-info/assets/feed-dirt-line.mp4', poster: '/datariot-info/assets/feed-dirt-line.jpg',
-                          cap: 'Dirt line: a POV trail ride through roots.', items: [
-                            { k: 'q', t: 'How do I ride roots like this?' },
-                            { k: 'lab', icon: 'full', l: 'Answer', r: '', t: 'Stay loose, keep your pedals level and your weight a little back. Let the bike move under you instead of steering around every root.' },
-                            { k: 'chips', c: ['Body position', 'Line choice', 'Speed'] }] }
+                    var C = [
+                        ['eruption TOMORROW?? \u{1F631}', 'over'], ['4cm is literally nothing', 'true'], ['source??', 'ask'], ['this is fake, old footage', 'true'],
+                        ['should people evacuate?', 'ask'], ['they always say this and nothing happens', 'over'], ['satellites can see 4cm??', 'true'],
+                        ['my cousin lives there, is she safe', 'ask'], ['the whole island is going to blow', 'over'], ['ok but who measured it', 'true'],
+                        ['is the air safe to breathe?', 'ask'], ['scientists predicted this last year', 'over'], ['ratio', 'over'], ['what does uplift even mean', 'ask'],
+                        ['AI video. look at the smoke', 'true'], ['flights cancelled?', 'ask'], ['magma = eruption, simple', 'over'], ['first', 'over'],
+                        ['how fast is it rising', 'ask'], ['radar can’t see underground', 'true']
                     ];
-                    var cur = -1, timers = [], start = 0, total = 0, raf = 0, vis = false, auto = true;
-                    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
-                    function clear() { timers.forEach(clearTimeout); timers = []; }
-                    function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
-                    function type(node, text, ms, done) {
-                        if (reduce) { node.textContent = text; done && done(); return; }
-                        var i = 0, c = el('i', 'ouc-cur'); node.textContent = ''; node.appendChild(c);
-                        (function tick() { if (i >= text.length) { c.remove(); done && done(); return; } node.insertBefore(document.createTextNode(text.slice(i, i + 2)), c); i += 2; later(tick, ms); })();
-                    }
-                    function build(sc) {
-                        body.innerHTML = '';
-                        return sc.items.map(function (it) {
-                            var w = el('div', 'ouc-it'), txt = null;
-                            if (it.k === 'q') { w.className += ' ouc-q'; txt = w; }
-                            else if (it.k === 'chips') { var cc = el('div', 'ouc-chips'); it.c.forEach(function (c) { cc.appendChild(el('span', '', c)); }); w.appendChild(el('div', 'ouc-lab', '<i class="hollow"></i>Sources &amp; terms')); w.appendChild(cc); }
-                            else { w.appendChild(el('div', 'ouc-lab', '<i class="' + it.icon + '"></i>' + it.l + (it.r ? '<span>' + it.r + '</span>' : ''))); txt = el('p', 'ouc-tx'); w.appendChild(txt); }
-                            body.appendChild(w); return { w: w, txt: txt, it: it };
+                    var bubbles = [], on = false, raf = 0, vis = false, last = 0, auto = true, flipT = 0, W = 0, H = 0, busy = false;
+                    function layout() { W = area.clientWidth; H = area.clientHeight; }
+                    function spawn() {
+                        area.querySelectorAll('.obx-c').forEach(function (n) { n.remove(); }); bubbles = [];
+                        C.forEach(function (c, i) {
+                            var n = document.createElement('div'); n.className = 'obx-c'; n.textContent = c[0]; area.appendChild(n);
+                            var b = { n: n, g: c[1], x: 0, y: 0, vy: 0, r: 0 };
+                            b.w = n.offsetWidth; b.h = n.offsetHeight;
+                            b.x = 12 + Math.random() * Math.max(10, W - b.w - 24); b.y = (i / C.length) * (H + 60) - 30 + Math.random() * 30;
+                            b.vy = 14 + Math.random() * 22; b.r = (Math.random() - .5) * 4; b.sx = (Math.random() - .5) * 8;
+                            bubbles.push(b); place(b);
                         });
                     }
-                    function play(i, manual) {
-                        clear(); cur = i; if (manual) auto = true;
-                        var sc = S[i];
-                        rows.forEach(function (r, k) { r.classList.toggle('is-on', k === i); r.setAttribute('aria-selected', k === i); r.style.setProperty('--p', 0); });
-                        tabs.forEach(function (r, k) { r.classList.toggle('is-on', k === i); r.style.setProperty('--p', 0); });
-                        desc.textContent = rows[i].querySelector('.d').textContent;
-                        root.classList.remove('is-open', 'is-tap'); mode.textContent = sc.mode; cap.textContent = sc.cap;
-                        think.forEach(function (t) { t.classList.remove('on'); });
-                        vid.classList.toggle('is-wide', !!sc.wide); vid.poster = sc.poster;
-                        if (vid.getAttribute('data-src') !== sc.v) { vid.setAttribute('data-src', sc.v); vid.src = sc.v; vid.preload = 'auto'; }
-                        try { vid.currentTime = 0; } catch (e) {}
-                        if (vis) { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); }
-                        var parts = build(sc);
-                        if (reduce) { root.classList.add('is-open'); parts.forEach(function (p) { p.w.classList.add('on'); if (p.txt) p.txt.textContent = p.it.t; }); think.forEach(function (t) { t.classList.add('on'); }); return; }
-                        later(function () { root.classList.add('is-tap'); }, 1300);
-                        later(function () { root.classList.add('is-open'); }, 1750);
-                        var t = 2300;
-                        think.forEach(function (n, k) { later(function () { n.classList.add('on'); }, t + k * 45); });
-                        t += 750;
-                        parts.forEach(function (p) {
-                            later(function () { p.w.classList.add('on'); if (p.txt) type(p.txt, p.it.t, 26); }, t);
-                            t += (p.txt ? p.it.t.length / 2 * 26 : 200) + 420;
-                        });
-                        total = t + 2600; start = performance.now();
-                        later(function () { if (auto && vis) play((cur + 1) % S.length); }, total);
-                    }
-                    function prog() {
+                    function place(b) { b.n.style.transform = 'translate3d(' + b.x.toFixed(1) + 'px,' + b.y.toFixed(1) + 'px,0) rotate(' + b.r.toFixed(2) + 'deg)'; }
+                    function tick(now) {
                         raf = 0; if (!vis) return;
-                        var p = Math.min(1, (performance.now() - start) / Math.max(1, total));
-                        if (rows[cur]) rows[cur].style.setProperty('--p', p.toFixed(3));
-                        if (tabs[cur]) tabs[cur].style.setProperty('--p', p.toFixed(3));
-                        var s = Math.floor(vid.currentTime || 0); timeEl.textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
-                        raf = requestAnimationFrame(prog);
+                        var dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+                        if (!on && !busy && !reduce) bubbles.forEach(function (b) {
+                            b.y -= b.vy * dt; b.x += Math.sin(now / 900 + b.vy) * b.sx * dt;
+                            if (b.y < -b.h - 10) { b.y = H + 10 + Math.random() * 40; b.x = 12 + Math.random() * Math.max(10, W - b.w - 24); }
+                            place(b);
+                        });
+                        if (auto && !busy && vis && now - flipT > (on ? 7000 : 4200)) toggle();
+                        raf = requestAnimationFrame(tick);
                     }
-                    rows.concat(tabs).forEach(function (b) { b.addEventListener('click', function () { play(+b.getAttribute('data-i'), true); if (!raf) raf = requestAnimationFrame(prog); }); });
-                    rows.forEach(function (r, k) { r.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); var n = (k + (e.key === 'ArrowDown' ? 1 : S.length - 1)) % S.length; rows[n].focus(); play(n, true); } }); });
+                    function count(el, to, ms) {
+                        var t0 = performance.now(), from = +el.textContent.replace(/\D/g, '') || 0;
+                        (function f(n) { var p = Math.min(1, (n - t0) / ms); el.textContent = Math.round(from + (to - from) * p).toLocaleString('en-US'); if (p < 1) requestAnimationFrame(f); })(t0);
+                    }
+                    function setOn(v) {
+                        on = v; root.classList.toggle('is-on', v); sw.setAttribute('aria-checked', v); sw.setAttribute('aria-label', v ? 'Turn Orvelis off' : 'Turn Orvelis on'); st.textContent = v ? 'ON' : 'OFF';
+                    }
+                    function toggle() {
+                        if (busy) return; flipT = performance.now();
+                        if (!on) {
+                            setOn(true); busy = true; n2.textContent = '3 points';
+                            msg.innerHTML = '<b>2,418 comments → 3 points.</b> Sorted by what they are about.';
+                            var ar = area.getBoundingClientRect(), tallies = { true: 0, over: 0, ask: 0 };
+                            var sinks = {}; cards.forEach(function (c) { var r = c.querySelector('.sink').getBoundingClientRect(); sinks[c.getAttribute('data-g')] = { x: r.left - ar.left, y: r.top - ar.top, c: c }; });
+                            if (reduce) { bubbles.forEach(function (b) { b.n.style.opacity = 0; tallies[b.g]++; }); cards.forEach(function (c) { c.classList.add('is-full'); c.querySelector('em').textContent = Math.round(tallies[c.getAttribute('data-g')] / C.length * 2418).toLocaleString('en-US'); }); busy = false; return; }
+                            var done = 0;
+                            bubbles.forEach(function (b, i) {
+                                var s = sinks[b.g], delay = 120 + i * 55;
+                                var a1 = b.n.animate([{ transform: b.n.style.transform, opacity: 1 }, { transform: 'translate3d(' + (b.x + b.w / 2 - 4) + 'px,' + (b.y + b.h / 2 - 4) + 'px,0) scale(.12)', opacity: 1 }], { duration: 260, delay: delay, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' });
+                                a1.onfinish = function () {
+                                    b.n.classList.add('is-px'); a1.cancel();
+                                    b.n.style.transform = 'translate3d(' + (b.x + b.w / 2 - 4) + 'px,' + (b.y + b.h / 2 - 4) + 'px,0)';
+                                    var a2 = b.n.animate([{ transform: b.n.style.transform }, { transform: 'translate3d(' + (s.x - 4) + 'px,' + (s.y - 4) + 'px,0)' }], { duration: 520 + Math.random() * 200, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
+                                    a2.onfinish = function () {
+                                        b.n.style.opacity = 0; tallies[b.g]++;
+                                        s.c.querySelector('em').textContent = Math.round(tallies[b.g] / C.length * 2418).toLocaleString('en-US');
+                                        s.c.classList.add('is-hit'); setTimeout(function () { s.c.classList.remove('is-hit'); }, 140);
+                                        if (++done === bubbles.length) { cards.forEach(function (c, k) { setTimeout(function () { c.classList.add('is-full'); }, k * 160); }); busy = false; flipT = performance.now(); }
+                                    };
+                                };
+                            });
+                        } else {
+                            setOn(false); n2.innerHTML = '&mdash;';
+                            msg.innerHTML = '<b>2,418 comments.</b> Flip Orvelis on.';
+                            cards.forEach(function (c) { c.classList.remove('is-full'); c.querySelector('em').textContent = '0'; });
+                            spawn();
+                            bubbles.forEach(function (b, i) { b.n.animate([{ opacity: 0, transform: b.n.style.transform + ' scale(.6)' }, { opacity: 1, transform: b.n.style.transform }], { duration: 300, delay: i * 25, easing: 'ease-out', fill: 'backwards' }); });
+                        }
+                    }
+                    sw.addEventListener('click', function () { auto = false; toggle(); });
+                    var started = false;
                     if ('IntersectionObserver' in window) {
                         new IntersectionObserver(function (es) {
-                            var was = vis; vis = es[0].isIntersecting;
-                            if (vis && !was) { if (cur < 0) play(0); else { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); if (!timers.length) play(cur); } if (!raf) raf = requestAnimationFrame(prog); }
-                            else if (!vis && was) { vid.pause(); clear(); }
-                        }, { threshold: .3 }).observe(root);
-                    } else { vis = true; play(0); }
+                            vis = es[0].isIntersecting;
+                            if (vis) {
+                                if (!started) { started = true; layout(); spawn(); root.querySelectorAll('.obx-n').forEach(function (n) { count(n, +n.getAttribute('data-to'), 1400); }); flipT = performance.now(); }
+                                if (!vid.src) { vid.src = vid.getAttribute('data-src'); }
+                                var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {});
+                                last = 0; if (!raf) raf = requestAnimationFrame(tick);
+                            } else vid.pause();
+                        }, { threshold: .25 }).observe(root);
+                    }
+                    var rw = 0; window.addEventListener('resize', function () { if (Math.abs(area.clientWidth - rw) > 30 && started && !on && !busy) { rw = area.clientWidth; layout(); spawn(); } });
                 })();
                 </script>
- </script>
                 <div class="orv__actions">
                     <a class="orv__cta" href="https://datariot.xyz/ai" target="_blank"
                         rel="noopener noreferrer">
