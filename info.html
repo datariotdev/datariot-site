@@ -4696,7 +4696,7 @@
                 #hero > .hx-px { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: #07080C; overflow: hidden; }
                 #hero > .hx-px::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 40% 38% at 28% 46%, rgba(7, 8, 12, .78), transparent 72%), linear-gradient(#07080C, transparent 14%); }
                 @media (max-width: 760px) { #hero > .hx-px::after { background: radial-gradient(ellipse 70% 34% at 50% 34%, rgba(7, 8, 12, .8), transparent 75%), linear-gradient(#07080C, transparent 10%); } }
-                #hero .hx-px__cv { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+                #hero .hx-px__cv { position: absolute; inset: 0; width: 100%; height: 100%; }
                 html[data-theme="light"] #hero > .hx-px { background: #F6F8FC; }
                 html[data-theme="light"] #hero > .hx-px::after { background: radial-gradient(ellipse 46% 40% at 50% 46%, rgba(246, 248, 252, .75), transparent 70%), linear-gradient(#F6F8FC, transparent 18%); }
             </style>
@@ -4706,14 +4706,14 @@
                 var box = hero.querySelector('.hx-px'); if (!box) return;
                 var cv = box.querySelector('canvas'), ctx = cv.getContext('2d');
                 var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-                var C = 2, W = 0, H = 0, birds = [], raf = 0, vis = true, last = 0, t = 0, mx = -1e4, my = -1e4;
+                var C = 1, W = 0, H = 0, dpr = 1, birds = [], raf = 0, vis = true, last = 0, t = 0, mx = -1e4, my = -1e4;
                 function light() { return document.documentElement.getAttribute('data-theme') === 'light'; }
                 function bird(o, enter) {
                     o.d = Math.pow(Math.random(), 1.6);
-                    o.s = 5 + o.d * 17;
+                    o.s = 7 + o.d * 20;
                     o.x = enter ? -o.s * 3 - Math.random() * W * .3 : Math.random() * W;
                     o.y = H * (.06 + Math.random() * .7);
-                    o.v = (10 + o.d * 26) * (.8 + Math.random() * .4);
+                    o.v = (18 + o.d * 48) * (.8 + Math.random() * .4);
                     o.ph = Math.random() * 6.28; o.fr = 4 + Math.random() * 3 - o.d * 1.5;
                     o.bob = Math.random() * 6.28; o.vy = 0; o.glide = Math.random() < .4;
                     return o;
@@ -4722,37 +4722,45 @@
                     var lead = bird({}, enter); birds.push(lead);
                     for (var i = 1; i < n; i++) {
                         var side = i % 2 ? 1 : -1, k = Math.ceil(i / 2), b = bird({}, enter);
-                        b.d = lead.d * (.9 + Math.random() * .2); b.s = 5 + b.d * 17; b.v = lead.v;
+                        b.d = lead.d * (.9 + Math.random() * .2); b.s = 7 + b.d * 20; b.v = lead.v;
                         b.x = lead.x - k * lead.s * 2.2; b.y = lead.y + side * k * lead.s * 1.3; birds.push(b);
                     }
                 }
                 function size() {
-                    var r = box.getBoundingClientRect(); W = Math.ceil(r.width / C); H = Math.ceil(Math.min(r.height, window.innerHeight * 1.3) / C);
-                    cv.width = W; cv.height = Math.ceil(r.height / C); cv.style.height = '';
+                    var r = box.getBoundingClientRect(); W = r.width; H = Math.min(r.height, window.innerHeight * 1.3);
+                    fit();
                     birds = []; var mob = r.width < 760, n = mob ? 10 : 22;
                     for (var i = 0; i < n; i++) birds.push(bird({}, false));
                     flock(mob ? 5 : 7, false);
                     birds.sort(function (a, b) { return a.d - b.d; });
                 }
+                function fit() {
+                    var r = box.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
+                    var nH = Math.min(r.height, window.innerHeight * 1.3);
+                    if (H && Math.abs(nH - H) > 4) { var k2 = nH / H; birds.forEach(function (b) { b.y *= k2; }); }
+                    H = nH; W = r.width;
+                    var w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+                    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+                }
                 function wing(px, py, s, f, a, col) {
-                    var tip = py - s * (.15 + .4 * f), mid = py + s * (.18 - .5 * f), body = py + s * .12;
-                    ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s / 9);
+                    var k = s / 12, ty = (3 - 7 * f) * k, cy = (-4 + 5 * f) * k;
+                    ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.1, 2.2 * k * .62);
                     ctx.beginPath();
-                    ctx.moveTo(px - s, py + s * .25 - s * .55 * f);
-                    ctx.quadraticCurveTo(px - s * .5, mid - s * .25, px, body);
-                    ctx.quadraticCurveTo(px + s * .5, mid - s * .25, px + s, py + s * .25 - s * .55 * f);
+                    ctx.moveTo(px - 12 * k, py + ty);
+                    ctx.bezierCurveTo(px - 8 * k, py + cy, px - 3 * k, py + cy, px, py);
+                    ctx.bezierCurveTo(px + 3 * k, py + cy, px + 8 * k, py + cy, px + 12 * k, py + ty);
                     ctx.stroke();
                 }
                 function frame(now) {
                     raf = 0; if (!vis) return;
                     var dt = reduce ? 0 : Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt;
                     var L = light(), col = L ? '#07080C' : '#D8E7FA';
-                    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
-                    ctx.imageSmoothingEnabled = false; ctx.lineCap = 'square'; ctx.lineJoin = 'miter';
+                    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
                     var pmx = mx / C, pmy = my / C;
                     for (var i = 0; i < birds.length; i++) {
                         var b = birds[i];
-                        var dx = b.x - pmx, dy = b.y - pmy, dd = dx * dx + dy * dy, R = 90 / C;
+                        var dx = b.x - pmx, dy = b.y - pmy, dd = dx * dx + dy * dy, R = 90;
                         if (dd < R * R) { b.vy -= (1 - Math.sqrt(dd) / R) * 160 * dt; b.flee = 1.2; }
                         b.flee = Math.max(0, (b.flee || 0) - dt);
                         b.vy *= Math.pow(.2, dt);
@@ -4761,7 +4769,7 @@
                         var fr = b.fr * (b.flee ? 1.8 : 1), cyc = Math.sin(t * fr + b.ph);
                         if (b.glide && !b.flee) { var g = (Math.sin(t * .35 + b.ph) + 1) / 2; cyc = g > .6 ? -.15 : cyc; }
                         var f = (cyc + 1) / 2;
-                        wing(Math.round(b.x), Math.round(b.y), b.s, f, (L ? .35 : .28) + b.d * .62, col);
+                        wing(b.x, b.y, b.s, f, (L ? .3 : .22) + b.d * .6, col);
                     }
                     ctx.globalAlpha = 1;
                     if (!reduce) raf = requestAnimationFrame(frame);
@@ -4770,7 +4778,7 @@
                 hero.addEventListener('pointermove', function (e) { var r = box.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; });
                 hero.addEventListener('pointerleave', function () { mx = my = -1e4; });
                 if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; kick(); }).observe(box);
-                var rw = 0; function rs() { var w = box.clientWidth; if (Math.abs(w - rw) > 40 || !W) { rw = w; size(); } kick(); }
+                var rw = 0; function rs() { var w = box.clientWidth; if (Math.abs(w - rw) > 40 || !W) { rw = w; size(); } else fit(); kick(); }
                 if (window.ResizeObserver) new ResizeObserver(rs).observe(box); else window.addEventListener('resize', rs);
                 rs();
             })();
