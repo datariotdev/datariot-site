@@ -5340,15 +5340,166 @@
                     font-size: 8px;
                 }
             </style>
-            <div class="feed-stage__shell">
-                <div class="feed-stage__intro">
-                    <h2 id="miniFeedTitle">The <span>Feed.</span></h2>
-                    <p>Short videos with something to say.</p>
-                </div>
-                <div class="feed-stage__art" aria-hidden="true">
-                    <img src="assets/datariot-mark.jpg" alt="" width="124" height="124" loading="lazy" decoding="async">
+            <style>
+                #manifesto.feed-stage { padding: 0 !important; overflow: visible !important; }
+                html[data-theme="dark"] #manifesto > .datariot-shared-wave { overflow: clip !important; }
+                #manifesto .fsc { position: relative; z-index: 2; flex: 1 1 100%; width: 100%; min-width: 0; height: calc(var(--n) * 78vh + 22vh); }
+                #manifesto .fsc-pin { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(24px, 6vw, 96px); width: min(100% - 2 * clamp(18px, 5vw, 50px), 1040px); margin-inline: auto; }
+                #manifesto .fsc-eyebrow { display: flex; gap: 10px; align-items: center; margin: 0 0 18px; font: 600 12px/1 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: #8E90A0; }
+                #manifesto .fsc-eyebrow b { color: #D8E7FA; font-weight: 600; }
+                #manifesto .fsc-eyebrow i { width: 7px; height: 7px; background: #D8E7FA; animation: faqx-blink 1.1s step-end infinite; }
+                #manifesto .fsc h2 { margin: 0; font: 700 clamp(56px, 8.4vw, 112px)/.9 'Syne', sans-serif; letter-spacing: -.073em; color: #F1F4FA; }
+                #manifesto .fsc h2 span { color: #b5d7ff; }
+                #manifesto .fsc-lede { max-width: 34ch; margin: 16px 0 0; font: 600 clamp(15px, 1.6vw, 18px)/1.55 'Manrope', sans-serif; color: #8E90A0; }
+                #manifesto .fsc-list { list-style: none; margin: clamp(26px, 4vh, 44px) 0 0; padding: 0; border-top: 1px solid rgba(216, 231, 250, .12); max-width: 520px; }
+                #manifesto .fsc-row { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid rgba(216, 231, 250, .12); background: none; color: #8E90A0; text-align: left; cursor: pointer; font: inherit; transition: color .25s; }
+                #manifesto .fsc-row .n { grid-row: 1 / 3; font: 600 11px/1.6 'JetBrains Mono', monospace; letter-spacing: .08em; }
+                #manifesto .fsc-row .t { font: 700 16px/1.3 'Manrope', sans-serif; color: inherit; }
+                #manifesto .fsc-row .k { grid-column: 2; font: 500 11px/1.5 'JetBrains Mono', monospace; letter-spacing: .04em; opacity: .7; }
+                #manifesto .fsc-row .d { grid-column: 3; grid-row: 1; font: 600 11px/1.6 'JetBrains Mono', monospace; }
+                #manifesto .fsc-row::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 1px; width: calc(var(--p, 0) * 100%); background: #D8E7FA; }
+                #manifesto .fsc-row:hover, #manifesto .fsc-row.is-on { color: #F1F4FA; }
+                #manifesto .fsc-row.is-on .n::before { content: "■ "; color: #D8E7FA; }
+                #manifesto .fsc-phone { --w: clamp(220px, 22vw, 300px); position: relative; width: var(--w); aspect-ratio: 9 / 16; max-height: 78svh; border-radius: 26px; overflow: hidden; background: #08090D; box-shadow: inset 0 0 0 1px rgba(216, 231, 250, .16), 0 40px 90px -40px rgba(0, 0, 0, .9); isolation: isolate; }
+                #manifesto .fsc-track { position: absolute; inset: 0; will-change: transform; }
+                #manifesto .fsc-clip { position: absolute; left: 0; right: 0; top: calc(var(--i) * 100%); height: 100%; }
+                #manifesto .fsc-clip video { width: 100%; height: 100%; display: block; object-fit: cover; background: #0B0C11; }
+                #manifesto .fsc-clip::after { content: ""; position: absolute; inset: 0 0 auto; height: 60px; background: linear-gradient(rgba(8, 9, 13, .55), transparent); pointer-events: none; }
+                #manifesto .fsc-cap { display: none; }
+                #manifesto .fsc-cap b { font: 700 15px/1.2 'Manrope', sans-serif; color: #F1F4FA; }
+                #manifesto .fsc-cap span { font: 500 10px/1.3 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: #C9D3E2; }
+                #manifesto .fsc-hud { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
+                #manifesto .fsc-top { position: absolute; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: #F1F4FA; text-shadow: 0 1px 6px rgba(8, 9, 13, .7); }
+                #manifesto .fsc-bar { position: absolute; left: 16px; right: 16px; bottom: 12px; display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; }
+                #manifesto .fsc-bar i { height: 4px; background: rgba(216, 231, 250, .2); }
+                #manifesto .fsc-bar i.on { background: #D8E7FA; }
+                #manifesto .fsc-rail { position: absolute; right: -22px; top: 50%; display: grid; gap: 6px; transform: translateY(-50%); }
+                #manifesto .fsc-rail i { width: 6px; height: 6px; background: rgba(216, 231, 250, .2); transition: background .2s, height .2s; }
+                #manifesto .fsc-rail i.on { height: 18px; background: #D8E7FA; }
+                #manifesto .fsc-hint { position: absolute; left: 0; right: 0; top: calc(100% + 16px); display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; font: 600 10px/1 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: #8E90A0; }
+                #manifesto .fsc-hint b { color: #F1F4FA; font-weight: 600; }
+                html[data-theme="light"] #manifesto .fsc-hint b { color: #07080C; }
+                #manifesto .fsc-phone-wrap { position: relative; }
+                html[data-theme="light"] #manifesto .fsc h2 { color: #07080C; }
+                html[data-theme="light"] #manifesto .fsc h2 span { color: #416b9b; }
+                html[data-theme="light"] #manifesto .fsc-row { color: #5b6070; border-color: rgba(7, 8, 12, .12); }
+                html[data-theme="light"] #manifesto .fsc-row:hover, html[data-theme="light"] #manifesto .fsc-row.is-on { color: #07080C; }
+                html[data-theme="light"] #manifesto .fsc-row::after, html[data-theme="light"] #manifesto .fsc-rail i.on, html[data-theme="light"] #manifesto .fsc-eyebrow i { background: #07080C; }
+                html[data-theme="light"] #manifesto .fsc-list { border-color: rgba(7, 8, 12, .12); }
+                html[data-theme="light"] #manifesto .fsc-eyebrow b, html[data-theme="light"] #manifesto .fsc-row.is-on .n::before { color: #07080C; }
+                html[data-theme="light"] #manifesto .fsc-rail i { background: rgba(7, 8, 12, .18); }
+                @media (max-width: 760px) {
+                    #manifesto .fsc { height: calc(var(--n) * 70vh + 30vh); }
+                    #manifesto .fsc-pin { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; align-content: start; align-items: start; gap: 14px; padding-top: 82px; padding-bottom: 54px; box-sizing: border-box; }
+                    #manifesto .fsc-eyebrow { margin-bottom: 10px; font-size: 10px; }
+                    #manifesto .fsc h2 { font-size: clamp(44px, 13vw, 64px); }
+                    #manifesto .fsc-lede { margin-top: 8px; font-size: 14px; }
+                    #manifesto .fsc-list { display: none; }
+                    #manifesto .fsc-phone-wrap { justify-self: center; height: 100%; min-height: 0; display: grid; place-items: center; }
+                    #manifesto .fsc-phone { --w: auto; height: 100%; max-height: 520px; width: auto; }
+                    #manifesto .fsc-hint { top: calc(100% + 10px); }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    #manifesto .fsc { height: auto; }
+                    #manifesto .fsc-pin { position: relative; height: auto; padding-block: 80px; }
+                    #manifesto .fsc-eyebrow i { animation: none; }
+                }
+            </style>
+            <div class="fsc" style="--n:5">
+                <div class="fsc-pin">
+                    <div class="fsc-text">
+                        <div class="fsc-eyebrow"><i aria-hidden="true"></i><b>01</b> The feed</div>
+                        <h2 id="miniFeedTitle">The <span>Feed.</span></h2>
+                        <p class="fsc-lede">Short videos with something to say. Scroll, and the feed scrolls with you.</p>
+                        <ol class="fsc-list">
+                            <li><button type="button" class="fsc-row is-on" data-i="0"><span class="n">01</span><span class="t">Address machine</span><span class="k">Animated short · Internet</span><span class="d">0:17</span></button></li>
+                            <li><button type="button" class="fsc-row" data-i="1"><span class="n">02</span><span class="t">Cold drop</span><span class="k">POV · Snowboard</span><span class="d">0:12</span></button></li>
+                            <li><button type="button" class="fsc-row" data-i="2"><span class="n">03</span><span class="t">Signal duet</span><span class="k">Animated short · Bluetooth</span><span class="d">0:18</span></button></li>
+                            <li><button type="button" class="fsc-row" data-i="3"><span class="n">04</span><span class="t">Dirt line</span><span class="k">POV · Trail ride</span><span class="d">0:12</span></button></li>
+                            <li><button type="button" class="fsc-row" data-i="4"><span class="n">05</span><span class="t">Thirsty seed</span><span class="k">Animated short · Space gardening</span><span class="d">0:17</span></button></li>
+                        </ol>
+                    </div>
+                    <div class="fsc-phone-wrap">
+                        <div class="fsc-phone">
+                            <div class="fsc-track">
+                                <div class="fsc-clip" style="--i:0"><video muted loop playsinline preload="none" poster="assets/animated-shorts/Datariot-The-Address-Machine.jpg" data-src="assets/animated-shorts/Datariot-The-Address-Machine.mp4"></video><div class="fsc-cap"><b>Address machine</b><span>Animated short · Internet</span></div></div>
+                                <div class="fsc-clip" style="--i:1"><video muted loop playsinline preload="none" poster="/datariot-info/assets/feed-cold-drop.jpg" data-src="/datariot-info/assets/feed-cold-drop.mp4"></video><div class="fsc-cap"><b>Cold drop</b><span>POV · Snowboard</span></div></div>
+                                <div class="fsc-clip" style="--i:2"><video muted loop playsinline preload="none" poster="assets/animated-shorts/Datariot-The-Signal-Duet.jpg" data-src="assets/animated-shorts/Datariot-The-Signal-Duet.mp4"></video><div class="fsc-cap"><b>Signal duet</b><span>Animated short · Bluetooth</span></div></div>
+                                <div class="fsc-clip" style="--i:3"><video muted loop playsinline preload="none" poster="/datariot-info/assets/feed-dirt-line.jpg" data-src="/datariot-info/assets/feed-dirt-line.mp4"></video><div class="fsc-cap"><b>Dirt line</b><span>POV · Trail ride</span></div></div>
+                                <div class="fsc-clip" style="--i:4"><video muted loop playsinline preload="none" poster="assets/animated-shorts/Datariot-The-Thirsty-Seed.jpg" data-src="assets/animated-shorts/Datariot-The-Thirsty-Seed.mp4"></video><div class="fsc-cap"><b>Thirsty seed</b><span>Animated short · Space gardening</span></div></div>
+                            </div>
+                            <div class="fsc-hud" aria-hidden="true">
+                                <div class="fsc-top"><span>For you</span><span class="fsc-num">01 / 05</span></div>
+                                <div class="fsc-bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                            </div>
+                        </div>
+                        <div class="fsc-rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                        <div class="fsc-hint" aria-hidden="true"><b class="fsc-now">Address machine</b><span class="fsc-go">Scroll &darr;</span></div>
+                    </div>
                 </div>
             </div>
+            <script>
+            (function () {
+                var root = document.getElementById('manifesto'); if (!root) return;
+                var wrap = root.querySelector('.fsc'); if (!wrap) return;
+                var track = wrap.querySelector('.fsc-track'), clips = [].slice.call(wrap.querySelectorAll('.fsc-clip'));
+                var vids = clips.map(function (c) { return c.querySelector('video'); });
+                var rows = [].slice.call(wrap.querySelectorAll('.fsc-row')), dots = [].slice.call(wrap.querySelectorAll('.fsc-rail i'));
+                var cells = [].slice.call(wrap.querySelectorAll('.fsc-bar i')), num = wrap.querySelector('.fsc-num');
+                var eb = wrap.querySelector('.fsc-eyebrow b'), hint = wrap.querySelector('.fsc-go'), now = wrap.querySelector('.fsc-now');
+                var N = clips.length, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var active = -1, near = false, manual = 0, raf = 0;
+                function load(i) { var v = vids[i]; if (v && !v.src && v.dataset.src) { v.src = v.dataset.src; v.preload = 'auto'; } }
+                function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+                function progress() {
+                    var r = wrap.getBoundingClientRect(), span = r.height - window.innerHeight;
+                    return Math.max(0, Math.min(1, -r.top / Math.max(1, span)));
+                }
+                function pos(p) {
+                    var x = p * (N - 1) * 1.0001, i = Math.min(N - 1, Math.floor(x)), f = x - i;
+                    var hold = .42, g = f < hold ? 0 : ease((f - hold) / (1 - hold));
+                    return i + g;
+                }
+                function setActive(i) {
+                    if (i === active) return; active = i;
+                    rows.forEach(function (r, k) { r.classList.toggle('is-on', k === i); });
+                    dots.forEach(function (d, k) { d.classList.toggle('on', k === i); });
+                    var s = ('0' + (i + 1)).slice(-2); num.textContent = s + ' / ' + ('0' + N).slice(-2); eb.textContent = s; now.textContent = rows[i].querySelector('.t').textContent;
+                    load(i); if (i + 1 < N) load(i + 1);
+                    vids.forEach(function (v, k) { if (k === i && near) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } else if (!v.paused) v.pause(); });
+                }
+                function frame() {
+                    raf = 0;
+                    var y = reduce ? manual : pos(progress());
+                    if (!reduce) track.style.transform = 'translate3d(0,' + (-y * 100) + '%,0)';
+                    var i = Math.round(y); setActive(i);
+                    rows.forEach(function (r, k) { r.style.setProperty('--p', k < y - .5 ? 1 : k === i ? Math.max(0, Math.min(1, (progress() * (N - 1) - k + .5))) : 0); });
+                    if (hint) hint.textContent = active === N - 1 ? 'End of feed' : 'Scroll \u2193';
+                    var v = vids[i], f = v && v.duration ? v.currentTime / v.duration : 0, on = Math.round(f * cells.length);
+                    cells.forEach(function (c, k) { c.classList.toggle('on', k < on); });
+                    if (near) raf = requestAnimationFrame(frame);
+                }
+                function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+                rows.forEach(function (r, k) {
+                    r.addEventListener('click', function () {
+                        if (reduce) { manual = k; track.style.transform = 'translate3d(0,' + (-k * 100) + '%,0)'; kick(); return; }
+                        var span = wrap.offsetHeight - window.innerHeight, top = wrap.getBoundingClientRect().top + window.scrollY;
+                        var target = top + span * ((k + .3) / (N - 1));
+                        if (k === 0) target = top + 2; if (k === N - 1) target = top + span - 2;
+                        window.scrollTo({ top: target, behavior: 'smooth' });
+                    });
+                });
+                if ('IntersectionObserver' in window) {
+                    new IntersectionObserver(function (es) {
+                        near = es[0].isIntersecting;
+                        if (near) { load(Math.max(0, active)); var a = active; active = -1; setActive(Math.max(0, a)); kick(); }
+                        else vids.forEach(function (v) { if (!v.paused) v.pause(); });
+                    }, { rootMargin: '200px 0px' }).observe(wrap);
+                } else { near = true; kick(); }
+                window.addEventListener('scroll', kick, { passive: true });
+                setActive(0); frame();
+            })();
+            </script>
         </section>
 
         <section class="section reply-network" id="features" data-inview aria-labelledby="replyNetworkTitle">
