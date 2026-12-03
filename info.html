@@ -4713,7 +4713,7 @@
                 function draw(now) {
                     var t = reduce ? 6 : (now - t0) / 1000, L = light();
                     var img = ctx.createImageData(cols, rows), d = img.data;
-                    var blue = L ? [74, 144, 217] : [91, 155, 234], ice = L ? [7, 8, 12] : [216, 231, 250];
+                    var ice = L ? [7, 8, 12] : [216, 231, 250];
                     var pcx = mx / C, pcy = my / C, pr = (W < 760 ? 70 : 120) / C, R = Math.min(rows, Math.ceil(window.innerHeight * (W < 760 ? .98 : 1.02) / C));
                     for (var x = 0; x < cols; x++) {
                         var u = x / cols;
@@ -4731,8 +4731,8 @@
                             var q = I * 2.6, lv = Math.floor(q), fr = q - lv;
                             if (fr * 16 > B[(y & 3) * 4 + (x & 3)] + .5) lv++;
                             if (lv <= 0) continue;
-                            var k = (y * cols + x) * 4, c = lv >= 3 ? ice : blue;
-                            d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = lv === 1 ? 60 : lv === 2 ? 165 : 215;
+                            var k = (y * cols + x) * 4, c = ice;
+                            d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = L ? (lv === 1 ? 22 : lv === 2 ? 55 : 110) : (lv === 1 ? 26 : lv === 2 ? 70 : 150);
                         }
                     }
                     ctx.putImageData(img, 0, 0);
