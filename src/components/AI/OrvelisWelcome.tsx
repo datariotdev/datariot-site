@@ -64,35 +64,32 @@ type Props = {
 export function OrvelisWelcome({ dark, compact, composer, arrival, onChoosePrompt, onExploreFeed, onShowGuide }: Props) {
   const [width, setWidth] = useState(0);
   const [hovered, setHovered] = useState<string | null>(null);
-  const [guideOpen, setGuideOpen] = useState(true);
+  const [guideOpen, setGuideOpen] = useState(false);
   const c = palette(dark);
   const narrow = width > 0 && width < 560;
   const tiny = width > 0 && width < 350;
   return (
     <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={styles.container}>
-      <View style={[styles.hero, narrow && styles.heroNarrow, compact && styles.heroCompact]}>
+      <View style={[styles.hero, { backgroundColor: c.wash }, narrow && styles.heroNarrow, compact && styles.heroCompact]}>
         <View style={styles.heroCopy}>
-          <View style={styles.eyebrowRow}><View style={styles.eyebrowDot} /><Text style={[styles.eyebrow, { color: c.accent }]}>A LITTLE CURIOSITY GOES A LONG WAY</Text></View>
-          <Text accessibilityRole="header" style={[styles.title, { color: c.ink }, narrow && styles.titleNarrow, compact && styles.titleCompact]}>Make sense of{compact ? ' ' : '\n'}what you watch.</Text>
-          {!compact && <Text style={[styles.subtitle, { color: c.muted }]}>Your AI companion for the ideas you find on Datariot. Unpack a topic, question a claim, or shape your next clip.</Text>}
+          <View style={styles.eyebrowRow}><View style={styles.eyebrowDot} /><Text style={[styles.eyebrow, { color: c.accent }]}>ORVELIS / IDEA WORKSPACE</Text></View>
+          <Text accessibilityRole="header" style={[styles.title, { color: c.ink }, narrow && styles.titleNarrow, compact && styles.titleCompact]}>Go beyond the clip.</Text>
+          {!compact && <Text style={[styles.subtitle, { color: c.muted }]}>Investigate a claim, understand an idea, or find a different perspective.</Text>}
         </View>
-        {!compact && !tiny && (
-          <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none" style={[styles.heroArt, narrow && styles.heroArtNarrow]}>
-            <View style={[styles.artWash, { backgroundColor: c.wash }]} />
-            <View style={[styles.orbit, { borderColor: dark ? '#43556D' : '#D6E2F2' }]} />
-            <View style={[styles.orbitOuter, { borderColor: dark ? '#2D3C50' : '#E5ECF6' }]} />
-            <View style={styles.orbitNode} />
-            <OrvelisMark size={narrow ? 54 : 83} color={c.ink} coreColor={ICE} pressProgress={arrival} />
-          </View>
-        )}
+        {!compact && !tiny && <View accessible={false} pointerEvents="none" style={[styles.heroArt, narrow && styles.heroArtNarrow]}>
+          <View style={[styles.artWash, { backgroundColor: c.surface }]} />
+          <View style={[styles.orbit, { borderColor: c.border }]} />
+          <View style={[styles.orbitOuter, { borderColor: c.border }]} />
+          <View style={styles.orbitNode} />
+          <OrvelisMark size={narrow ? 48 : 68} color={c.ink} coreColor={ICE} pressProgress={arrival} />
+        </View>}
       </View>
       {composer}
       {!compact && <>
         <View style={styles.sectionHeading}>
-          <Text style={[styles.sectionTitle, { color: c.ink }]}>Follow a thought</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Open the 30-second guide" onPress={onShowGuide}
-            style={({ pressed }) => [styles.guideLink, { opacity: pressed ? .6 : 1 }]}>
-            <Feather name="book-open" size={13} color={c.accent} /><Text style={[styles.sectionCaption, { color: c.accent }]}>30-second guide</Text><Feather name="arrow-up-right" size={13} color={c.accent} />
+          <Text style={[styles.sectionTitle, { color: c.ink }]}>Explore with Orvelis</Text>
+          <Pressable accessibilityRole="button" onPress={onShowGuide} style={styles.guideLink}>
+            <Feather name="book-open" size={13} color={c.accent} /><Text style={[styles.sectionCaption, { color: c.accent }]}>Quick guide</Text><Feather name="arrow-up-right" size={13} color={c.accent} />
           </Pressable>
         </View>
         <View style={styles.tools}>
@@ -101,15 +98,13 @@ export function OrvelisWelcome({ dark, compact, composer, arrival, onChoosePromp
               accessibilityHint="Adds an editable example to your message"
               onHoverIn={() => setHovered(tool.title)} onHoverOut={() => setHovered(null)}
               onPress={() => onChoosePrompt(tool.prompt)}
-              style={({ pressed }) => [styles.tool, narrow ? styles.toolNarrow : styles.toolWide, {
-                backgroundColor: hovered === tool.title || pressed ? c.wash : c.surface,
-                borderColor: hovered === tool.title || pressed ? ICE : c.border,
-                transform: [{ translateY: hovered === tool.title ? -2 : 0 }],
-              }]}>
-              <View style={styles.toolTop}><Feather name={tool.icon} size={19} color={c.accent} /><Feather name="arrow-up-right" size={15} color={c.muted} /></View>
-              <Text style={[styles.toolTitle, { color: c.ink }]}>{tool.title}</Text>
-              <Text style={[styles.toolHint, { color: c.muted }]}>{tool.hint}</Text>
-              <Text style={[styles.toolExample, { color: c.accent }]}>{tool.example}</Text>
+              style={({ pressed }) => [styles.tool, { backgroundColor: hovered === tool.title || pressed ? c.wash : 'transparent', borderColor: c.border }]}>
+              <View style={[styles.toolIcon, { backgroundColor: c.wash }]}><Feather name={tool.icon} size={20} color={c.accent} /></View>
+              <View style={styles.toolCopy}>
+                <Text style={[styles.toolTitle, { color: c.ink }]}>{tool.title}</Text>
+                <Text style={[styles.toolExample, { color: c.muted }]}>{tool.example}</Text>
+              </View>
+              <Feather name="arrow-up-right" size={16} color={c.accent} />
             </Pressable>
           ))}
         </View>
@@ -137,16 +132,16 @@ export function OrvelisWelcome({ dark, compact, composer, arrival, onChoosePromp
 
 const styles = StyleSheet.create({
   container: { width: '100%' },
-  hero: { flexDirection: 'row', alignItems: 'center', paddingTop: 16, paddingBottom: 28, gap: 18 },
-  heroNarrow: { paddingTop: 14, paddingBottom: 23, gap: 6 }, heroCompact: { paddingTop: 4, paddingBottom: 16 },
+  hero: { flexDirection: 'row', alignItems: 'center', padding: 24, borderRadius: 14, marginBottom: 16, gap: 18 },
+  heroNarrow: { padding: 16, gap: 6 }, heroCompact: { padding: 12 },
   heroCopy: { flex: 1, minWidth: 0 },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 13 },
   eyebrowDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: ICE },
   eyebrow: { fontSize: 9, lineHeight: 14, fontFamily: 'Inter_500Medium', letterSpacing: 1.3, flexShrink: 1 },
-  title: { fontSize: 45, lineHeight: 48, fontFamily: 'Outfit_500Medium', letterSpacing: -1.7 },
+  title: { fontSize: 40, lineHeight: 44, fontFamily: 'Outfit_500Medium', letterSpacing: -1.7 },
   titleNarrow: { fontSize: 34, lineHeight: 37, letterSpacing: -1.2 }, titleCompact: { fontSize: 25, lineHeight: 29, letterSpacing: -.7 },
   subtitle: { fontSize: 13, lineHeight: 21, maxWidth: 440, marginTop: 14 },
-  heroArt: { width: 170, height: 170, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  heroArt: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   heroArtNarrow: { width: 74, height: 110, marginRight: 0 },
   artWash: { position: 'absolute', width: '88%', height: '88%', borderRadius: 80, opacity: .65 },
   orbit: { position: 'absolute', width: '89%', height: '71%', borderRadius: 54, borderWidth: 1, transform: [{ rotate: '28deg' }] },
@@ -155,13 +150,15 @@ const styles = StyleSheet.create({
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginTop: 23, marginBottom: 9 },
   guideLink: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 6 },
   sectionTitle: { fontFamily: 'Outfit_500Medium', fontSize: 20, letterSpacing: -.4 }, sectionCaption: { fontSize: 11 },
-  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  tool: { borderRadius: 19, borderWidth: 1, padding: 18, minHeight: 159 },
+  tools: { gap: 0 },
+  toolIcon: { width: 42, height: 42, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  toolCopy: { flex: 1, minWidth: 0 },
+  tool: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 8, paddingVertical: 12, minHeight: 66, borderBottomWidth: 1, borderRadius: 5 },
   toolWide: { flexGrow: 1, flexBasis: '46%' }, toolNarrow: { width: '100%', minHeight: 140 },
   toolTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   toolTitle: { fontFamily: 'Outfit_500Medium', fontSize: 17, letterSpacing: -.3, marginBottom: 4 },
-  toolHint: { fontSize: 12, lineHeight: 18 }, toolExample: { fontSize: 12, lineHeight: 18, marginTop: 13 },
-  clipCard: { marginTop: 18, padding: 19, borderRadius: 19, flexDirection: 'row', alignItems: 'center', gap: 20 },
+  toolHint: { fontSize: 12, lineHeight: 18 }, toolExample: { fontSize: 12, lineHeight: 18, marginTop: 2 },
+  clipCard: { marginTop: 18, padding: 16, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 20 },
   clipCardNarrow: { flexDirection: 'column', alignItems: 'stretch', gap: 14 }, clipCopy: { flex: 1 },
   clipHeading: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 7 },
   clipTitle: { fontFamily: 'Outfit_500Medium', fontSize: 17, flexShrink: 1 }, clipDescription: { fontSize: 12, lineHeight: 19 },
