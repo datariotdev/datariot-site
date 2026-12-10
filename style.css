@@ -15098,25 +15098,56 @@ html.gfx-lite .page-fx > .page-fx__aurora {
 }
 
 /* ==========================================================================
-   HERO — 3D headline word (hx-3d.js builds the letters)
-   Face in the platform ice blue, depth in the brand blues, letters sway in a wave.
+   HERO — "Sharper minds." plate grows in pixel steps, letters decode (hx-decode.js)
    ========================================================================== */
-.hx-3d {
-    --hx3d-face: #365A80;
-    --hx3d-deep-a: #9DB7E3;
-    --hx3d-deep-b: #C9D8EE;
-    --hx3d-step: 0.017em;
+.hx-decode {
+    position: relative;
     display: inline-block;
-    font-weight: 800;
-    color: var(--hx3d-face);
-    white-space: normal;
+    padding: 0.02em 0.16em 0.06em;
+    margin-left: -0.04em;
+    color: var(--brand-on);
+    overflow: hidden;
+    isolation: isolate;
 }
-[data-theme="dark"] .hx-3d {
-    --hx3d-face: #E6EFFC;
-    --hx3d-deep-a: #6F92CC;
-    --hx3d-deep-b: #14233D;
+.hx-decode::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--brand-500);
+    clip-path: var(--px-notch);
+    transform-origin: left center;
 }
-.hx-3d__sr {
+.hx-decode::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -0.3em;
+    width: 0.16em;
+    z-index: 1;
+    background: rgba(255, 255, 255, 0.55);
+    box-shadow: 0.24em 0 0 rgba(255, 255, 255, 0.3);
+    opacity: 0;
+    pointer-events: none;
+}
+[data-theme="light"] .hx-decode::after {
+    background: rgba(255, 255, 255, 0.22);
+    box-shadow: 0.24em 0 0 rgba(255, 255, 255, 0.12);
+}
+.hx-decode.is-armed:not(.is-playing)::before {
+    transform: scaleX(0);
+}
+.hx-decode.is-armed:not(.is-playing) .hx-decode__c {
+    visibility: hidden;
+}
+.hx-decode.is-playing::before {
+    animation: hx-plate 0.5s steps(10, end) both;
+}
+.hx-decode.is-playing::after {
+    animation: hx-glint 7s steps(24, end) 1.8s infinite;
+}
+.hx-decode__sr {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -15124,42 +15155,22 @@ html.gfx-lite .page-fx > .page-fx__aurora {
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
-.hx-3d__word {
+.hx-decode__c {
     display: inline-block;
-    white-space: nowrap;
-    perspective: 700px;
+    text-align: center;
 }
-.hx-3d__ch {
-    position: relative;
-    display: inline-block;
-    transform-style: preserve-3d;
-    animation: hx3d-sway 3.4s cubic-bezier(.45, 0, .55, 1) infinite;
-    animation-delay: calc(var(--i) * -0.18s);
-    will-change: transform;
+.hx-decode__c.is-noise {
+    font-family: var(--px-font);
+    font-weight: 700;
+    color: #365A80;
+    transform: scale(0.8);
 }
-.hx-3d__face {
-    position: relative;
-    display: inline-block;
-    color: var(--hx3d-face);
-    transform: translateZ(0);
+@keyframes hx-plate {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(1); }
 }
-.hx-3d__layer {
-    position: absolute;
-    left: 0;
-    top: 0;
-    color: color-mix(in srgb, var(--hx3d-deep-b) calc(var(--t) * 100%), var(--hx3d-deep-a));
-    transform: translateZ(calc(var(--z) * var(--hx3d-step) * -1));
-}
-@keyframes hx3d-sway {
-    0%, 100% { transform: rotateY(-38deg) rotateX(16deg) translateZ(0); }
-    50%      { transform: rotateY(34deg) rotateX(-12deg) translateZ(0.12em); }
-}
-.hx-3d:hover .hx-3d__ch {
-    animation-duration: 1.6s;
-}
-@media (prefers-reduced-motion: reduce) {
-    .hx-3d__ch {
-        animation: none;
-        transform: rotateY(-14deg) rotateX(6deg);
-    }
+@keyframes hx-glint {
+    0%        { left: -0.3em; opacity: 1; }
+    14%       { left: 100%;   opacity: 1; }
+    14.1%, 100% { left: 100%; opacity: 0; }
 }
