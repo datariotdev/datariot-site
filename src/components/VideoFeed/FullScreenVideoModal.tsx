@@ -1,4 +1,5 @@
 /** @jsxImportSource react */
+import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import {
     Modal,
@@ -10,7 +11,6 @@ import {
     FlatList,
     StatusBar,
     Platform,
-    useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -91,7 +91,7 @@ function FullScreenVideoItem({
     seekTo?: { seconds: number; nonce: number };
 }) {
     const router = useRouter();
-    const { width: windowWidth } = useWindowDimensions();
+    const { width: windowWidth } = useLayoutViewport();
     const author = item.author.split(' | ')[0];
     const [isPaused, setIsPaused] = useState(false);
     const [avatarFailed, setAvatarFailed] = useState(false);
@@ -335,7 +335,7 @@ function FullScreenVideoItem({
 }
 
 export function FullScreenVideoModal(props: FullScreenVideoModalProps) {
-    const { width } = useWindowDimensions();
+    const { width } = useLayoutViewport();
     if (!props.visible) return null;
     if (Platform.OS === 'web' && width > 768) {
         return <DesktopVideoViewer key={props.initialVideoId ?? 'feed'} {...props} />;
@@ -356,7 +356,7 @@ function FullScreenVideoSession({
 }: FullScreenVideoModalProps) {
     const insets = useSafeAreaInsets();
     const router = useRouter();
-    const { width, height: windowHeight } = useWindowDimensions();
+    const { width, height: windowHeight } = useLayoutViewport();
     const desktop = Platform.OS === 'web' && width > 768;
     const frameHeight = desktop ? windowHeight : Math.max(1, Math.min(480, (windowHeight - 32) * 9 / 16, width - 32)) * 16 / 9;
     const frameWidth = desktop ? Math.max(1, Math.min(520, windowHeight * 9 / 16, width)) : Math.max(1, Math.min(480, (windowHeight - 32) * 9 / 16, width - 32));

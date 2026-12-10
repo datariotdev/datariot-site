@@ -1,5 +1,6 @@
+import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React from 'react';
-import { View, StyleSheet, Platform, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
 import { usePathname } from 'expo-router';
 import { WebSidebar } from '../Web/WebSidebar';
 import { WebDiscordFloatingButton } from '../Web/WebDiscordFloatingButton';
@@ -7,7 +8,7 @@ import { GlobalWebStyles } from '../UI/GlobalWebStyles';
 import { useTheme } from '../Theme/ThemeProvider';
 
 export const ResponsiveLayout = ({ children }: { children: React.ReactNode }) => {
-    const { width } = useWindowDimensions();
+    const { width } = useLayoutViewport();
     const pathname = usePathname();
     const { theme } = useTheme();
     const isDesktop = Platform.OS === 'web' && width > 768;

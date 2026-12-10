@@ -1,8 +1,9 @@
 /** @jsxImportSource react */
+import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
     FlatList, Image, Linking, Modal, Platform, Pressable, StyleSheet,
-    Text, useWindowDimensions, View,
+    Text, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, useRouter } from 'expo-router';
@@ -96,7 +97,7 @@ function FeedCard({ entry, onPress, grid, columns, desktop, active }: {
         );
     }
 
-    const cardStyle = grid ? styles.squareCard : (columns > 1 ? styles.compactCard : styles.mobileCard);
+    const cardStyle = grid ? styles.squareCard : (columns > 1 ? styles.compactCard : Platform.OS === 'web' ? styles.webMobileCard : styles.mobileCard);
 
     return (
         <Pressable onPress={onPress} accessibilityRole="button"
@@ -211,7 +212,7 @@ function FeedSkeletonGrid({ columns, desktop, grid, isDark }: { columns: number;
             </View>
         );
     }
-    const cardStyle = grid ? styles.squareCard : (columns > 1 ? styles.compactCard : styles.mobileCard);
+    const cardStyle = grid ? styles.squareCard : (columns > 1 ? styles.compactCard : Platform.OS === 'web' ? styles.webMobileCard : styles.mobileCard);
     return (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {items.map(i => (
@@ -228,7 +229,7 @@ function FeedSkeletonGrid({ columns, desktop, grid, isDark }: { columns: number;
 export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndReached, onSelectNative, fetchError, loading, desktop = false, onRetry, onOpenOrvelis, category }: Props) {
     const { theme } = useTheme();
     const p = usePalette();
-    const { width } = useWindowDimensions();
+    const { width } = useLayoutViewport();
     const insets = useSafeAreaInsets();
     const { handleScroll } = useNavVisibility();
     const listRef = useRef<FlatList<CuratedFeedEntry>>(null);
@@ -236,7 +237,10 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
     const [failed, setFailed] = useState(false);
     const [openingError, setOpeningError] = useState(false);
     const data = useMemo(() => mergeFeedEntries(videos, reels), [videos, reels]);
-    const columns = desktop ? grid ? (width >= 1520 ? 4 : 3) : 2 : grid ? (width > 1000 ? 3 : 2) : (width > 560 ? 2 : 1);
+    const [listWidth, setListWidth] = useState(0);
+    const availableWidth = Platform.OS === 'web' && listWidth > 0 ? listWidth : width;
+    const columns = desktop ? (grid ? (availableWidth >= 1120 ? 4 : availableWidth >= 744 ? 3 : 2) : 2)
+        : grid ? (availableWidth > 1000 ? 3 : 2) : (availableWidth > 560 ? 2 : 1);
     const selectedIndex = reels.findIndex(reel => reel.source_url === selectedUrl);
     const selected = reels[selectedIndex];
 
@@ -263,8 +267,9 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
                 data={data}
                 keyExtractor={entry => entry.key}
                 numColumns={columns}
+                onLayout={Platform.OS === 'web' ? event => setListWidth(event.nativeEvent.layout.width) : undefined}
                 contentContainerStyle={desktop ? styles.webList : { paddingTop, paddingBottom: 120, paddingHorizontal: 8 }}
-                columnWrapperStyle={desktop ? styles.webRow : undefined}
+                columnWrapperStyle={desktop && columns > 1 ? styles.webRow : undefined}
                 showsVerticalScrollIndicator={false}
                 onScroll={handleScroll}
                 scrollEventThrottle={16}
@@ -387,6 +392,7 @@ const styles = StyleSheet.create({
     squareCard: { aspectRatio: 1 },
     compactCard: { aspectRatio: 16 / 10, minHeight: 150 },
     mobileCard: { aspectRatio: 16 / 9, maxHeight: 200, minHeight: 150 },
+    webMobileCard: { aspectRatio: 16 / 9 },
     wideCard: { height: 190 },
     cover: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
     missingCover: { ...StyleSheet.absoluteFill, backgroundColor: '#202A39', alignItems: 'center', justifyContent: 'center' },

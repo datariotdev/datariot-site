@@ -1,4 +1,5 @@
 /** @jsxImportSource react */
+import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useEffect } from 'react';
 import { Tabs, usePathname } from 'expo-router';
 import { BottomTabBar } from 'expo-router/build/layouts/Tabs';
@@ -6,7 +7,7 @@ import { PlatformPressable } from 'expo-router/react-navigation';
 import { setAudioModeAsync } from 'expo-audio';
 import { OrvelisMark } from '../../components/AI/OrvelisMark';
 import { AppNavigationIcon } from '../../components/Navigation/AppNavigationIcon';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ResponsiveLayout } from '../../components/Layout/ResponsiveLayout';
 import { useTheme } from '../../components/Theme/ThemeProvider';
@@ -16,7 +17,7 @@ import * as SystemUI from 'expo-system-ui';
 
 function AnimatedTabBar(props: any) {
     const { isNavVisible } = useNavVisibility();
-    const { width } = useWindowDimensions();
+    const { width } = useLayoutViewport();
     const isDesktopWeb = Platform.OS === 'web' && width > 768;
 
     const animStyle = useAnimatedStyle(() => ({
@@ -60,7 +61,7 @@ const TabLayout = () => {
         initAudio();
     }, []);
 
-    const { width } = useWindowDimensions();
+    const { width } = useLayoutViewport();
     const pathname = usePathname();
     const activeWebRoute = pathname.split('/').filter(Boolean)[0] || 'index';
     const insets = useSafeAreaInsets();

@@ -1,7 +1,8 @@
+import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
-    ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions,
+    ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -56,7 +57,7 @@ function NotFound() {
 function Article({ insight }: { insight: Insight }) {
     const c = useInsightColors();
     const router = useRouter();
-    const { width } = useWindowDimensions();
+    const { width } = useLayoutViewport();
     const desktop = Platform.OS === 'web' && width > 768;
     const scroll = useRef<React.ElementRef<typeof ScrollView>>(null);
     const columnY = useRef(0);

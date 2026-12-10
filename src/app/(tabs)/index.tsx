@@ -1,5 +1,6 @@
+import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, Text, Pressable, StatusBar, useWindowDimensions, Platform, ScrollView } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, Text, Pressable, StatusBar, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CoubClassicFeed } from '@components/VideoFeed/CoubClassicFeed';
@@ -80,7 +81,7 @@ const HomeScreen = () => {
         }),
     }), [isNavVisible]);
 
-    const { width } = useWindowDimensions();
+    const { width } = useLayoutViewport();
     const isWeb = Platform.OS === 'web' && width > 768; // Web Desktop Mode
     const isLatest = activeTab === 'trending';
     const latestGrid = compactLatest && latestGridFits;

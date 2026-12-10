@@ -1,5 +1,6 @@
+import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, Share, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, Share, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -28,7 +29,7 @@ export default function ProfileScreen() {
 }
 
 function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth>['user']; loadingAuth: boolean }) {
-    const { width } = useWindowDimensions();
+    const { width } = useLayoutViewport();
     const desktop = Platform.OS === 'web' && width > 768;
     const p = usePalette();
     const insets = useSafeAreaInsets();

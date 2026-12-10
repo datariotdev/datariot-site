@@ -1,7 +1,8 @@
+import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import {
-    Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions,
+    Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -56,7 +57,7 @@ function CreatorAvatar({ creator, backgroundColor, color }: { creator: Recommend
 export default function InsightsScreen() {
     const c = useInsightColors();
     const router = useRouter();
-    const { width } = useWindowDimensions();
+    const { width } = useLayoutViewport();
     const desktop = Platform.OS === 'web' && width > 768;
     const wide = desktop && width >= 900;
     const showCompanion = desktop && width >= 1220;
