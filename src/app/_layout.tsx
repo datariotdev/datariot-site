@@ -128,7 +128,7 @@ function ThemedAppContent() {
                     <AccessGate>
                     <Stack
                         screenLayout={({ children, route }) => (
-                            <ScreenFrame fullWidth={route.name === '(tabs)' || route.name === 'profile' || route.name === 'editor' || route.name === 'publish' || route.name === 'business' || route.name === 'notifications' || route.name === 'edit-profile' || route.name.startsWith('user/') || route.name.startsWith('insights/')}>
+                            <ScreenFrame fullWidth={route.name === 'invite' || route.name === '(tabs)' || route.name === 'profile' || route.name === 'editor' || route.name === 'publish' || route.name === 'business' || route.name === 'notifications' || route.name === 'edit-profile' || route.name.startsWith('user/') || route.name.startsWith('insights/')}>
                                 {children}
                             </ScreenFrame>
                         )}
