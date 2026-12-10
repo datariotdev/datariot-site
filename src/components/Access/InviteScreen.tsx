@@ -7,6 +7,7 @@ import { usePalette } from '../../design-system/palette';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { CODE_LENGTH, normalizeCode, savePendingCode, useAccess, type CodeResult } from '../../lib/access/AccessProvider';
 import { InviteBackdrop, INVITE_BG } from './InviteBackdrop';
+import { PixelDecode } from './PixelDecode';
 
 const DISCORD_URL = 'https://discord.gg/V3DWFyddt';
 /** What can go in a code: letters and digits only, upper case, six at most. */
@@ -67,10 +68,8 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
                 <View ref={col} onLayout={measure} style={[s.col, wide && s.colWide]}>
                     <View style={s.kicker}><View style={[s.mark, { backgroundColor: c.mark }]} /><Text style={[s.mono, { color: c.text, fontWeight: '700' }]}>00</Text><Text style={[s.mono, { color: c.faint }]}>BY INVITE</Text></View>
                     <Text style={[s.title, wide && s.titleWide, { color: c.text }]}>{user ? 'One step left.' : 'Private beta.'}</Text>
-                    <View style={[s.plate, { backgroundColor: c.plate }]}>
-                        <Text style={[s.title, wide && s.titleWide, { color: c.onPlate }]}>{user ? 'Enter your code.' : 'Invite only.'}</Text>
-                        <Notches color={c.bg} />
-                    </View>
+                    <PixelDecode text={user ? 'Your code.' : 'Early access.'} style={[s.title, wide && s.titleWide]}
+                        plate={c.plate} ink={c.onPlate} noise={p.isDark ? '#365A80' : '#9DB7E3'} glint={p.isDark ? 1 : 0.45} notch={c.bg} />
                     <Text style={[s.sub, { color: c.sub }]}>Datariot is a short-form video platform for useful ideas and AI-assisted exploration with Orvelis. Enter your invite code to join.</Text>
                     <Text style={[s.mono, s.label, { color: c.faint }]}>INVITE CODE · 6 CHARACTERS</Text>
                     <CodeCells value={code} error={!!message} c={c} danger={p.danger}
@@ -164,7 +163,6 @@ const s = StyleSheet.create({
     kicker: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 16 },
     title: { fontFamily: 'Inter_600SemiBold', fontSize: 42, lineHeight: 45, letterSpacing: -2 },
     titleWide: { fontSize: 68, lineHeight: 70, letterSpacing: -3.4 },
-    plate: { alignSelf: 'flex-start', marginTop: 4, marginLeft: -4, paddingHorizontal: 10, paddingBottom: 3 },
     notch: { position: 'absolute', width: 4, height: 4 },
     sub: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 22, marginTop: 14, marginBottom: 22, maxWidth: 380 },
     label: { marginBottom: 10 },

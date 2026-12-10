@@ -27,13 +27,13 @@ export function startBirds(canvas: HTMLCanvasElement, color: string, opts: { sti
         const dir = Math.random() < 0.5 ? 1 : -1, z = rand(0.35, 1);
         return { x: spread ? rand(0, 1) : dir > 0 ? -0.1 : 1.1, y: rand(top, bottom), z, dir, speed: rand(0.018, 0.03) * (0.5 + z * 0.6), phase: rand(0, 6.28), beat: rand(3.6, 5.2), bob: rand(0, 6.28) };
     };
-    const birds: Bird[] = Array.from({ length: 6 }, () => loner(true));
+    const birds: Bird[] = Array.from({ length: 4 }, () => loner(true));
 
     // a V of five, launched from one side every so often
     let flock: Bird[] = [], nextFlock = opts.still ? 0 : 2;
     const launch = () => {
         const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1, y = rand(top + 0.04, (top + bottom) / 2), z = rand(0.7, 1), speed = 0.034;
-        flock = [0, 1, -1, 2, -2].map(i => ({
+        flock = [0, 1, -1, 2].map(i => ({
             x: (dir > 0 ? -0.08 : 1.08) - dir * Math.abs(i) * 0.06, y: y + i * 0.028, z: z - Math.abs(i) * 0.04,
             dir, speed, phase: i * 0.7, beat: 4.4, bob: i,
         }));
@@ -41,7 +41,7 @@ export function startBirds(canvas: HTMLCanvasElement, color: string, opts: { sti
     if (opts.still) { launch(); flock.forEach(b => { b.x = 0.62 - b.dir * (0.62 - b.x - 0.08); }); }
 
     const drawBird = (b: Bird, t: number) => {
-        const s = (0.55 + b.z * 0.75) * Math.min(1.25, Math.max(0.85, w / 900));
+        const s = (0.42 + b.z * 0.5) * Math.min(1.15, Math.max(0.8, w / 900));
         const flap = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * b.beat + b.phase));
         const cx = b.x * w, cy = (b.y + 0.012 * Math.sin(t * 0.6 + b.bob)) * h;
         // the gull path in its 28x18 box, scaled about its centre, wings squashed by the beat

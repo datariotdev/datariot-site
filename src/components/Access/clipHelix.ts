@@ -134,7 +134,7 @@ export function startClipHelix(canvas: HTMLCanvasElement, theme: HelixTheme, o: 
         resize();
         const aspect = w / Math.max(1, h), fovy = 36 * Math.PI / 180;
         const lay = o.layout?.(), fill = lay?.fill ?? o.fill ?? 0.62, [cx, cy] = lay?.center ?? o.center ?? [0.5, 0.32];
-        const visible = 3.4;                                   // spiral height on screen, in card heights
+        const visible = 2.9;                                   // spiral height on screen, in card heights (smaller = bigger phones)
         const D = visible / fill / (2 * Math.tan(fovy / 2));
         const P = persp(fovy, aspect, 0.1, D + 20);
         const V = mul(trans(0, 0, -D), mul(rotX(0.16), rotZ(-0.14)));   // seen a little from above, leaning
