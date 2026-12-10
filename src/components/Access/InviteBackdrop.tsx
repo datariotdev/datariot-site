@@ -1,22 +1,41 @@
 import React, { useEffect, useRef } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Asset } from 'expo-asset';
 import { usePalette } from '../../design-system/palette';
-import { startVoxelField, VOXEL_DARK, VOXEL_LIGHT } from './voxelField';
+import { HELIX_DARK, HELIX_LIGHT, startClipHelix } from './clipHelix';
+import { startBirds } from './birds';
 
-/** Behind the invite card: an orbiting field of pixel columns (web), with a fade so the card reads. */
-export function InviteBackdrop() {
+export const INVITE_BG = { light: '#F7F9FC', dark: '#07080C' };
+
+// real Datariot clips from the feed (NASA science shorts), nine vertical cards side by side
+const CLIPS = require('../../../assets/invite/clips.jpg');
+const CLIP_COUNT = 9;
+
+/** Behind the invite screen (web): an endless spiral of real clips that swipes up like the feed, with the landing's gulls. */
+export function InviteBackdrop({ wide }: { wide: boolean }) {
     const p = usePalette();
-    const ref = useRef<HTMLCanvasElement | null>(null);
+    const feed = useRef<HTMLCanvasElement | null>(null);
+    const sky = useRef<HTMLCanvasElement | null>(null);
 
     useEffect(() => {
-        if (Platform.OS !== 'web' || !ref.current) return;
+        if (Platform.OS !== 'web' || !feed.current || !sky.current) return;
         const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        return startVoxelField(ref.current, p.isDark ? VOXEL_DARK : VOXEL_LIGHT, { still });
-    }, [p.isDark]);
+        const stopFeed = startClipHelix(feed.current, p.isDark ? HELIX_DARK : HELIX_LIGHT, {
+            atlas: Asset.fromModule(CLIPS).uri, count: CLIP_COUNT, still,
+            center: wide ? [0.7, 0.5] : [0.5, 0.3], fill: wide ? 0.95 : 0.6,
+        });
+        const stopSky = startBirds(sky.current, p.isDark ? 'rgba(232,239,250,0.95)' : 'rgba(7,8,12,0.85)', { still, band: wide ? [0.06, 0.24] : [0.08, 0.34] });
+        return () => { stopFeed(); stopSky(); };
+    }, [p.isDark, wide]);
 
+    if (Platform.OS !== 'web') return null;
+    const solid = p.isDark ? INVITE_BG.dark : INVITE_BG.light;
+    const clear = p.isDark ? 'rgba(7,8,12,0)' : 'rgba(247,249,252,0)';
+    const fill = { position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' };
     return <View pointerEvents="none" style={StyleSheet.absoluteFill} importantForAccessibility="no-hide-descendants" aria-hidden>
-        {Platform.OS === 'web' && React.createElement('canvas', { ref, style: { position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' } })}
-        <LinearGradient colors={[p.bg, p.isDark ? 'rgba(7,8,12,0.55)' : 'rgba(244,247,252,0.5)', 'rgba(0,0,0,0)']} locations={[0, 0.2, 0.42]} style={StyleSheet.absoluteFill} />
+        {React.createElement('canvas', { ref: feed, style: fill })}
+        {!wide && <LinearGradient colors={[clear, clear, solid]} locations={[0, 0.52, 0.66]} style={StyleSheet.absoluteFill} />}
+        {React.createElement('canvas', { ref: sky, style: fill })}
     </View>;
 }
