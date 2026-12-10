@@ -52,6 +52,8 @@ import {
 
 import { Feather, Ionicons, MaterialCommunityIcons, Entypo, SimpleLineIcons, AntDesign, FontAwesome5, MaterialIcons } from '@expo/vector-icons';
 import VercelAnalytics from '../components/Web/VercelAnalytics';
+import { AccessProvider } from '../lib/access/AccessProvider';
+import { AccessGate } from '../components/Access/AccessGate';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -122,6 +124,8 @@ function ThemedAppContent() {
             <SafeAreaProvider>
                 <NotificationsProvider>
                     <SystemBarsSync />
+                    <AccessProvider>
+                    <AccessGate>
                     <Stack
                         screenLayout={({ children, route }) => (
                             <ScreenFrame fullWidth={route.name === '(tabs)' || route.name === 'profile' || route.name === 'editor' || route.name === 'publish' || route.name === 'business' || route.name === 'notifications' || route.name === 'edit-profile' || route.name.startsWith('user/') || route.name.startsWith('insights/')}>
@@ -139,7 +143,10 @@ function ThemedAppContent() {
                         <Stack.Screen name="video-player" options={{ headerShown: false }} />
                         <Stack.Screen name="profile" options={{ headerShown: false }} />
                         <Stack.Screen name="edit-profile" options={{ headerShown: false }} />
+                        <Stack.Screen name="invite" options={{ headerShown: false }} />
                     </Stack>
+                    </AccessGate>
+                    </AccessProvider>
                 </NotificationsProvider>
             </SafeAreaProvider>
         </GestureHandlerRootView>

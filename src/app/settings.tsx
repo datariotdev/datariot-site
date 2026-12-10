@@ -9,6 +9,7 @@ import Constants from 'expo-constants';
 import { useTheme, type ThemeMode } from '../components/Theme/ThemeProvider';
 import { usePalette } from '../design-system/palette';
 import { useAuth } from '../lib/supabase/hooks/useAuth';
+import { ReferralCard } from '../components/Access/ReferralCard';
 
 type Icon = keyof typeof Ionicons.glyphMap;
 
@@ -85,6 +86,7 @@ export default function SettingsScreen() {
                                 <SettingRow icon="notifications-outline" title="Notifications" subtitle="Likes, replies, follows and updates" onPress={() => router.push('/notifications')} />
                                 <SettingRow icon="shield-checkmark-outline" title="Account details" subtitle="Your sign-in email and account information" onPress={openAccount} last />
                             </SettingsGroup>
+                            {user && <ReferralCard />}
                             <SettingsGroup title="A little help" icon="help-buoy-outline">
                                 <SettingRow icon="book-outline" title="Help & documentation" subtitle="Get to know Datariot and Orvelis" external onPress={() => openLink('https://info.datariot.xyz')} />
                                 <SettingRow icon="flag-outline" title="Report a problem" subtitle="Tell us what needs a closer look" external onPress={() => openLink('https://github.com/datariotdev/datariot-app/issues/new')} last />
