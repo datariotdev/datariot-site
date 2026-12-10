@@ -15,7 +15,7 @@
   <p>
     <a href="https://datariot.xyz">Web app</a> ·
     <a href="https://info.datariot.xyz">About</a> ·
-    <a href="https://discord.gg/SKWCux4bb">Discord</a>
+    <a href="https://discord.gg/V3DWFyddt">Discord</a>
   </p>
 </div>
 

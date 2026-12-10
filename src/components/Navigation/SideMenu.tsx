@@ -76,7 +76,7 @@ const MENU_ITEMS: MenuItemConfig[] = [
 
 const SOCIAL_LINKS = [
     { id: 'twitter', icon: 'twitter', url: 'https://twitter.com/datariot_xyz' },
-    { id: 'discord', icon: 'discord', url: 'https://discord.gg/W2aCyTU4R' },
+    { id: 'discord', icon: 'discord', url: 'https://discord.gg/V3DWFyddt' },
     { id: 'instagram', icon: 'instagram', url: 'https://instagram.com/datariot.xyz' },
 ];
 

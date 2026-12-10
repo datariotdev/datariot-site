@@ -20,7 +20,7 @@ import {
 import { useRelatedClips } from '@lib/insights/useRelatedClips';
 
 const LEVELS: EvidenceLevel[] = ['established', 'hypothesis', 'opinion'];
-const FEEDBACK_URL = 'https://discord.gg/SKWCux4bb';
+const FEEDBACK_URL = 'https://discord.gg/V3DWFyddt';
 
 function formatDate(iso: string) {
     const [year, month, day] = iso.split('-').map(Number);

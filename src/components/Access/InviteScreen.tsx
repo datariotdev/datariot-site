@@ -8,7 +8,7 @@ import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { CODE_LENGTH, normalizeCode, savePendingCode, useAccess, type CodeResult } from '../../lib/access/AccessProvider';
 import { InviteBackdrop, INVITE_BG } from './InviteBackdrop';
 
-const DISCORD_URL = 'https://discord.gg/SKWCux4bb';
+const DISCORD_URL = 'https://discord.gg/V3DWFyddt';
 /** What can go in a code: letters and digits only, upper case, six at most. */
 const cleanCode = (t: string) => normalizeCode(t).replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
 const MESSAGES: Record<Exclude<CodeResult, 'ok'>, string> = {

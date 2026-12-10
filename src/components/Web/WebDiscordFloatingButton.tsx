@@ -4,7 +4,7 @@ import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-nati
 import { FontAwesome5, Feather } from '@expo/vector-icons';
 import { usePalette } from '../../design-system/palette';
 
-export const DISCORD_FEEDBACK_URL = 'https://discord.gg/W2aCyTU4R';
+export const DISCORD_FEEDBACK_URL = 'https://discord.gg/V3DWFyddt';
 
 const STYLE_ID = 'datariot-discord-floating-css';
 const DISCORD_FLOATING_CSS = `
