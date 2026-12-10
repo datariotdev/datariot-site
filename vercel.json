@@ -93,7 +93,27 @@
             "destination": "/datariot-xyz/metadata.json"
         },
         {
-            "source": "/:path*",
+            "source": "/robots.txt",
+            "has": [
+                {
+                    "type": "host",
+                    "value": "datariot.xyz"
+                }
+            ],
+            "destination": "/seo/robots.txt"
+        },
+        {
+            "source": "/sitemap.xml",
+            "has": [
+                {
+                    "type": "host",
+                    "value": "datariot.xyz"
+                }
+            ],
+            "destination": "/seo/sitemap.xml"
+        },
+        {
+            "source": "/invite",
             "has": [
                 {
                     "type": "host",
@@ -101,6 +121,16 @@
                 }
             ],
             "destination": "/xyz.html"
+        },
+        {
+            "source": "/:path*",
+            "has": [
+                {
+                    "type": "host",
+                    "value": "datariot.xyz"
+                }
+            ],
+            "destination": "/xyz-private.html"
         },
         {
             "source": "/_expo/:path*",
@@ -123,8 +153,20 @@
             "destination": "/xyz.html"
         },
         {
-            "source": "/:path*",
+            "source": "/invite",
             "destination": "/xyz.html"
+        },
+        {
+            "source": "/robots.txt",
+            "destination": "/seo/robots.txt"
+        },
+        {
+            "source": "/sitemap.xml",
+            "destination": "/seo/sitemap.xml"
+        },
+        {
+            "source": "/:path*",
+            "destination": "/xyz-private.html"
         }
     ]
 }

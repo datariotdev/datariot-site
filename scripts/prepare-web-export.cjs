@@ -28,5 +28,10 @@ for (const file of files) {
     for (const [from, to] of prefixes) content = content.split(from).join(to);
     fs.writeFileSync(file, content);
 }
-fs.copyFileSync(path.join(output, 'index.html'), path.join(root, 'xyz.html'));
+const { publicPage, privatePage } = require('./web-seo.cjs');
+const generated = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
+const publicHtml = publicPage(generated);
+fs.writeFileSync(path.join(output, 'index.html'), publicHtml);
+fs.writeFileSync(path.join(root, 'xyz.html'), publicHtml);
+fs.writeFileSync(path.join(root, 'xyz-private.html'), privatePage(generated));
 console.log(`Prepared web export with ${prefixes.size} vendor asset prefixes.`);
