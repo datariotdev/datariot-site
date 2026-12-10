@@ -62,6 +62,7 @@ const trans = (x: number, y: number, z: number): M4 => [1, 0, 0, 0, 0, 1, 0, 0, 
 const rotY = (a: number): M4 => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]; };
 const rotX = (a: number): M4 => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]; };
 const rotZ = (a: number): M4 => { const c = Math.cos(a), s = Math.sin(a); return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; };
+const scale = (k: number): M4 => [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1];
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 4);
 
@@ -71,6 +72,8 @@ export type HelixOptions = {
     still?: boolean;
     center?: [number, number];   // where the spiral's axis sits, as fractions of the canvas
     fill?: number;               // how much of the canvas height the spiral spans
+    layout?: () => { center: [number, number]; fill: number };   // read every frame, for a stage that moves (keyboard, resize)
+    onFocus?: (index: number) => void;                           // the clip now front and centre
 };
 
 export function startClipHelix(canvas: HTMLCanvasElement, theme: HelixTheme, o: HelixOptions) {
@@ -94,6 +97,8 @@ export function startClipHelix(canvas: HTMLCanvasElement, theme: HelixTheme, o: 
     G.enableVertexAttribArray(aCorner);
     G.vertexAttribPointer(aCorner, 2, G.FLOAT, false, 0, 0);
     G.enable(G.DEPTH_TEST);
+    G.enable(G.CULL_FACE);   // cards that turn away simply vanish: no empty backs
+    G.cullFace(G.BACK);
     G.clearColor(theme.bg[0], theme.bg[1], theme.bg[2], 1);
     G.uniform3fv(u.uBg, theme.bg); G.uniform3fv(u.uBack, theme.back); G.uniform3fv(u.uEdge, theme.edge);
     G.uniform1f(u.uEdgeMix, theme.edgeMix); G.uniform1f(u.uCount, o.count); G.uniform1i(u.uAtlas, 0);
@@ -122,12 +127,13 @@ export function startClipHelix(canvas: HTMLCanvasElement, theme: HelixTheme, o: 
         if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; G.viewport(0, 0, cw, ch); }
     };
 
+    let lastFocus = -1;
     // spiral geometry, in card heights: 8 clips per turn, each a little above the last
     const CARD_W = 0.515, CARD_H = 1, R = 1.05, STEP = (Math.PI * 2) / 8, DY = 0.32, SPAN = 13, BEAT = 2.6;
     const draw = (t: number) => {
         resize();
         const aspect = w / Math.max(1, h), fovy = 36 * Math.PI / 180;
-        const fill = o.fill ?? 0.62, [cx, cy] = o.center ?? [0.5, 0.32];
+        const lay = o.layout?.(), fill = lay?.fill ?? o.fill ?? 0.62, [cx, cy] = lay?.center ?? o.center ?? [0.5, 0.32];
         const visible = 3.4;                                   // spiral height on screen, in card heights
         const D = visible / fill / (2 * Math.tan(fovy / 2));
         const P = persp(fovy, aspect, 0.1, D + 20);
@@ -143,12 +149,15 @@ export function startClipHelix(canvas: HTMLCanvasElement, theme: HelixTheme, o: 
         const k = Math.floor(t / BEAT), f = (t / BEAT) % 1;
         const shift = k + easeOut(Math.min(1, (f * BEAT) / 0.7));
         const spin = t * 0.05;                                 // and a slow drift between swipes
+        const focus = ((Math.round(shift) % o.count) + o.count) % o.count;
+        if (focus !== lastFocus) { lastFocus = focus; o.onFocus?.(focus); }
         const first = Math.floor(shift) - SPAN;
         for (let j = first; j <= first + SPAN * 2 + 1; j++) {
             // cards turn only partly with the spiral, so most still show their clip
             const s = j - shift;                               // place along the spiral; 0 is front and centre
             const a = s * STEP + spin, y = s * DY;
-            const M = mul(V, mul(trans(R * Math.sin(a), y, R * Math.cos(a)), rotY(a * 0.8)));
+            const grow = 1 + 0.14 * Math.exp(-s * s * 5);        // the clip in focus steps forward a little
+            const M = mul(V, mul(mul(trans(R * Math.sin(a), y, R * Math.cos(a)), rotY(a * 0.8)), scale(grow)));
             G.uniformMatrix4fv(u.uMVP, false, new Float32Array(mul(P, M)));
             const facing = Math.cos(a + 0.14);
             const shade = Math.max(smooth(1.35, 2.1, Math.abs(y)), (1 - facing) * 0.36);

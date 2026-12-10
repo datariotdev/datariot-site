@@ -4,7 +4,9 @@ import { supabase } from '../supabase/client';
 import { useAuth } from '../supabase/hooks/useAuth';
 
 export type AccessStatus = 'loading' | 'guest' | 'locked' | 'granted';
-export type CodeResult = 'ok' | 'invalid' | 'full' | 'own' | 'signed_out' | 'error';
+export type CodeResult = 'ok' | 'invalid' | 'full' | 'own' | 'signed_out' | 'slow' | 'error';
+/** Invite codes are six characters from an alphabet without look-alikes (no 0/O, 1/I/L). */
+export const CODE_LENGTH = 6;
 const PENDING_KEY = 'datariot.pendingInvite';
 export const normalizeCode = (code: string) => code.replace(/\s+/g, '').toUpperCase();
 export const savePendingCode = (code: string) => AsyncStorage.setItem(PENDING_KEY, normalizeCode(code)).catch(() => {});
