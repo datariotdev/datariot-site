@@ -148,7 +148,9 @@ export function startClipHelix(canvas: HTMLCanvasElement, theme: HelixTheme, o: 
         // a swipe every BEAT seconds: a quick ease over the first 0.7s, then the clip plays
         const k = Math.floor(t / BEAT), f = (t / BEAT) % 1;
         const shift = k + easeOut(Math.min(1, (f * BEAT) / 0.7));
-        const spin = t * 0.05;                                 // and a slow drift between swipes
+        // a gentle sway between swipes; it must not keep growing, or after a minute the clip in front
+        // would be one far up or down the spiral, out of the stage
+        const spin = 0.16 * Math.sin(t * 0.14);
         const focus = ((Math.round(shift) % o.count) + o.count) % o.count;
         if (focus !== lastFocus) { lastFocus = focus; o.onFocus?.(focus); }
         const first = Math.floor(shift) - SPAN;

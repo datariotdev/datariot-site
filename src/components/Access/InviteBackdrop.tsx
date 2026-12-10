@@ -54,9 +54,10 @@ export function InviteBackdrop({ wide, stageEnd, height }: { wide: boolean; stag
     const text = p.isDark ? '#F4F7FC' : '#07080C', faint = p.isDark ? 'rgba(244,247,252,0.42)' : 'rgba(7,8,12,0.45)';
     return <View pointerEvents="none" style={StyleSheet.absoluteFill} importantForAccessibility="no-hide-descendants" aria-hidden>
         {React.createElement('canvas', { ref: feed, style: fill })}
-        {!wide && <LinearGradient colors={[clear, clear, solid]} locations={[0, Math.max(0, end - 0.17), Math.max(0.01, end - 0.075)]} style={StyleSheet.absoluteFill} />}
+        {/* phones melt away under the brand row and above the caption */}
+        {!wide && <LinearGradient colors={[solid, clear, clear, solid]} locations={[TOP / Math.max(1, height), (TOP + 36) / Math.max(1, height), Math.max(0.2, end - 0.15), Math.max(0.21, end - 0.07)]} style={StyleSheet.absoluteFill} />}
         {React.createElement('canvas', { ref: sky, style: fill })}
-        <View style={[s.playing, wide ? s.playingWide : { top: Math.max(TOP + 40, stageEnd - 50) }]}>
+        <View style={[s.playing, wide ? s.playingWide : { top: Math.max(TOP + 40, stageEnd - 60) }]}>
             <Text style={[s.mono, { color: faint }]}>▶ NOW PLAYING · {String(focus + 1).padStart(2, '0')}/{String(TITLES.length).padStart(2, '0')}</Text>
             <Decode text={TITLES[focus]} style={[s.mono, s.title, { color: text }]} />
         </View>
