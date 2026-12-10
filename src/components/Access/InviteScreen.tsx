@@ -86,7 +86,6 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
                             <Pressable onPress={() => { void signOut(); }} style={s.link}><Text numberOfLines={1} style={[s.mono, s.small, { color: c.faint }]}>{user.email} · <Text style={{ color: c.text, fontWeight: '700' }}>LOG OUT</Text></Text></Pressable>
                             <Pressable onPress={() => { void refresh(); }} style={s.link}><Text style={[s.mono, s.small, { color: c.text, fontWeight: '700' }]}>CHECK AGAIN ↻</Text></Pressable>
                         </> : <>
-                            <Pressable onPress={() => router.push('/auth/login')} style={s.link}><Text style={[s.mono, s.small, { color: c.faint }]}>MEMBER? <Text style={{ color: c.text, fontWeight: '700' }}>LOG IN</Text></Text></Pressable>
                             <Pressable onPress={() => { void Linking.openURL(DISCORD_URL); }} style={s.link}><Text style={[s.mono, s.small, { color: c.faint }]}>NO CODE? <Text style={{ color: c.text, fontWeight: '700' }}>DISCORD ↗</Text></Text></Pressable>
                         </>}
                     </View>
