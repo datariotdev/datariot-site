@@ -53,7 +53,7 @@ export function WelcomeScreen() {
             <View style={s.top}>
                 <Image source={p.isDark ? require('../../../assets/logo.png') : require('../../../assets/logo-dark.png')} style={s.logo} resizeMode="contain" />
                 <Text style={[s.brand, { color: c.text }]}>datariot</Text>
-                <Text style={[s.mono, { color: c.faint }]}>V0.1 · PRIVATE BETA</Text>
+                <View style={s.chip}><View style={[s.mark, { backgroundColor: c.mark }]}/><Text style={[s.mono, { color: c.faint }]}>V0.1 BETA</Text></View>
             </View>
             <View style={[s.bottom, wide && s.wide]}>
                 <View ref={col} onLayout={measure} style={s.col}>
@@ -66,6 +66,7 @@ export function WelcomeScreen() {
                         {Array.from({length: 6}, (_, i) => <React.Fragment key={i}>{i === 3 && <View style={[s.dash, { backgroundColor: c.faint }]}/>}<View style={[s.cell, { borderColor: c.line }]}><Text style={[s.cellText, { color: c.text }]}>{referral?.code[i] ?? '·'}</Text><Notches color={c.bg}/></View></React.Fragment>)}
                     </View>
                     {!loading && !referral && <Pressable onPress={() => setAttempt(a => a+1)} accessibilityRole="button"><Text style={[s.sub, { color: c.mark }]}>Could not load your code. Retry ↻</Text></Pressable>}
+                    {referral && referral.max_uses > 0 && <View style={s.pips}>{Array.from({ length: Math.min(20, referral.max_uses) }, (_, j) => <View key={j} style={[s.pip, { backgroundColor: j < left ? c.plate : c.line }]}/>)}</View>}
                     <View style={s.row}>
                         <Pressable accessibilityRole="button" disabled={!left} onPress={() => void share()} style={[s.button, { flex: 1, backgroundColor: c.plate }]}><Ionicons name="share-outline" size={18} color={c.onPlate}/><Text style={[s.buttonText, { color: c.onPlate, opacity: left ? 1 : 0.5 }]}>{referral && !left ? 'All invites used' : 'Share invite'}</Text><Notches color={c.bg}/></Pressable>
                         <Pressable accessibilityRole="button" accessibilityLabel="Copy invite link" disabled={!left} onPress={() => void copy()} style={[s.button, { width: 50, borderWidth: 1, borderColor: c.line }]}><Ionicons name={note === 'Link copied' ? 'checkmark' : 'link-outline'} size={20} color={c.text}/></Pressable>
@@ -80,9 +81,11 @@ export function WelcomeScreen() {
 const s = StyleSheet.create({
     root: { flex: 1 },
     top: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 22, paddingTop: 18 },
+    chip: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    mark: { width: 6, height: 6 },
     logo: { width: 24, height: 24 },
     brand: { flex: 1, fontFamily: 'Inter_600SemiBold', fontSize: 18, letterSpacing: -0.5 },
-    mono: { fontFamily: MONO, fontSize: 10, letterSpacing: 1.6 },
+    mono: { fontFamily: MONO, fontSize: 10, letterSpacing: 1.2 },
     bottom: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 22, paddingBottom: 18 },
     wide: { justifyContent: 'center', alignItems: 'flex-start', paddingHorizontal: '7%', paddingBottom: 40 },
     col: { width: '100%', maxWidth: 470 },
@@ -93,6 +96,8 @@ const s = StyleSheet.create({
     cell: { flex: 1, maxWidth: 58, aspectRatio: 0.95, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
     cellText: { fontFamily: MONO, fontSize: 24, fontWeight: '700' },
     dash: { width: 10, height: 2 },
+    pips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+    pip: { width: 18, height: 4 },
     row: { flexDirection: 'row', gap: 10, marginTop: 14 },
     button: { height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
     buttonText: { fontFamily: 'Inter_600SemiBold', fontSize: 16 },

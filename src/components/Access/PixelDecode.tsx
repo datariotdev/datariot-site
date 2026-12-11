@@ -99,7 +99,7 @@ export function PixelDecode({ text, style, plate, ink, noise, glint, notch, alig
     const flat = StyleSheet.flatten(style) ?? {};
     const size = (flat.fontSize as number) ?? 40;
     return <Pressable onHoverIn={play} onPress={play} accessibilityRole="header" accessibilityLabel={text} style={[s.wrap, { alignSelf: align }]}>
-        <View style={[s.plateBox, { paddingHorizontal: size * 0.16, paddingTop: size * 0.02, paddingBottom: size * 0.06, marginLeft: -size * 0.04 }]}
+        <View style={[s.plateBox, { paddingHorizontal: size * 0.16, paddingTop: size * 0.02, paddingBottom: size * 0.06, marginLeft: -size * 0.16 }]}
             onLayout={e => setPlateW(e.nativeEvent.layout.width)}>
             <View pointerEvents="none" style={[s.plate, { backgroundColor: plate, width: plateW * steps / 10 }]}>
                 {steps === 10 && <>{CORNERS.map((pos, i) => <View key={i} style={[s.notch, pos, { backgroundColor: notch }]} />)}</>}

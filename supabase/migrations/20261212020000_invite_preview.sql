@@ -2,6 +2,7 @@
 create or replace function public.invite_preview(p_code text) returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare c public.access_codes; k text := public.access_attempt_key(); who jsonb;
 begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(k,1));
  if public.access_attempts_exceeded(k) then return jsonb_build_object('status','slow'); end if;
  select * into c from public.access_codes where code=public.normalize_access_code(p_code);
  if not found or not c.active then perform public.note_failed_access_attempt(k); return jsonb_build_object('status','invalid'); end if;
