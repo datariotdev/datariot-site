@@ -27,8 +27,8 @@ export function WelcomeScreen() {
     const [stageEnd, setStageEnd] = useState(height * 0.5);
     const measure = () => col.current?.measureInWindow((_x, y) => { if (y > 0) setStageEnd(y); });
     const c = p.isDark
-        ? { bg: INVITE_BG.dark, text: '#F4F7FC', sub: 'rgba(244,247,252,0.65)', faint: 'rgba(244,247,252,0.5)', line: 'rgba(218,230,247,0.16)', plate: '#DAE6F7', onPlate: '#07080C', mark: '#DAE6F7' }
-        : { bg: INVITE_BG.light, text: '#07080C', sub: '#586473', faint: '#667382', line: '#D8E0EA', plate: '#182C40', onPlate: '#FFFFFF', mark: '#365A80' };
+        ? { bg: INVITE_BG.dark, text: '#F4F7FC', sub: 'rgba(244,247,252,0.65)', faint: 'rgba(244,247,252,0.5)', line: 'rgba(218,230,247,0.16)', plate: '#D9E4FF', onPlate: '#07080C', mark: '#DAE6F7' }
+        : { bg: INVITE_BG.light, text: '#07080C', sub: '#586473', faint: '#667382', line: '#D8E0EA', plate: '#07080C', onPlate: '#DAE6F7', mark: '#365A80' };
     const left = referral?.active ? Math.max(0, referral.max_uses - referral.uses) : 0;
     const url = referral ? inviteLink(referral.code) : '';
     const share = async () => {

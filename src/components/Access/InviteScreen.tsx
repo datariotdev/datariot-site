@@ -8,6 +8,7 @@ import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { CODE_LENGTH, normalizeCode, previewInvite, savePendingCode, useAccess, type CodeResult, type InvitePreview } from '../../lib/access/AccessProvider';
 import { InviteBackdrop, INVITE_BG } from './InviteBackdrop';
 import { PixelDecode } from './PixelDecode';
+import { OrvelisMark } from '../UI/OrvelisMark';
 
 const DISCORD_URL = 'https://discord.gg/V3DWFyddt';
 /** What can go in a code: letters and digits only, upper case, six at most. */
@@ -71,8 +72,8 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
     const measure = () => col.current?.measureInWindow((_x, y) => { if (y > 0) setStageEnd(y); });
     const loading = busy || status === 'loading';
     const c = p.isDark
-        ? { bg: INVITE_BG.dark, text: '#F4F7FC', sub: 'rgba(244,247,252,0.6)', faint: 'rgba(244,247,252,0.4)', line: 'rgba(218,230,247,0.16)', box: 'rgba(7,8,12,0.6)', cell: 'rgba(218,230,247,0.09)', plate: '#DAE6F7', onPlate: '#07080C', mark: '#DAE6F7' }
-        : { bg: INVITE_BG.light, text: '#07080C', sub: 'rgba(7,8,12,0.6)', faint: 'rgba(7,8,12,0.42)', line: 'rgba(7,8,12,0.14)', box: 'rgba(255,255,255,0.7)', cell: '#FFFFFF', plate: '#182C40', onPlate: '#FFFFFF', mark: '#365A80' };
+        ? { bg: INVITE_BG.dark, text: '#F4F7FC', sub: 'rgba(244,247,252,0.6)', faint: 'rgba(244,247,252,0.4)', line: 'rgba(218,230,247,0.16)', box: 'rgba(7,8,12,0.6)', cell: 'rgba(218,230,247,0.09)', plate: '#D9E4FF', onPlate: '#07080C', mark: '#DAE6F7' }
+        : { bg: INVITE_BG.light, text: '#07080C', sub: 'rgba(7,8,12,0.6)', faint: 'rgba(7,8,12,0.42)', line: 'rgba(7,8,12,0.14)', box: 'rgba(255,255,255,0.7)', cell: '#FFFFFF', plate: '#07080C', onPlate: '#DAE6F7', mark: '#365A80' };
     return <View style={[s.root, { backgroundColor: c.bg }]}>
         <InviteBackdrop wide={wide} stageEnd={stageEnd} height={height} />
         <SafeAreaView style={s.root}>
@@ -92,9 +93,9 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
                         plate={c.plate} ink={c.onPlate} noise={p.isDark ? '#365A80' : '#9DB7E3'} glint={p.isDark ? 1 : 0.45} notch={c.bg} />
                     <Text style={[s.sub, { color: c.sub }]}>Discover ideas worth your attention. Explore beyond the clip with Orvelis.</Text>
                     <Pressable accessibilityRole="button" onPress={() => setDemo(true)} style={[s.demo, { borderColor: c.line }]}>
-                        <Ionicons name="sparkles-outline" color={c.mark} size={16} />
+                        <OrvelisMark size={18} mode="ambient" />
                         <Text style={[s.demoText, { color: c.text }]}>Meet Orvelis <Text style={{ color: c.sub }}>· See an example</Text></Text>
-                        <Ionicons name="arrow-up-outline" color={c.mark} size={15} style={{ transform: [{ rotate: '45deg' }] }} />
+                        <Ionicons name="arrow-up-outline" color={c.sub} size={15} style={{ transform: [{ rotate: '45deg' }] }} />
                     </Pressable>
                     <View style={s.labelRow}><Text style={[s.mono, { color: c.faint }]}>6-CHARACTER INVITE CODE</Text><Ionicons name="lock-closed-outline" size={13} color={c.faint} /></View>
                     <CodeCells value={code} error={!!message} done={done} locked={loading || done} c={c} danger={p.danger} plate={c.plate} onPlate={c.onPlate}
