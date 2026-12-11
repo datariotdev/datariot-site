@@ -158,11 +158,11 @@ export function startClipHelix(canvas: HTMLCanvasElement, theme: HelixTheme, o: 
             // cards turn only partly with the spiral, so most still show their clip
             const s = j - shift;                               // place along the spiral; 0 is front and centre
             const a = s * STEP + spin, y = s * DY;
-            const grow = 1 + 0.14 * Math.exp(-s * s * 5);        // the clip in focus steps forward a little
+            const grow = 1 + 0.34 * Math.exp(-s * s * 5);        // the clip in focus steps forward a little
             const M = mul(V, mul(mul(trans(R * Math.sin(a), y, R * Math.cos(a)), rotY(a * 0.8)), scale(grow)));
             G.uniformMatrix4fv(u.uMVP, false, new Float32Array(mul(P, M)));
             const facing = Math.cos(a + 0.14);
-            const shade = Math.max(smooth(1.35, 2.1, Math.abs(y)), (1 - facing) * 0.36);
+            const shade = Math.max(smooth(1.35, 2.1, Math.abs(y)), (1 - facing) * 0.24);
             G.uniform1f(u.uShade, Math.min(1, shade));
             G.uniform1f(u.uIndex, ((j % o.count) + o.count) % o.count);
             G.uniform1f(u.uProgress, ((t + j * 1.7) / 9) % 1);

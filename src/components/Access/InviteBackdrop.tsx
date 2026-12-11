@@ -4,7 +4,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Asset } from 'expo-asset';
 import { usePalette } from '../../design-system/palette';
 import { HELIX_DARK, HELIX_LIGHT, startClipHelix } from './clipHelix';
-import { startBirds } from './birds';
 
 export const INVITE_BG = { light: '#F7F9FC', dark: '#07080C' };
 
@@ -25,13 +24,12 @@ const TOP = 64;   // px kept clear for the brand row
 export function InviteBackdrop({ wide, stageEnd, height }: { wide: boolean; stageEnd: number; height: number }) {
     const p = usePalette();
     const feed = useRef<HTMLCanvasElement | null>(null);
-    const sky = useRef<HTMLCanvasElement | null>(null);
     const stage = useRef({ end: stageEnd, height, wide });
     stage.current = { end: stageEnd, height, wide };
     const [focus, setFocus] = useState(0);
 
     useEffect(() => {
-        if (Platform.OS !== 'web' || !feed.current || !sky.current) return;
+        if (Platform.OS !== 'web' || !feed.current) return;
         const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         const stopFeed = startClipHelix(feed.current, p.isDark ? HELIX_DARK : HELIX_LIGHT, {
             atlas: Asset.fromModule(CLIPS).uri, count: TITLES.length, still, onFocus: setFocus,
@@ -39,11 +37,10 @@ export function InviteBackdrop({ wide, stageEnd, height }: { wide: boolean; stag
                 const { end, height: h, wide: w } = stage.current;
                 if (w || !h) return { center: [0.7, 0.5], fill: 0.95 };
                 const top = TOP / h, room = Math.max(0.22, Math.min(end / h, 0.7) - top - 0.06);
-                return { center: [0.5, top + room * 0.52], fill: room * 1.75 };   // bigger than the room: the fade and the brand row trim it
+                return { center: [0.5, top + room * 0.52], fill: room * 1.88 };   // bigger than the room: the fade and the brand row trim it
             },
         });
-        const stopSky = startBirds(sky.current, p.isDark ? 'rgba(232,239,250,0.95)' : 'rgba(7,8,12,0.85)', { still, band: wide ? [0.06, 0.24] : [0.09, 0.26] });
-        return () => { stopFeed(); stopSky(); };
+        return stopFeed;
     }, [p.isDark, wide]);
 
     if (Platform.OS !== 'web') return null;
@@ -55,10 +52,9 @@ export function InviteBackdrop({ wide, stageEnd, height }: { wide: boolean; stag
     return <View pointerEvents="none" style={StyleSheet.absoluteFill} importantForAccessibility="no-hide-descendants" aria-hidden>
         {React.createElement('canvas', { ref: feed, style: fill })}
         {/* phones melt away under the brand row and above the caption */}
-        {!wide && <LinearGradient colors={[solid, clear, clear, solid]} locations={[TOP / Math.max(1, height), (TOP + 36) / Math.max(1, height), Math.max(0.2, end - 0.15), Math.max(0.21, end - 0.07)]} style={StyleSheet.absoluteFill} />}
-        {React.createElement('canvas', { ref: sky, style: fill })}
+        {!wide && <LinearGradient colors={[solid, clear, clear, solid]} locations={[TOP / Math.max(1, height), (TOP + 36) / Math.max(1, height), Math.max(0.2, end - 0.12), Math.max(0.21, end - 0.045)]} style={StyleSheet.absoluteFill} />}
         <View style={[s.playing, wide ? s.playingWide : { top: Math.max(TOP + 40, stageEnd - 60) }]}>
-            <Text style={[s.mono, { color: faint }]}>▶ NOW PLAYING · {String(focus + 1).padStart(2, '0')}/{String(TITLES.length).padStart(2, '0')}</Text>
+            <Text style={[s.mono, { color: faint }]}>CLIP PREVIEW · {String(focus + 1).padStart(2, '0')}/{String(TITLES.length).padStart(2, '0')}</Text>
             <Decode text={TITLES[focus]} style={[s.mono, s.title, { color: text }]} />
         </View>
     </View>;
