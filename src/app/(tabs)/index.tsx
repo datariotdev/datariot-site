@@ -61,7 +61,8 @@ const HomeScreen = () => {
         else setNativeCategory(category);
     };
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [viewMode, setViewMode] = useState<ViewMode>(Platform.OS === 'web' ? 'classic' : 'mosaic');
+    // Open the curated two-column feed on mobile browsers as well as native.
+    const [viewMode, setViewMode] = useState<ViewMode>('mosaic');
     const [compactLatest, setCompactLatest] = useState(true);
     const [latestGridFits, setLatestGridFits] = useState(false);
     const [arenaQuery, setArenaQuery] = useState('');
