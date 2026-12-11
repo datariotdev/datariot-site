@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { usePalette } from '../../design-system/palette';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
-import { CODE_LENGTH, normalizeCode, savePendingCode, useAccess, type CodeResult } from '../../lib/access/AccessProvider';
+import { CODE_LENGTH, normalizeCode, previewInvite, savePendingCode, useAccess, type CodeResult, type InvitePreview } from '../../lib/access/AccessProvider';
 import { InviteBackdrop, INVITE_BG } from './InviteBackdrop';
 import { PixelDecode } from './PixelDecode';
 
@@ -24,15 +24,31 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
     const p = usePalette();
     const router = useRouter();
     const { user, signOut } = useAuth();
-    const { status, checkCode, redeemCode, refresh } = useAccess();
+    const { status, checkCode, redeemCode, refresh, justJoined } = useAccess();
     const [code, setCode] = useState(typeof inviteCode === 'string' ? cleanCode(inviteCode) : '');
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
-    useEffect(() => { if (!embedded && status === 'granted') router.replace('/(tabs)'); }, [embedded, status, router]);
+    const [inviter, setInviter] = useState<NonNullable<InvitePreview['inviter']> | null>(null);
+    const [demo, setDemo] = useState(false);
+    const submitting = useRef(false);
+    useEffect(() => { if (!embedded && status === 'granted') router.replace(justJoined ? '/welcome' : '/(tabs)'); }, [embedded, status, router, justJoined]);
+    useEffect(() => {
+        setInviter(null);
+        const linked = typeof inviteCode === 'string' ? cleanCode(inviteCode) : '';
+        if (linked.length !== CODE_LENGTH) return;
+        let live = true;
+        previewInvite(linked).then(r => {
+            if (!live) return;
+            if (r.status === 'ok') setInviter(r.inviter?.name ? r.inviter : null);
+            else if (r.status !== 'error') setMessage(MESSAGES[r.status]);
+        });
+        return () => { live = false; };
+    }, [inviteCode]);
     useEffect(() => { if (typeof inviteCode === 'string' && inviteCode) setCode(cleanCode(inviteCode)); }, [inviteCode]);
     const submit = async (value = code) => {
         const clean = cleanCode(value);
-        if (clean.length < CODE_LENGTH || busy || status === 'loading') return;
+        if (clean.length < CODE_LENGTH || submitting.current || status === 'loading') return;
+        submitting.current = true;
         setBusy(true); setMessage('');
         try {
             if (user) {
@@ -43,7 +59,7 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
                 if (result === 'ok') { await savePendingCode(clean); router.push('/auth/signup-form'); }
                 else setMessage(MESSAGES[result]);
             }
-        } finally { setBusy(false); }
+        } finally { submitting.current = false; setBusy(false); }
     };
     const { width, height } = useWindowDimensions();
     const wide = width >= 900;
@@ -55,7 +71,7 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
     const loading = busy || status === 'loading';
     const c = p.isDark
         ? { bg: INVITE_BG.dark, text: '#F4F7FC', sub: 'rgba(244,247,252,0.6)', faint: 'rgba(244,247,252,0.4)', line: 'rgba(218,230,247,0.16)', box: 'rgba(7,8,12,0.6)', cell: 'rgba(218,230,247,0.09)', plate: '#DAE6F7', onPlate: '#07080C', mark: '#DAE6F7' }
-        : { bg: INVITE_BG.light, text: '#07080C', sub: 'rgba(7,8,12,0.6)', faint: 'rgba(7,8,12,0.42)', line: 'rgba(7,8,12,0.14)', box: 'rgba(255,255,255,0.7)', cell: '#FFFFFF', plate: '#07080C', onPlate: '#FFFFFF', mark: '#365A80' };
+        : { bg: INVITE_BG.light, text: '#07080C', sub: 'rgba(7,8,12,0.6)', faint: 'rgba(7,8,12,0.42)', line: 'rgba(7,8,12,0.14)', box: 'rgba(255,255,255,0.7)', cell: '#FFFFFF', plate: '#182C40', onPlate: '#FFFFFF', mark: '#365A80' };
     return <View style={[s.root, { backgroundColor: c.bg }]}>
         <InviteBackdrop wide={wide} stageEnd={stageEnd} height={height} />
         <SafeAreaView style={s.root}>
@@ -66,17 +82,25 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
             </View>
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.bottom, wide && s.bottomWide]}>
                 <View ref={col} onLayout={measure} style={[s.col, wide && s.colWide]}>
-                    <View style={s.kicker}><View style={[s.mark, { backgroundColor: c.mark }]} /><Text style={[s.mono, { color: c.text, fontWeight: '700' }]}>00</Text><Text style={[s.mono, { color: c.faint }]}>BY INVITE</Text></View>
-                    <Text style={[s.title, wide && s.titleWide, { color: c.text }]}>{user ? 'One step left.' : 'Private beta.'}</Text>
-                    <PixelDecode text={user ? 'Your code.' : 'Early access.'} style={[s.title, wide && s.titleWide]}
+                    {inviter && !user ? <View style={[s.from, { borderColor: c.line, backgroundColor: c.box }]}>
+                        {inviter.avatar_url ? <Image source={{ uri: inviter.avatar_url }} style={s.avatar} /> : <View style={[s.avatar, { backgroundColor: c.plate, alignItems: 'center', justifyContent: 'center' }]}><Text style={{ color: c.onPlate }}>{(inviter.name ?? '?').slice(0, 1).toUpperCase()}</Text></View>}
+                        <Text numberOfLines={1} style={[s.fromText, { color: c.text }]}><Text style={{ fontWeight: '700' }}>{inviter.name}</Text> invited you{inviter.username ? <Text style={{ color: c.faint }}>  @{inviter.username}</Text> : null}</Text>
+                    </View> : <View style={s.kicker}><View style={[s.mark, { backgroundColor: c.mark }]} /><Text style={[s.mono, { color: c.text, fontWeight: '700' }]}>00</Text><Text style={[s.mono, { color: c.faint }]}>BY INVITE</Text></View>}
+                    <Text style={[s.title, wide && s.titleWide, { color: c.text }]}>{user ? 'One step left.' : inviter ? 'You’re invited.' : 'Short videos.'}</Text>
+                    <PixelDecode text={user ? 'Your code.' : inviter ? 'Welcome in.' : 'Sharper minds.'} style={[s.title, wide && s.titleWide]}
                         plate={c.plate} ink={c.onPlate} noise={p.isDark ? '#365A80' : '#9DB7E3'} glint={p.isDark ? 1 : 0.45} notch={c.bg} />
-                    <Text style={[s.sub, { color: c.sub }]}>Datariot is a short-form video platform for useful ideas and AI-assisted exploration with Orvelis. Enter your invite code to join.</Text>
-                    <Text style={[s.mono, s.label, { color: c.faint }]}>INVITE CODE · 6 CHARACTERS</Text>
+                    <Text style={[s.sub, { color: c.sub }]}>Discover ideas worth your attention. Explore beyond the clip with Orvelis.</Text>
+                    <Pressable accessibilityRole="button" onPress={() => setDemo(true)} style={[s.demo, { borderColor: c.line }]}>
+                        <Ionicons name="sparkles-outline" color={c.mark} size={16} />
+                        <Text style={[s.demoText, { color: c.text }]}>Meet Orvelis <Text style={{ color: c.sub }}>· See an example</Text></Text>
+                        <Ionicons name="arrow-up-outline" color={c.mark} size={15} style={{ transform: [{ rotate: '45deg' }] }} />
+                    </Pressable>
+                    <View style={s.labelRow}><Text style={[s.mono, { color: c.faint }]}>INVITE CODE · 6 CHARACTERS</Text><Ionicons name="lock-closed-outline" size={13} color={c.faint} /></View>
                     <CodeCells value={code} error={!!message} c={c} danger={p.danger}
                         onChange={t => { const v = cleanCode(t); setCode(v); setMessage(''); if (v.length === CODE_LENGTH && v !== code) void submit(v); }}
                         onDone={() => { void submit(); }} />
-                    <Pressable accessibilityRole="button" disabled={loading || !ready} onPress={() => { void submit(); }} style={({ pressed }) => [s.button, { backgroundColor: c.plate, opacity: !ready && !loading ? 0.4 : pressed ? 0.85 : 1 }]}>
-                        {loading ? <ActivityIndicator color={c.onPlate} /> : <><Text style={[s.buttonText, { color: c.onPlate }]}>{user ? 'Unlock Datariot' : 'Continue'}</Text><Ionicons name="arrow-forward" size={17} color={c.onPlate} /></>}
+                    <Pressable accessibilityRole="button" disabled={loading || !ready} onPress={() => { void submit(); }} style={({ pressed }) => [s.button, { backgroundColor: c.plate, opacity: pressed ? 0.85 : 1 }]}>
+                        {loading ? <ActivityIndicator color={c.onPlate} /> : <><Text style={[s.buttonText, { color: c.onPlate, opacity: ready ? 1 : 0.5 }]}>{user ? 'Unlock Datariot' : 'Enter Datariot'}</Text><Ionicons name="arrow-forward" size={17} color={c.onPlate} style={{ opacity: ready ? 1 : 0.5 }} /></>}
                         <Notches color={c.bg} />
                     </Pressable>
                     {!!message && <Text accessibilityLiveRegion="polite" style={[s.error, { color: p.danger }]}>{message}</Text>}
@@ -85,12 +109,24 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
                             <Pressable onPress={() => { void signOut(); }} style={s.link}><Text numberOfLines={1} style={[s.mono, s.small, { color: c.faint }]}>{user.email} · <Text style={{ color: c.text, fontWeight: '700' }}>LOG OUT</Text></Text></Pressable>
                             <Pressable onPress={() => { void refresh(); }} style={s.link}><Text style={[s.mono, s.small, { color: c.text, fontWeight: '700' }]}>CHECK AGAIN ↻</Text></Pressable>
                         </> : <>
-                            <Pressable onPress={() => { void Linking.openURL(DISCORD_URL); }} style={s.link}><Text style={[s.mono, s.small, { color: c.faint }]}>NO CODE? <Text style={{ color: c.text, fontWeight: '700' }}>DISCORD ↗</Text></Text></Pressable>
+                            <Pressable onPress={() => { void Linking.openURL(DISCORD_URL); }} style={s.link}><Text style={[s.mono, s.small, { color: c.faint }]}>NO CODE? <Text style={{ color: c.text, fontWeight: '700' }}>REQUEST ACCESS ↗</Text></Text></Pressable>
                         </>}
                     </View>
                 </View>
             </KeyboardAvoidingView>
         </SafeAreaView>
+        <Modal visible={demo} transparent animationType="fade" onRequestClose={() => setDemo(false)}>
+            <View style={s.modalOverlay}>
+                <View style={[s.modalCard, { backgroundColor: c.bg, borderColor: c.line }]}>
+                    <View style={s.labelRow}><Text style={[s.mono, { color: c.mark }]}>ORVELIS · EXAMPLE</Text><Pressable accessibilityLabel="Close example" accessibilityRole="button" onPress={() => setDemo(false)} hitSlop={12}><Ionicons name="close" size={23} color={c.text}/></Pressable></View>
+                    <Text style={[s.demoTitle, { color: c.text }]}>Go beyond the video.</Text>
+                    <Text style={[s.question, { color: c.text }]}>How does a 3D-printed rocket engine work?</Text>
+                    <Text style={[s.demoAnswer, { color: c.sub }]}>Metal additive manufacturing can build complex cooling channels directly into engine parts. Fuel flowing through these channels helps protect the combustion chamber from extreme heat.</Text>
+                    <Text style={[s.mono, { color: c.faint, marginTop: 14 }]}>ILLUSTRATIVE ANSWER · NOT A LIVE AI RESPONSE</Text>
+                    <Pressable accessibilityRole="button" onPress={() => setDemo(false)} style={[s.button, { backgroundColor: c.plate }]}><Text style={[s.buttonText, { color: c.onPlate }]}>Back to Datariot</Text></Pressable>
+                </View>
+            </View>
+        </Modal>
     </View>;
 }
 
@@ -135,13 +171,13 @@ function CodeCells({ value, onChange, onDone, error, c, danger }: { value: strin
             })}
         </Animated.View>
         <TextInput ref={input} value={value} onChangeText={onChange} onSubmitEditing={onDone} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-            maxLength={CODE_LENGTH} autoCapitalize="characters" autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="go" caretHidden selectionColor="transparent"
+            autoCapitalize="characters" autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="go" caretHidden selectionColor="transparent"
             accessibilityLabel="Invite code, six characters" style={[StyleSheet.absoluteFill, s.hidden, Platform.OS === 'web' && ({ outlineStyle: 'none', caretColor: 'transparent' } as any)]} />
     </Pressable>;
 }
 
 /** The landing's pixel-notched corners: four 4px squares in the page colour. */
-function Notches({ color }: { color: string }) {
+export function Notches({ color }: { color: string }) {
     return <>{NOTCH.map((pos, i) => <View key={i} pointerEvents="none" style={[s.notch, pos, { backgroundColor: color }]} />)}</>;
 }
 const NOTCH = [{ top: 0, left: 0 }, { top: 0, right: 0 }, { bottom: 0, left: 0 }, { bottom: 0, right: 0 }];
@@ -160,11 +196,22 @@ const s = StyleSheet.create({
     bottomWide: { justifyContent: 'center', alignItems: 'flex-start', paddingHorizontal: '7%', paddingBottom: 40 },
     col: { width: '100%', maxWidth: 470 },
     colWide: { maxWidth: 520 },
+    from: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', borderWidth: 1, borderRadius: 24, padding: 5, paddingRight: 12, marginBottom: 12 },
+    avatar: { width: 30, height: 30, borderRadius: 15 },
+    fromText: { fontFamily: 'Inter_500Medium', fontSize: 13, flexShrink: 1 },
+    demo: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, minHeight: 34, marginBottom: 12, alignSelf: 'flex-start' },
+    demoText: { fontFamily: 'Inter_500Medium', fontSize: 12 },
+    labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+    modalOverlay: { flex: 1, backgroundColor: 'rgba(7,8,12,0.55)', padding: 24, alignItems: 'center', justifyContent: 'center' },
+    modalCard: { width: '100%', maxWidth: 430, borderWidth: 1, borderRadius: 16, padding: 22 },
+    demoTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 25, letterSpacing: -0.8, marginVertical: 12 },
+    question: { fontFamily: 'Inter_600SemiBold', fontSize: 16, lineHeight: 23 },
+    demoAnswer: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21, marginTop: 12 },
     kicker: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 12 },
     title: { fontFamily: 'Inter_600SemiBold', fontSize: 32, lineHeight: 35, letterSpacing: -1.4 },
     titleWide: { fontSize: 54, lineHeight: 57, letterSpacing: -2.6 },
     notch: { position: 'absolute', width: 4, height: 4 },
-    sub: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20, marginTop: 12, marginBottom: 16, maxWidth: 380 },
+    sub: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20, marginTop: 10, marginBottom: 10, maxWidth: 380 },
     label: { marginBottom: 8 },
     cellsWrap: { alignSelf: 'stretch' },
     cells: { flexDirection: 'row', alignItems: 'center', gap: 8 },

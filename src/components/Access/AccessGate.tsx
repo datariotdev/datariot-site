@@ -12,14 +12,15 @@ export function AccessGate({ children }: { children: ReactNode }) {
     const segments = useSegments() as string[];
     const pathname = usePathname();
     const publicHome = Platform.OS === 'web' && pathname === '/';
-    const { status } = useAccess();
+    const { status, justJoined } = useAccess();
     const top = segments[0] ?? '';
     const open = OPEN.has(top);
     const blocked = status === 'guest' || status === 'locked';
     useEffect(() => {
         if (!nav?.key) return;
         if ((blocked && !open && !publicHome) || (status === 'locked' && top === 'auth')) router.replace('/invite');
-    }, [nav?.key, blocked, open, publicHome, status, top, router]);
+        else if (status === 'granted' && justJoined && top !== 'welcome') router.replace('/welcome');
+    }, [nav?.key, blocked, open, publicHome, status, top, router, justJoined]);
     const cover = !open && status !== 'granted';
     return <View style={s.fill}>
         <View style={s.fill} pointerEvents={cover ? 'none' : 'auto'} importantForAccessibility={cover ? 'no-hide-descendants' : 'auto'} aria-hidden={cover}>
