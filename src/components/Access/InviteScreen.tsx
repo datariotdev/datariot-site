@@ -106,6 +106,12 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
                         <Notches color={c.bg} />
                     </Pressable>
                     {!!message && <Text accessibilityLiveRegion="polite" style={[s.error, { color: p.danger }]}>{message}</Text>}
+                    {!user && <Pressable accessibilityRole="button" accessibilityLabel="Sign in to your existing Datariot account" disabled={loading || done} onPress={() => router.push('/auth/login-form')} style={({ pressed }) => [s.returning, { borderColor: c.line, backgroundColor: c.box, opacity: loading || done ? 0.5 : pressed ? 0.75 : 1 }]}>
+                        <Ionicons name="person-outline" size={17} color={c.mark} />
+                        <Text style={[s.returningText, { color: c.sub }]}>Already have an account?</Text>
+                        <Text style={[s.signInText, { color: c.text }]}>Sign in</Text>
+                        <Ionicons name="arrow-forward" size={16} color={c.mark} />
+                    </Pressable>}
                     <View style={s.links}>
                         {user ? <>
                             <Pressable onPress={() => { void signOut(); }} style={s.link}><Text numberOfLines={1} style={[s.mono, s.small, { color: c.faint }]}>{user.email} · <Text style={{ color: c.text, fontWeight: '700' }}>LOG OUT</Text></Text></Pressable>
@@ -244,6 +250,9 @@ const s = StyleSheet.create({
     button: { height: 50, marginTop: 12, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
     buttonText: { fontFamily: 'Inter_600SemiBold', fontSize: 16 },
     error: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 17, marginTop: 10 },
+    returning: { minHeight: 44, borderWidth: 1, borderRadius: 8, marginTop: 10, paddingHorizontal: 10, gap: 7, flexDirection: 'row', alignItems: 'center' },
+    returningText: { flex: 1, flexShrink: 1, fontFamily: 'Inter_400Regular', fontSize: 12.5 },
+    signInText: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
     links: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 8 },
     link: { minHeight: 32, justifyContent: 'center', flexShrink: 1 },
 });

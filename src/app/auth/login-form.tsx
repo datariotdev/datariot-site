@@ -8,20 +8,22 @@ import { AntDesign, Feather } from '@expo/vector-icons';
 import { useTheme } from '../../components/Theme/ThemeProvider';
 
 export default function LoginFormScreen() {
-    const { signIn } = useAuth();
+    const { signIn, signInWithGoogle } = useAuth();
     const router = useRouter();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [googleLoading, setGoogleLoading] = useState(false);
     const [error, setError] = useState('');
     const { theme, mode } = useTheme();
     const isDark = mode === 'dark';
 
     const handleLogin = async () => {
+        if (loading || googleLoading) return;
         const cleanEmail = (email || '').trim();
         if (!cleanEmail || !password) {
-            setError('Пожалуйста, заполните все поля');
+            setError('Enter your email and password.');
             return;
         }
 
@@ -33,19 +35,32 @@ export default function LoginFormScreen() {
 
             if (result.error) {
                 if (result.error.message.includes('Invalid login credentials')) {
-                    setError('Неверный email или пароль. Пожалуйста, проверьте введённые данные.');
+                    setError('Incorrect email or password. Please try again.');
                 } else if (result.error.message.includes('Email not confirmed')) {
-                    setError('Email ещё не подтверждён. Пожалуйста, перейдите по ссылке из письма на вашей почте.');
+                    setError('Please confirm your email using the link in your inbox.');
                 } else {
                     setError(result.error.message);
                 }
-            } else {
-                router.replace('/(tabs)');
             }
+            // AccessGate routes after checking the account's existing invitation grant.
         } catch {
-            setError('Произошла ошибка при входе. Попробуйте еще раз.');
+            setError('Could not sign in. Please try again.');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleGoogleLogin = async () => {
+        if (loading || googleLoading) return;
+        setGoogleLoading(true);
+        setError('');
+        try {
+            const result = await signInWithGoogle();
+            if (result.error) setError(result.error.message);
+        } catch {
+            setError('Could not sign in with Google. Please try again.');
+        } finally {
+            setGoogleLoading(false);
         }
     };
 
@@ -56,14 +71,14 @@ export default function LoginFormScreen() {
                 style={styles.container}
             >
                 {/* Back Button */}
-                <Pressable onPress={() => router.back()} style={styles.backButton}>
+                <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace('/invite')} style={styles.backButton}>
                     <Text style={[styles.backButtonText, { color: isDark ? '#D9E4FF' : '#182131' }]}>← Back</Text>
                 </Pressable>
 
                 <View style={styles.content}>
                     <View style={styles.header}>
-                        <Text style={[styles.title, { color: theme.colors.text.primary }]}>Login</Text>
-                        <Text style={[styles.subtitle, { color: theme.colors.text.secondary }]}>Welcome back!</Text>
+                        <Text style={[styles.title, { color: theme.colors.text.primary }]}>Welcome back.</Text>
+                        <Text style={[styles.subtitle, { color: theme.colors.text.secondary }]}>Sign in to your account. No new invite needed.</Text>
                     </View>
 
                     <View style={styles.form}>
@@ -79,6 +94,9 @@ export default function LoginFormScreen() {
                             onChangeText={setEmail}
                             autoCapitalize="none"
                             keyboardType="email-address"
+                            autoComplete="email"
+                            autoCorrect={false}
+                            accessibilityLabel="Email"
                         />
                         <View style={{ position: 'relative', justifyContent: 'center' }}>
                             <TextInput
@@ -93,6 +111,9 @@ export default function LoginFormScreen() {
                                 value={password}
                                 onChangeText={(t) => { setPassword(t); setError(''); }}
                                 secureTextEntry={!showPassword}
+                                autoComplete="current-password"
+                                accessibilityLabel="Password"
+                                onSubmitEditing={handleLogin}
                             />
                             <Pressable
                                 onPress={() => setShowPassword(!showPassword)}
@@ -102,12 +123,12 @@ export default function LoginFormScreen() {
                             </Pressable>
                         </View>
 
-                        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+                        {error ? <Text accessibilityLiveRegion="polite" style={[styles.errorText, { color: isDark ? '#FF9B9B' : '#B42318' }]}>{error}</Text> : null}
 
                         <Pressable
                             style={[styles.loginButton, loading && styles.buttonDisabled]}
                             onPress={handleLogin}
-                            disabled={loading}
+                            disabled={loading || googleLoading}
                         >
                             <LinearGradient
                                 colors={['#D9E4FF', '#D9E4FF']}
@@ -116,7 +137,7 @@ export default function LoginFormScreen() {
                                 style={styles.loginButtonGradient}
                             >
                                 <Text style={styles.loginButtonText}>
-                                    {loading ? 'Loading...' : 'Login'}
+                                    {loading ? 'Signing in…' : 'Sign in'}
                                 </Text>
                             </LinearGradient>
                         </Pressable>
@@ -132,10 +153,12 @@ export default function LoginFormScreen() {
                                 },
                                 pressed && styles.buttonPressed
                             ]}
-                            onPress={() => {/* TODO: Google Auth */ }}
+                            onPress={() => { void handleGoogleLogin(); }}
+                            disabled={loading || googleLoading}
+                            accessibilityRole="button"
                         >
                             <AntDesign name="google" size={20} color="#4285F4" style={styles.googleIcon} />
-                            <Text style={[styles.googleButtonText, { color: isDark ? '#FFFFFF' : '#000000' }]}>Continue with Google</Text>
+                            <Text style={[styles.googleButtonText, { color: isDark ? '#FFFFFF' : '#000000' }]} >{googleLoading ? 'Connecting…' : 'Continue with Google'}</Text>
                         </Pressable>
                     </View>
                 </View>
@@ -161,6 +184,9 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         paddingHorizontal: 24,
+        alignSelf: 'center',
+        width: '100%',
+        maxWidth: 480,
     },
     header: {
         marginBottom: 40,

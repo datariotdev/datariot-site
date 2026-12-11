@@ -20,7 +20,8 @@ export function AccessGate({ children }: { children: ReactNode }) {
         if (!nav?.key) return;
         if ((blocked && !open && !publicHome) || (status === 'locked' && top === 'auth')) router.replace('/invite');
         else if (status === 'granted' && justJoined && top !== 'welcome') router.replace('/welcome');
-    }, [nav?.key, blocked, open, publicHome, status, top, router, justJoined]);
+        else if (status === 'granted' && top === 'auth' && segments[1] === 'login-form') router.replace('/(tabs)');
+    }, [nav?.key, blocked, open, publicHome, status, top, segments[1], router, justJoined]);
     const cover = !open && status !== 'granted';
     return <View style={s.fill}>
         <View style={s.fill} pointerEvents={cover ? 'none' : 'auto'} importantForAccessibility={cover ? 'no-hide-descendants' : 'auto'} aria-hidden={cover}>
