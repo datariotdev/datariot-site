@@ -4,357 +4,580 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Datariot Docs — Orvelis AI & Platform Guide</title>
-    <meta name="description" content="Learn how Orvelis AI works: Deep Dive, video questions, and the planned features that help you follow ideas further." />
+    <meta name="theme-color" content="#F7F9FC" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#07080C" media="(prefers-color-scheme: dark)">
+    <title>Datariot Docs: member guide, Orvelis AI and developer reference</title>
+    <meta name="description" content="How Datariot works: getting into the private beta, the feed, Circle, Insights and debates, how Orvelis AI reads a clip, and the developer reference." />
+    <link rel="canonical" href="https://docs.datariot.xyz/" />
 
-    <!-- Twitter Card data -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@datariot_xyz">
-    <meta name="twitter:title" content="Datariot Docs — Orvelis AI & Platform Guide">
-    <meta name="twitter:description"
-        content="Explore Orvelis AI: understand a clip, follow your questions, and discover what is planned for Datariot.">
+    <meta name="twitter:title" content="Datariot Docs">
+    <meta name="twitter:description" content="The member guide, the Orvelis AI handbook and the developer reference for Datariot.">
     <meta name="twitter:image" content="https://docs.datariot.xyz/datariot-docs/assets/twitter-card-brand-20261021.png">
-
-    <!-- Open Graph data -->
-    <meta property="og:title" content="Datariot Docs — Orvelis AI & Platform Guide">
-    <meta property="og:description"
-        content="Explore Orvelis AI: understand a clip, follow your questions, and discover what is planned for Datariot.">
+    <meta property="og:title" content="Datariot Docs">
+    <meta property="og:description" content="The member guide, the Orvelis AI handbook and the developer reference for Datariot.">
     <meta property="og:image" content="https://docs.datariot.xyz/datariot-docs/assets/twitter-card-brand-20261021.png">
     <meta property="og:url" content="https://docs.datariot.xyz/">
     <meta property="og:type" content="website">
 
+    <!-- Theme before paint: saved choice, else the system's. -->
+    <script>
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem('datariot-docs-theme'); } catch (e) { }
+            if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap"
-        rel="stylesheet" />
-    <link rel="stylesheet" href="/datariot-docs/style.css?v=orvelis-guide-2" />
+    <link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/datariot-docs/style.css?v=docs-3" />
     <link rel="icon" href="/datariot-docs/favicon.ico?v=brand-20261021" />
 </head>
 
 <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
-    <!-- Header -->
+    <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+
     <header class="header">
         <div class="header__inner">
-            <div class="header__brand">
-                <img src="/datariot-docs/assets/logo.jpg?v=brand-20261021" alt="Datariot" class="header__logo" width="32" height="32">
-                <span class="header__title">DATARIOT <span>Docs</span></span>
-            </div>
-            <div class="header__links">
-                <button class="mobile-menu" id="mobileMenuBtn" type="button" aria-expanded="false" aria-controls="sidebar">Contents</button>
-                <a href="https://info.datariot.xyz" class="header__link">Landing Site</a>
-                <a href="https://datariot.xyz" class="header__link">Web App</a>
-            </div>
+            <button class="icon-btn menu-btn" id="mobileMenuBtn" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Open contents">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+            </button>
+            <a class="brand" href="#welcome" aria-label="Datariot Docs, back to top">
+                <img src="/datariot-docs/assets/logo.jpg?v=brand-20261021" alt="" width="30" height="30" class="brand__logo">
+                <span class="brand__word">datariot</span>
+                <span class="brand__tag">Docs</span>
+            </a>
+            <button class="search-trigger" id="searchTrigger" type="button" aria-label="Search the docs">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                <span>Search</span>
+                <kbd>/</kbd>
+            </button>
+            <nav class="header__links" aria-label="Datariot sites">
+                <a href="https://info.datariot.xyz" class="header__link">About</a>
+                <a href="https://discord.gg/V3DWFyddt" class="header__link">Discord</a>
+                <a href="https://datariot.xyz" class="btn btn--plate btn--sm">Open Datariot</a>
+            </nav>
+            <button class="icon-btn" id="themeToggle" type="button" aria-label="Switch to dark theme">
+                <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+            </button>
         </div>
     </header>
 
     <button class="sidebar-overlay" id="sidebarOverlay" type="button" aria-label="Close contents" hidden></button>
 
-    <!-- Layout -->
     <div class="layout">
         <aside class="sidebar" id="sidebar" aria-label="Documentation contents">
             <div class="search">
-                <label class="sr-only" for="searchInput">Search documentation</label>
-                <input type="search" class="search__input" id="searchInput" placeholder="Search the docs...">
+                <label class="sr-only" for="searchInput">Search the docs</label>
+                <div class="search__box">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                    <input type="search" class="search__input" id="searchInput" placeholder="Search the docs" autocomplete="off">
+                    <kbd class="search__kbd">/</kbd>
+                </div>
                 <p class="search__status" id="searchStatus" role="status" aria-live="polite"></p>
             </div>
-            <div class="sidebar__section">
-                <div class="sidebar__label">Orvelis AI</div>
-                <ul class="sidebar__nav">
-                    <li><a href="#orvelis" class="sidebar__link active" data-section="orvelis" aria-current="location">How Orvelis works</a></li>
-                    <li><a href="#go-deeper" class="sidebar__link" data-section="go-deeper">Follow your question</a></li>
-                    <li><a href="#missing-context" class="sidebar__link" data-section="missing-context">Find the missing context</a></li>
-                    <li><a href="#knowledge-memory" class="sidebar__link" data-section="knowledge-memory">Remember what you learned</a></li>
-                    <li><a href="#video-replies" class="sidebar__link" data-section="video-replies">Build a video reply</a></li>
-                    <li><a href="#bring-a-clip" class="sidebar__link" data-section="bring-a-clip">Bring a clip to Datariot</a></li>
-                </ul>
-            </div>
-            <div class="sidebar__section">
-                <div class="sidebar__label">Getting Started</div>
-                <ul class="sidebar__nav">
-                    <li><a href="#overview" class="sidebar__link" data-section="overview">System Overview</a>
-                    </li>
-                    <li><a href="#structure" class="sidebar__link" data-section="structure">Project Structure</a></li>
-                    <li><a href="#setup" class="sidebar__link" data-section="setup">Backend Setup</a></li>
-                </ul>
-            </div>
-            <div class="sidebar__section">
-                <div class="sidebar__label">Reference</div>
-                <ul class="sidebar__nav">
-                    <li><a href="#database" class="sidebar__link" data-section="database">Database Schema</a></li>
-                    <li><a href="#environment" class="sidebar__link" data-section="environment">Environment Config</a>
-                    </li>
-                    <li><a href="#deployment" class="sidebar__link" data-section="deployment">Vercel Rewrites</a></li>
-                </ul>
-            </div>
+
+            <nav class="toc">
+                <div class="toc__group">
+                    <p class="toc__label">Start here</p>
+                    <ul>
+                        <li><a href="#welcome" data-section="welcome">Welcome</a></li>
+                        <li><a href="#access" data-section="access">Get into the beta</a></li>
+                        <li><a href="#tour" data-section="tour">A five-minute tour</a></li>
+                    </ul>
+                </div>
+                <div class="toc__group">
+                    <p class="toc__label">Using Datariot</p>
+                    <ul>
+                        <li><a href="#feed" data-section="feed">Feed, Arena and Circle</a></li>
+                        <li><a href="#insights" data-section="insights">Insights</a></li>
+                        <li><a href="#debates" data-section="debates">Debates</a></li>
+                        <li><a href="#publish" data-section="publish">Publish a clip</a></li>
+                        <li><a href="#invites" data-section="invites">Invite friends</a></li>
+                        <li><a href="#credits" data-section="credits">Credits and sources</a></li>
+                    </ul>
+                </div>
+                <div class="toc__group">
+                    <p class="toc__label">Orvelis AI</p>
+                    <ul>
+                        <li><a href="#orvelis" data-section="orvelis">How Orvelis reads a clip</a></li>
+                        <li><a href="#live-notes" data-section="live-notes">Live notes</a></li>
+                        <li><a href="#claim-labels" data-section="claim-labels">Claim labels</a></li>
+                        <li><a href="#limits" data-section="limits">Limits and privacy</a></li>
+                        <li><a href="#roadmap" data-section="roadmap">What's next</a></li>
+                    </ul>
+                </div>
+                <div class="toc__group">
+                    <p class="toc__label">Developers</p>
+                    <ul>
+                        <li><a href="#architecture" data-section="architecture">Architecture</a></li>
+                        <li><a href="#repo" data-section="repo">Repository map</a></li>
+                        <li><a href="#local" data-section="local">Run it locally</a></li>
+                        <li><a href="#supabase" data-section="supabase">Supabase</a></li>
+                        <li><a href="#environment" data-section="environment">Environment</a></li>
+                        <li><a href="#data-model" data-section="data-model">Data model</a></li>
+                        <li><a href="#hosting" data-section="hosting">Hosting and domains</a></li>
+                    </ul>
+                </div>
+                <div class="toc__group">
+                    <p class="toc__label">More</p>
+                    <ul>
+                        <li><a href="#changelog" data-section="changelog">Changelog</a></li>
+                        <li><a href="#faq" data-section="faq">FAQ</a></li>
+                    </ul>
+                </div>
+            </nav>
         </aside>
 
-        <!-- Main Content -->
         <main class="content" id="main-content">
-            <section class="doc-section orvelis-intro" id="orvelis" aria-labelledby="orvelis-title">
-                <span class="doc-eyebrow">THE ORVELIS GUIDE</span>
-                <h1 class="doc-section__title" id="orvelis-title">A short video.<br>A question worth following.</h1>
-                <p class="doc-lede">Orvelis is the AI inside Datariot. Start with an idea in a clip, ask what is behind it, and decide where your curiosity takes you next.</p>
-                <p>A useful video can leave you with more questions than answers. Orvelis helps you unpack the topic, explore another perspective and bring your own thinking into the conversation.</p>
 
-                <div class="callout availability">
-                    <p class="callout__title">Orvelis Live beta &amp; planned features</p>
-                    <p>For supported public clips, Orvelis now analyzes video and audio, follows playback with timestamped notes, answers questions, checks claims with web sources and helps outline a video reply. Features still marked <strong>Planned</strong> below remain on the roadmap.</p>
+            <!-- ============ START ============ -->
+            <section class="doc-section hero" id="welcome" aria-labelledby="welcome-title">
+                <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>Private beta · updated 12 December 2026</p>
+                <h1 class="hero__title" id="welcome-title">How Datariot<br><span class="decode">works.</span></h1>
+                <p class="lede">Datariot is a short-video platform for ideas. Every clip can turn into something more: a question for Orvelis, a debate with video replies, or a sourced article in Insights. This page covers all of it, for members and for developers.</p>
+
+                <div class="paths">
+                    <a class="path" href="#access">
+                        <span class="path__n" aria-hidden="true">01</span>
+                        <span class="path__title">New here</span>
+                        <span class="path__text">Get in with an invite code and find your way around.</span>
+                        <span class="path__go" aria-hidden="true">→</span>
+                    </a>
+                    <a class="path" href="#orvelis">
+                        <span class="path__n" aria-hidden="true">02</span>
+                        <span class="path__title">Orvelis AI</span>
+                        <span class="path__text">What the AI does with a clip, and what it will not claim.</span>
+                        <span class="path__go" aria-hidden="true">→</span>
+                    </a>
+                    <a class="path" href="#architecture">
+                        <span class="path__n" aria-hidden="true">03</span>
+                        <span class="path__title">Building</span>
+                        <span class="path__text">Stack, setup, environment and the data model.</span>
+                        <span class="path__go" aria-hidden="true">→</span>
+                    </a>
                 </div>
+            </section>
 
-                <h2 class="doc-section__subtitle">Watch with Orvelis Live</h2>
-                <ol class="doc-steps">
-                    <li><strong>Find an idea.</strong> Open a video that makes you curious.</li>
-                    <li><strong>Open Orvelis.</strong> Use the Orvelis notes card in the player, the Orvelis button at the top, or <strong>Unpack this clip</strong> in the feed. Sign in to use video analysis.</li>
-                    <li><strong>Get your bearings.</strong> Explore <strong>Understand</strong> for the summary, key moments, terms and a quick comprehension question. Open <strong>Examine the claim</strong> to separate the claim, its evidence and missing context.</li>
-                    <li><strong>Ask your question.</strong> Use the chat to ask for a simpler explanation, a concrete example or a closer look at an assumption.</li>
+            <section class="doc-section" id="access" aria-labelledby="access-title">
+                <p class="eyebrow">Start here</p>
+                <h2 id="access-title">Get into the beta</h2>
+                <p>Datariot is invite-only while it is in private beta. Everyone who joins comes in through a code from a team member or from someone already on the platform.</p>
+                <ol class="steps">
+                    <li><strong>Get a code.</strong> Codes are shared by members and in our <a href="https://discord.gg/V3DWFyddt">Discord</a>. A code is six characters, like <code>K7M4QX</code>.</li>
+                    <li><strong>Open <a href="https://datariot.xyz">datariot.xyz</a></strong> and type the code on the invite screen. Case does not matter, and look-alike characters (0 and O, 1, I and L) are never used, so there is nothing to mix up.</li>
+                    <li><strong>Create your account.</strong> If someone invited you, you will see who it was before you sign up.</li>
                 </ol>
-                <div class="doc-example">
-                    <span class="doc-example__label">A QUESTION YOU CAN ASK</span>
-                    <blockquote>“The video says correlation does not prove causation. Can you explain that with an everyday example?”</blockquote>
-                    <p>Keep asking follow-up questions in the same chat to explore the topic at your own pace.</p>
-                </div>
-                <p class="doc-note">Orvelis Live uses the actual video and audio of supported public clips. The first analysis takes time; its saved notes then follow playback without a new AI request every second. Use the switch on the notes card to pause automatic notes. Private or inaccessible media is not analyzed. An AI interpretation is not proof that a claim is true; use Check sources to examine independent evidence.</p>
-                <nav class="guide-jumps" aria-label="Explore planned Orvelis features">
-                    <a href="#go-deeper">Follow a question <span aria-hidden="true">↗</span></a>
-                    <a href="#missing-context">Check the context <span aria-hidden="true">↗</span></a>
-                    <a href="#knowledge-memory">Find an old idea <span aria-hidden="true">↗</span></a>
-                    <a href="#video-replies">Make your point <span aria-hidden="true">↗</span></a>
-                    <a href="#bring-a-clip">Start with a link <span aria-hidden="true">↗</span></a>
-                </nav>
-            </section>
-
-            <section class="doc-section" id="go-deeper" aria-labelledby="go-deeper-title">
-                <div class="feature-heading"><span class="doc-eyebrow">01 / FOLLOW YOUR QUESTION</span><span class="status-badge">Planned</span></div>
-                <h2 class="doc-section__title" id="go-deeper-title">You choose what comes next.</h2>
-                <p>The planned continuation connects your question to an explanation and relevant Datariot videos. You can follow the part that matters to you, through different creators and perspectives.</p>
-                <ul class="prompt-list" aria-label="Example questions">
-                    <li>Explain it more simply</li><li>Show a real example</li><li>Find a strong counterargument</li><li>How can I use this?</li>
-                </ul>
-                <div class="doc-example">
-                    <span class="doc-example__label">EXAMPLE SCENARIO</span>
-                    <blockquote>“I'm learning to code. Which parts of this video about AI and programmers actually affect me?”</blockquote>
-                    <p>Orvelis would explain the relevant tasks, then suggest clips showing practical examples and a different view. Ask another question to keep shaping the route.</p>
-                </div>
-                <p><strong>Why it matters:</strong> your next video follows a question you chose. You can stay with an idea long enough to understand it.</p>
-            </section>
-
-            <section class="doc-section" id="missing-context" aria-labelledby="missing-context-title">
-                <div class="feature-heading"><span class="doc-eyebrow">02 / FIND THE MISSING CONTEXT</span><span class="status-badge">Beta</span></div>
-                <h2 class="doc-section__title" id="missing-context-title">Look behind a confident claim.</h2>
-                <p>Open Examine the claim to separate the main claim, the evidence shown and the context the clip leaves out. Timestamped notes point back to the relevant moment. Check sources runs a separate web search and displays the sources returned by the provider. Evidence presented in a clip and independent verification are labeled separately.</p>
-                <div class="doc-example">
-                    <span class="doc-example__label">EXAMPLE SCENARIO</span>
-                    <blockquote>“AI will replace all programmers in two years.”</blockquote>
-                    <p>A useful response would ask whether the evidence concerns one coding task or an entire profession, surface the original research if available, and show a relevant response from a developer.</p>
-                </div>
-                <p>Facts, interpretations and predictions should be distinguishable. Where sources are missing, disagree or leave the question open, Orvelis should make that uncertainty clear. A timestamped concern points you back to the clip so you can judge it in context.</p>
-                <p><strong>Why it matters:</strong> you get a way to examine an argument and hear another perspective before deciding what you think.</p>
-            </section>
-
-            <section class="doc-section" id="knowledge-memory" aria-labelledby="knowledge-memory-title">
-                <div class="feature-heading"><span class="doc-eyebrow">03 / REMEMBER WHAT YOU LEARNED</span><span class="status-badge">Planned</span></div>
-                <h2 class="doc-section__title" id="knowledge-memory-title">Find the idea you almost forgot.</h2>
-                <p>The planned personal memory would let you search clips you saved, and your watch history if you choose to enable it, using the details you remember. Orvelis would return the relevant clip or moment and help reconnect it to related ideas.</p>
-                <div class="doc-example">
-                    <span class="doc-example__label">EXAMPLE SCENARIO</span>
-                    <blockquote>“Find that video explaining why a periscope camera is not always better than a regular telephoto.”</blockquote>
-                    <p>Return to the explanation, revisit the original creator and collect related clips in a personal topic collection, such as “What I learned about cameras.”</p>
-                </div>
-                <p>You would choose whether to include viewing history in your personal memory. This feature is planned as an opt-in experience.</p>
-                <p><strong>Why it matters:</strong> useful clips become something you can return to and build on.</p>
-            </section>
-
-            <section class="doc-section" id="video-replies" aria-labelledby="video-replies-title">
-                <div class="feature-heading"><span class="doc-eyebrow">04 / BUILD A VIDEO REPLY</span><span class="status-badge">Beta</span></div>
-                <h2 class="doc-section__title" id="video-replies-title">Turn a reaction into a clear point.</h2>
-                <p>Each supported clip includes a short reply outline in Examine the claim. Use Build a reply to develop your own 30-second response in chat: a clear point, a concrete reason or example, and a conclusion. Orvelis does not record or publish on your behalf.</p>
-                <div class="doc-example">
-                    <span class="doc-example__label">EXAMPLE SCENARIO</span>
-                    <blockquote>“I disagree with the conclusion, but I can't explain why. Help me structure a 30-second reply.”</blockquote>
-                    <p>Orvelis would help you identify the disputed assumption and organize your own argument: state the claim, give one concrete reason or example, and explain the conclusion.</p>
-                </div>
-                <p>You review the evidence and record the reply yourself. Datariot's on-camera posting format keeps your voice and perspective at the center of the exchange.</p>
-                <p><strong>Why it matters:</strong> you have a starting point for joining the conversation, even when recording your first response feels difficult.</p>
-            </section>
-
-            <section class="doc-section" id="bring-a-clip" aria-labelledby="bring-a-clip-title">
-                <div class="feature-heading"><span class="doc-eyebrow">05 / BRING A CLIP TO DATARIOT</span><span class="status-badge">Planned</span></div>
-                <h2 class="doc-section__title" id="bring-a-clip-title">Start with something you saw elsewhere.</h2>
-                <p>The planned link workflow would let you bring a video URL and ask a specific question. Where the content is accessible and supported, Orvelis would help explain the claim and connect it to sources and discussions on Datariot.</p>
-                <div class="doc-example">
-                    <span class="doc-example__label">EXAMPLE SCENARIO</span>
-                    <blockquote>“I saw this clip on another platform. What evidence supports its main claim?”</blockquote>
-                    <p>Explore the available evidence and related Datariot videos. A shareable explanation would give others a link to the full discussion and the sources behind it.</p>
-                </div>
-                <p>Support will depend on access to the original content. A private, deleted or otherwise inaccessible video cannot be treated as if Orvelis has watched it.</p>
-                <p><strong>Why it matters:</strong> a question that started elsewhere can lead to a deeper conversation here.</p>
                 <div class="callout">
-                    <p class="callout__title">Help shape Orvelis</p>
-                    <p>Datariot is in beta. <a href="https://datariot.xyz">Explore the web app</a> or <a href="https://discord.gg/V3DWFyddt">join our Discord community</a> to ask about access and tell us which experience you want to try first.</p>
+                    <p class="callout__title">Already a member?</p>
+                    <p>Use <strong>Sign in</strong> on the invite screen. Your access is linked to your account, so you never need a code again.</p>
+                </div>
+                <dl class="facts">
+                    <div><dt>“All invites for this code have been used”</dt><dd>Every code has a fixed number of uses. Ask for a fresh one.</dd></div>
+                    <div><dt>“Too many tries”</dt><dd>After 20 wrong codes in 10 minutes, entries pause for a few minutes. This keeps codes from being guessed.</dd></div>
+                    <div><dt>“That’s your own invite code”</dt><dd>Your own code is for bringing other people in. You need someone else's to join.</dd></div>
+                </dl>
+            </section>
+
+            <section class="doc-section" id="tour" aria-labelledby="tour-title">
+                <p class="eyebrow">Start here</p>
+                <h2 id="tour-title">A five-minute tour</h2>
+                <p>The bottom bar has six places. On a computer the same places sit in the side navigation.</p>
+                <div class="grid grid--3">
+                    <div class="card"><p class="card__title">Feed</p><p>Short clips, one after another. Switch between <strong>Arena</strong>, <strong>Feed</strong> and <strong>Circle</strong> at the top.</p></div>
+                    <div class="card"><p class="card__title">Insights</p><p>Long reads that go deeper than a clip, with every study cited.</p></div>
+                    <div class="card"><p class="card__title">Create</p><p>Record or upload a clip and publish it after a quick Orvelis check.</p></div>
+                    <div class="card"><p class="card__title">Orvelis AI</p><p>Chat with the AI about any topic, or about the clip you just watched.</p></div>
+                    <div class="card"><p class="card__title">Inbox</p><p>Direct messages and notifications.</p></div>
+                    <div class="card"><p class="card__title">Profile</p><p>Your clips, saved clips and activity. Settings live here too.</p></div>
+                </div>
+                <p class="tip"><strong>Try this first:</strong> open any clip, tap <strong>Unpack this clip</strong> and ask Orvelis one question about it.</p>
+            </section>
+
+            <!-- ============ USING DATARIOT ============ -->
+            <section class="doc-section" id="feed" aria-labelledby="feed-title">
+                <p class="eyebrow">Using Datariot</p>
+                <h2 id="feed-title">Feed, Arena and Circle</h2>
+                <p>Three ways to watch, switched at the top of the Feed.</p>
+                <dl class="defs">
+                    <div><dt>Feed</dt><dd>The main stream. Topics are mixed, so two clips on the same subject do not usually play back to back.</dd></div>
+                    <div><dt>Arena</dt><dd>Clips that start arguments, browsable by topic. Each one has <strong>Discuss</strong> to read and join the comments and <strong>Go deeper</strong> to open it with Orvelis.</dd></div>
+                    <div><dt>Circle</dt><dd>Your corner of the platform, with three views: <strong>Following</strong> for the people you follow, <strong>Saved</strong> for clips you kept, and <strong>Explore</strong> for the newest clips from everyone. Filter by circle, such as Space, Engineering, Our planet or Education.</dd></div>
+                </dl>
+            </section>
+
+            <section class="doc-section" id="insights" aria-labelledby="insights-title">
+                <p class="eyebrow">Using Datariot</p>
+                <h2 id="insights-title">Insights</h2>
+                <p>Insights are articles for when a clip is not enough. Each one takes a popular claim, walks through the research and links every study it uses, with <strong>Read the study</strong> next to the source. Related clips sit at the end, so you can go back to the feed with more context.</p>
+                <p>Current articles:</p>
+                <ul class="chips" aria-label="Insights articles">
+                    <li>The Dopamine Myth</li>
+                    <li>The Science of Human Endurance</li>
+                    <li>Can You Actually Become Smarter?</li>
+                    <li>What Happens When You Don't Sleep Enough?</li>
+                    <li>Is Testosterone Really Declining?</li>
+                </ul>
+            </section>
+
+            <section class="doc-section" id="debates" aria-labelledby="debates-title">
+                <p class="eyebrow">Using Datariot</p>
+                <h2 id="debates-title">Debates</h2>
+                <p>A debate is a thread where every reply takes a side: <span class="side side--for">For</span> or <span class="side side--against">Against</span>. When you reply to an argument, Datariot picks the opposite side for you, because a reply is usually a counterpoint. You can switch it before posting.</p>
+                <p>Replies can be video. Orvelis can help you plan one (see <a href="#orvelis">Draft reply</a>), but you always record and post it yourself.</p>
+            </section>
+
+            <section class="doc-section" id="publish" aria-labelledby="publish-title">
+                <p class="eyebrow">Using Datariot</p>
+                <h2 id="publish-title">Publish a clip</h2>
+                <p>Open <strong>Create</strong>, pick or record a video, add the details and run the Orvelis content check. Your video uploads privately and goes live only after the check approves it.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Field</th><th>What it needs</th></tr></thead>
+                        <tbody>
+                            <tr><td>Video</td><td>MP4, MOV or WebM, under 140 MB and up to 10 minutes</td></tr>
+                            <tr><td>Title</td><td>At least 5 characters</td></tr>
+                            <tr><td>Topic</td><td>Required, so the right viewers find it</td></tr>
+                            <tr><td>Tags</td><td>Up to 8: letters, numbers, underscores or hyphens</td></tr>
+                            <tr><td>Sources</td><td>Optional, up to 5 <code>https</code> links, one per line</td></tr>
+                            <tr><td>Permission</td><td>Confirm you have the right to share the video</td></tr>
+                            <tr><td>Content check</td><td>Allow Google Gemini to process the video and audio for the check</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>The check comes back as <strong>Ready to publish</strong>, a request for a closer look, or a reason the clip does not fit Datariot. It can also suggest a title and caption, applied with <strong>Use Orvelis title &amp; caption</strong>. You can share the clip to Circle as you publish.</p>
+                <p class="tip">Details can be saved on your device. If you leave, select the same original video again to pick up where you were.</p>
+            </section>
+
+            <section class="doc-section" id="invites" aria-labelledby="invites-title">
+                <p class="eyebrow">Using Datariot</p>
+                <h2 id="invites-title">Invite friends</h2>
+                <p>Every member gets one personal invite code with <strong>5 invites</strong>. Find it under <strong>Invite friends</strong> in <strong>Settings</strong> and tap <strong>Share invite link</strong>. People who use your link see your name and photo before they sign up, and the counter shows how many invites you have left.</p>
+            </section>
+
+            <section class="doc-section" id="credits" aria-labelledby="credits-title">
+                <p class="eyebrow">Using Datariot</p>
+                <h2 id="credits-title">Credits and sources</h2>
+                <p>Some clips are made by the Datariot team from openly licensed footage, such as material from space agencies and observatories. Those clips carry a <strong>Footage · credit</strong> line in the player, naming who made the original footage and under what licence. Creators can add their own sources when they publish, and Insights cite every study they use.</p>
+                <p>If you think a credit is wrong or missing, tell us in <a href="https://discord.gg/V3DWFyddt">Discord</a>.</p>
+            </section>
+
+            <!-- ============ ORVELIS ============ -->
+            <section class="doc-section" id="orvelis" aria-labelledby="orvelis-title">
+                <div class="orvelis-head">
+                    <svg class="orvelis-mark" viewBox="0 0 128 128" fill="none" aria-hidden="true"><g transform="rotate(38 64 64)" stroke-width="12" stroke-linecap="round"><path class="om-a" d="M 57.9223 108.3163 A 35 45 0 0 1 57.9223 19.6837" /><path class="om-b" d="M 70.0777 19.6837 A 35 45 0 0 1 70.0777 108.3163" /></g></svg>
+                    <p class="eyebrow">Orvelis AI</p>
+                </div>
+                <h2 id="orvelis-title">How Orvelis reads a clip</h2>
+                <p class="lede lede--sm">Orvelis is the AI inside Datariot. It watches the actual video and audio of a supported clip, then helps you understand it, question it and answer it.</p>
+                <p><strong>Open it</strong> in any of three ways: <strong>Unpack this clip</strong> in the feed, the Orvelis button at the top of the player, or the notes card on the video. Video analysis needs you to be signed in.</p>
+
+                <div class="tabs-demo" role="list">
+                    <div class="tabs-demo__item" role="listitem">
+                        <p class="tabs-demo__name">Summary</p>
+                        <p>A short summary and the takeaway, a timeline of key moments you can tap to jump to, key terms and a quick three-option question to check you got it.</p>
+                    </div>
+                    <div class="tabs-demo__item" role="listitem">
+                        <p class="tabs-demo__name">Claims</p>
+                        <p>The main claim, the evidence the clip actually shows, and the context it leaves out, with a <a href="#claim-labels">claim label</a> on top.</p>
+                    </div>
+                    <div class="tabs-demo__item" role="listitem">
+                        <p class="tabs-demo__name">Ask</p>
+                        <p>A chat about this clip. Start from a suggestion like “What context or counter-arguments are missing?” or ask your own question.</p>
+                    </div>
+                </div>
+
+                <h3>Actions on a moment</h3>
+                <dl class="defs">
+                    <div><dt>Explain simply</dt><dd>Explains the moment you are on, with a concrete example.</dd></div>
+                    <div><dt>Check sources</dt><dd>Runs a separate web search and shows the sources it found. These are kept apart from the evidence shown in the clip.</dd></div>
+                    <div><dt>Draft reply</dt><dd>Helps you outline a 30-second video reply: your point, one reason or example, and a conclusion. Orvelis never records or posts for you.</dd></div>
+                </dl>
+                <div class="example">
+                    <p class="example__label">A question worth asking</p>
+                    <blockquote>“The video says correlation does not prove causation. Can you explain that with an everyday example?”</blockquote>
                 </div>
             </section>
 
-
-            <!-- Overview -->
-            <section class="doc-section" id="overview">
-                <h2 class="doc-section__title">System Overview</h2>
-                <p>Datariot is a cross-platform educational short-video platform built with a modern mobile-first stack.
-                    It focuses on structured intellectual discourse and AI-guided synthesis of knowledge.</p>
-
-                <h3 class="doc-section__subtitle">Tech Stack</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Layer</th>
-                            <th>Technology</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><strong>Frontend</strong></td>
-                            <td>React Native + Expo (v50+)</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Navigation</strong></td>
-                            <td>Expo Router (File-based)</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Backend</strong></td>
-                            <td>Supabase (PostgreSQL, Auth, Storage)</td>
-                        </tr>
-                        <tr>
-                            <td><strong>AI Engine</strong></td>
-                            <td>Gemini via authenticated server-side Orvelis API; OpenAI fallback for general chat</td>
-                        </tr>
-                        <tr>
-                            <td><strong>State</strong></td>
-                            <td>Zustand</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <!-- Structure -->
-            <section class="doc-section" id="structure">
-                <h2 class="doc-section__title">Project Structure</h2>
-                <p>The repository follows a monorepo-lite structure managed by Vercel subdomains.</p>
-                <pre>
-/datariot
-├── datariot-docs/    # This documentation site
-├── datariot-info/    # Main landing page (marketing)
-├── datariot-xyz/     # Production web build of the Expo app
-├── src/              # Expo application source code
-│   ├── app/          # Expo Router pages
-│   ├── components/   # UI components
-│   ├── lib/          # Utilities (Supabase, API clients)
-│   └── constants/    # Global constants & Theme
-├── vercel.json       # Routing & subdomain configuration
-└── package.json      # Main project dependencies
-                </pre>
-            </section>
-
-            <!-- Backend Setup -->
-            <section class="doc-section" id="setup">
-                <h2 class="doc-section__title">Backend Setup (Supabase)</h2>
-                <p>Follow these steps to initialize the database and services on Supabase.</p>
-
-                <h3 class="doc-section__subtitle">1. Database Initialization</h3>
-                <p>Execute the schema found in <code>src/lib/supabase/schema.sql</code> using the Supabase SQL Editor to
-                    create all necessary tables, relationships, and RLS policies.</p>
-
-                <h3 class="doc-section__subtitle">2. Storage Buckets</h3>
-                <p>Create a public bucket named <code>videos</code> for hosting video assets.</p>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Operation</th>
-                            <th>Policy</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><strong>SELECT</strong></td>
-                            <td>Public (All)</td>
-                        </tr>
-                        <tr>
-                            <td><strong>INSERT</strong></td>
-                            <td>Authenticated User</td>
-                        </tr>
-                        <tr>
-                            <td><strong>DELETE</strong></td>
-                            <td>Owner / Admin</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <!-- Database Schema -->
-            <section class="doc-section" id="database">
-                <h2 class="doc-section__title">Database Schema</h2>
-                <p>The core tables and their primary fields are detailed below. For the full OpenAPI specification,
-                    refer to <code>full_db_schema.json</code>.</p>
-
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Table</th>
-                            <th>Description</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code>profiles</code></td>
-                            <td>User profiles, avatars, and logic scores.</td>
-                        </tr>
-                        <tr>
-                            <td><code>videos</code></td>
-                            <td>Video metadata, URLs, and creator mapping.</td>
-                        </tr>
-                        <tr>
-                            <td><code>debates</code></td>
-                            <td>Structured debate threads and logic scoring.</td>
-                        </tr>
-                        <tr>
-                            <td><code>later_actions</code></td>
-                            <td>User "Watch Later" interactions.</td>
-                        </tr>
-                        <tr>
-                            <td><code>leaderboard</code></td>
-                            <td>Calculated rankings for the Creator DNA section.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <!-- Environment Config -->
-            <section class="doc-section" id="environment">
-                <h2 class="doc-section__title">Environment Configuration</h2>
-                <p>Configuration is managed via <code>.env</code>. Do not commit this file to version control.</p>
-                <pre>
-EXPO_PUBLIC_SUPABASE_URL=https://[YOUR_ID].supabase.co
-EXPO_PUBLIC_SUPABASE_ANON_KEY=[YOUR_ANON_KEY]
-SUPABASE_SERVICE_ROLE_KEY=[SECRET_ROLE_KEY]
-OPENAI_API_KEY=[OPENAI_KEY]
-                </pre>
-            </section>
-
-            <!-- Vercel Rewrites -->
-            <section class="doc-section" id="deployment">
-                <h2 class="doc-section__title">Vercel Rewrites</h2>
-                <p>The platform uses host-based rewrites in <code>vercel.json</code> to serve content from directories
-                    based on the requested subdomain.</p>
+            <section class="doc-section" id="live-notes" aria-labelledby="live-notes-title">
+                <p class="eyebrow">Orvelis AI</p>
+                <h2 id="live-notes-title">Live notes</h2>
+                <p>The first time a clip is analysed it takes a little while. After that the notes are saved, and they follow playback: as the video reaches a key moment, its note appears. No new AI request is made every second.</p>
                 <ul>
-                    <li><strong>docs.datariot.xyz</strong> → <code>/datariot-docs/</code></li>
-                    <li><strong>info.datariot.xyz</strong> → <code>/datariot-info/</code></li>
-                    <li><strong>datariot.xyz</strong> → <code>/datariot-xyz/</code></li>
+                    <li>Clips with saved notes show a small Orvelis badge in the feed.</li>
+                    <li>Use the switch on the notes card to pause automatic notes.</li>
+                    <li>Saved notes are reused for up to 7 days. If the clip or its title changes, it is analysed again.</li>
                 </ul>
             </section>
+
+            <section class="doc-section" id="claim-labels" aria-labelledby="claim-labels-title">
+                <p class="eyebrow">Orvelis AI</p>
+                <h2 id="claim-labels-title">Claim labels</h2>
+                <p>Every analysis puts one of four labels on the clip's main claim. They describe what the clip itself shows. None of them means “true”.</p>
+                <div class="labels">
+                    <div class="label-row"><span class="tag tag--green">Evidence shown in clip</span><p>The clip presents evidence for its claim: data, a demonstration or a source. That is not the same as independent verification.</p></div>
+                    <div class="label-row"><span class="tag tag--amber">Needs external context</span><p>The claim depends on something the clip does not show. Use <strong>Check sources</strong>.</p></div>
+                    <div class="label-row"><span class="tag tag--blue">Opinion or interpretation</span><p>A view, a prediction or a reading of the facts rather than a fact.</p></div>
+                    <div class="label-row"><span class="tag tag--grey">No factual claim to check</span><p>The clip shows or teaches something without arguing a point.</p></div>
+                </div>
+            </section>
+
+            <section class="doc-section" id="limits" aria-labelledby="limits-title">
+                <p class="eyebrow">Orvelis AI</p>
+                <h2 id="limits-title">Limits and privacy</h2>
+                <dl class="facts">
+                    <div><dt>What it analyses</dt><dd>Public clips on Datariot only. Private, deleted or unreachable media is never treated as watched.</dd></div>
+                    <div><dt>How often</dt><dd>Up to 12 requests a minute and 120 a day per account.</dd></div>
+                    <div><dt>Which models</dt><dd>Google Gemini, called from Datariot's server, never from your device. General chat can fall back to OpenAI.</dd></div>
+                    <div><dt>What it will not do</dt><dd>Invent sources, call a claim proven, or post anything on your behalf.</dd></div>
+                </dl>
+                <p class="tip">An AI reading is a starting point, not a verdict. When it matters, open the sources and judge for yourself.</p>
+            </section>
+
+            <section class="doc-section" id="roadmap" aria-labelledby="roadmap-title">
+                <p class="eyebrow">Orvelis AI</p>
+                <h2 id="roadmap-title">What's next</h2>
+                <p>Everything above is live in the beta. These are planned and not available yet:</p>
+                <div class="grid grid--3">
+                    <div class="card card--planned">
+                        <span class="badge">Planned</span>
+                        <p class="card__title">Follow your question</p>
+                        <p>Ask something and get an explanation plus a route of related clips from different creators.</p>
+                    </div>
+                    <div class="card card--planned">
+                        <span class="badge">Planned</span>
+                        <p class="card__title">Personal memory</p>
+                        <p>Find a clip by what you remember about it, across saved clips and, only if you turn it on, your watch history.</p>
+                    </div>
+                    <div class="card card--planned">
+                        <span class="badge">Planned</span>
+                        <p class="card__title">Bring a link</p>
+                        <p>Paste a video from elsewhere and ask about it, when the original is publicly reachable.</p>
+                    </div>
+                </div>
+                <p>Tell us which one you want first in <a href="https://discord.gg/V3DWFyddt">Discord</a>.</p>
+            </section>
+
+            <!-- ============ DEVELOPERS ============ -->
+            <section class="doc-section" id="architecture" aria-labelledby="architecture-title">
+                <p class="eyebrow">Developers</p>
+                <h2 id="architecture-title">Architecture</h2>
+                <p>One Expo app runs on iOS, Android and the web. Supabase holds the data, accounts and files, and AI calls go through a Supabase Edge Function so no AI key ever reaches a device.</p>
+                <div class="arch" aria-label="System diagram">
+                    <div class="arch__col">
+                        <p class="arch__head">Clients</p>
+                        <div class="arch__box">datariot.xyz<span>Expo web build</span></div>
+                        <div class="arch__box">iOS and Android<span>Expo / React Native</span></div>
+                        <div class="arch__box arch__box--quiet">info.datariot.xyz · docs<span>static pages</span></div>
+                    </div>
+                    <div class="arch__arrow" aria-hidden="true">→</div>
+                    <div class="arch__col">
+                        <p class="arch__head">Supabase</p>
+                        <div class="arch__box">Postgres + RLS<span>data, invites, budgets</span></div>
+                        <div class="arch__box">Auth<span>accounts and sessions</span></div>
+                        <div class="arch__box">Storage<span>videos, avatars</span></div>
+                        <div class="arch__box">Edge Functions<span>orvelis-ai, moderate-upload</span></div>
+                    </div>
+                    <div class="arch__arrow" aria-hidden="true">→</div>
+                    <div class="arch__col">
+                        <p class="arch__head">AI</p>
+                        <div class="arch__box">Google Gemini<span>clip analysis, chat</span></div>
+                        <div class="arch__box arch__box--quiet">OpenAI<span>chat fallback</span></div>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Layer</th><th>Technology</th></tr></thead>
+                        <tbody>
+                            <tr><td>App</td><td>React Native with Expo, Expo Router (file-based routes)</td></tr>
+                            <tr><td>State</td><td>Zustand</td></tr>
+                            <tr><td>Backend</td><td>Supabase: Postgres with row-level security, Auth, Storage, Edge Functions (Deno)</td></tr>
+                            <tr><td>AI</td><td>Gemini through the <code>orvelis-ai</code> function; OpenAI as a fallback for general chat</td></tr>
+                            <tr><td>Hosting</td><td>Vercel, one project serving three domains</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="doc-section" id="repo" aria-labelledby="repo-title">
+                <p class="eyebrow">Developers</p>
+                <h2 id="repo-title">Repository map</h2>
+                <p>Everything lives in one repository. The app, the two static sites and the backend code sit side by side.</p>
+<pre><code>datariot-site/
+├── src/
+│   ├── app/              Expo Router screens: (tabs), invite, publish, debate/[id] …
+│   ├── components/       UI by area: VideoFeed, Circle, Access, Publish, AI …
+│   └── lib/              Supabase client and hooks, Orvelis client, Insights articles
+├── supabase/
+│   ├── functions/        orvelis-ai Edge Function (Deno)
+│   ├── migrations/       dated SQL migrations, applied in order
+│   └── schema/           orvelis_live.sql (analysis cache, request budget)
+├── info.html             landing page (info.datariot.xyz) + datariot-info/ assets
+├── docs.html             this page (docs.datariot.xyz) + datariot-docs/ assets
+├── xyz.html              web app shell (datariot.xyz) + datariot-xyz/ build output
+├── scripts/              build helpers, seeders, test runners
+├── tests/                Node test suites
+└── vercel.json           domain routing</code></pre>
+            </section>
+
+            <section class="doc-section" id="local" aria-labelledby="local-title">
+                <p class="eyebrow">Developers</p>
+                <h2 id="local-title">Run it locally</h2>
+                <ol class="steps">
+                    <li><strong>Install</strong> dependencies.
+<pre><code>npm install</code></pre></li>
+                    <li><strong>Add a <code>.env</code></strong> with the two public app values from <a href="#environment">Environment</a>.</li>
+                    <li><strong>Start</strong> the dev server. Press <code>w</code> for the web, or scan the QR code with Expo Go.
+<pre><code>npm start          # or: npm run web
+npm run start:lan  # phone on the same Wi-Fi</code></pre></li>
+                </ol>
+                <h3>Checks</h3>
+<pre><code>npm run typecheck
+npm run lint
+npm run test:security   # feed access rules
+npm run test:circle
+npm run test:insights
+npm run test:orvelis</code></pre>
+                <h3>Production web build</h3>
+<pre><code>npm run build:web   # expo export into datariot-xyz/, then prepares the shell</code></pre>
+            </section>
+
+            <section class="doc-section" id="supabase" aria-labelledby="supabase-title">
+                <p class="eyebrow">Developers</p>
+                <h2 id="supabase-title">Supabase</h2>
+                <ol class="steps">
+                    <li><strong>Apply the SQL</strong> in <code>supabase/migrations/</code> in date order, then <code>supabase/schema/orvelis_live.sql</code>. The migrations add the invite system, Orvelis clip badges and the access rules on core data.</li>
+                    <li><strong>Create two storage buckets</strong>, <code>videos</code> and <code>avatars</code>. Both are public to read. Signed-in users upload, and owners update or delete their own files.</li>
+                    <li><strong>Deploy the function</strong> and set its secrets:
+<pre><code>supabase functions deploy orvelis-ai
+supabase secrets set GEMINI_API_KEY=… OPENAI_API_KEY=…</code></pre></li>
+                </ol>
+                <div class="callout callout--warn">
+                    <p class="callout__title">Access is enforced in the database</p>
+                    <p>Core data is readable only by members with access, through <code>has_access()</code>. If the app shows an empty feed after setup, check that your account has an access grant.</p>
+                </div>
+            </section>
+
+            <section class="doc-section" id="environment" aria-labelledby="environment-title">
+                <p class="eyebrow">Developers</p>
+                <h2 id="environment-title">Environment</h2>
+                <p>Values with the <code>EXPO_PUBLIC_</code> prefix are built into the app and anyone can read them. Only the URL and the anon key belong there. Everything else stays on the server.</p>
+                <div class="table-wrap">
+                    <table class="env">
+                        <thead><tr><th>Variable</th><th>Where</th><th>Visibility</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>EXPO_PUBLIC_SUPABASE_URL</code></td><td>App <code>.env</code></td><td><span class="vis vis--public">Public</span></td></tr>
+                            <tr><td><code>EXPO_PUBLIC_SUPABASE_ANON_KEY</code></td><td>App <code>.env</code></td><td><span class="vis vis--public">Public</span></td></tr>
+                            <tr><td><code>GEMINI_API_KEY</code></td><td>Function secret</td><td><span class="vis vis--secret">Secret</span></td></tr>
+                            <tr><td><code>OPENAI_API_KEY</code></td><td>Function secret</td><td><span class="vis vis--secret">Secret</span></td></tr>
+                            <tr><td><code>ORVELIS_GEMINI_MODEL</code></td><td>Function secret, optional</td><td><span class="vis">Config</span></td></tr>
+                            <tr><td><code>ORVELIS_OPENAI_MODEL</code></td><td>Function secret, optional</td><td><span class="vis">Config</span></td></tr>
+                            <tr><td><code>SUPABASE_SERVICE_ROLE_KEY</code></td><td>Provided to functions by Supabase; local scripts only</td><td><span class="vis vis--secret">Secret</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+<pre><code># .env (app) — never commit this file
+EXPO_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=YOUR-ANON-KEY</code></pre>
+                <div class="callout callout--warn">
+                    <p class="callout__title">Never put the service role key in the app</p>
+                    <p>It skips every row-level security rule. It belongs only in server code and in scripts you run yourself.</p>
+                </div>
+            </section>
+
+            <section class="doc-section" id="data-model" aria-labelledby="data-model-title">
+                <p class="eyebrow">Developers</p>
+                <h2 id="data-model-title">Data model</h2>
+                <p>The main tables, grouped by what they are for.</p>
+                <div class="grid grid--2">
+                    <div class="card"><p class="card__title">People</p><p><code>profiles</code> <code>follows</code> <code>followers</code></p></div>
+                    <div class="card"><p class="card__title">Content</p><p><code>videos</code> <code>posts</code> <code>comments</code> <code>likes</code> <code>post_likes</code> <code>comment_likes</code> <code>save_actions</code></p></div>
+                    <div class="card"><p class="card__title">Messages</p><p><code>chats</code> <code>messages</code> <code>notifications</code></p></div>
+                    <div class="card"><p class="card__title">Access</p><p><code>access_codes</code> <code>access_grants</code> <code>access_attempts</code></p></div>
+                    <div class="card"><p class="card__title">Orvelis</p><p><code>orvelis_clip_cache</code> <code>orvelis_clip_badges</code> <code>orvelis_request_budget</code></p></div>
+                    <div class="card"><p class="card__title">Functions (RPC)</p><p><code>has_access</code> <code>invite_preview</code> <code>my_referral</code> <code>get_or_create_direct_chat</code></p></div>
+                </div>
+                <p>Debate threads are <code>posts</code>; each argument in one carries a side, <code>FOR</code> or <code>AGAINST</code>. The full generated API description is in <code>full_db_schema.json</code> at the repository root.</p>
+            </section>
+
+            <section class="doc-section" id="hosting" aria-labelledby="hosting-title">
+                <p class="eyebrow">Developers</p>
+                <h2 id="hosting-title">Hosting and domains</h2>
+                <p>One Vercel project serves three domains. <code>vercel.json</code> rewrites each request by host name.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Domain</th><th>Home page</th><th>Other paths</th></tr></thead>
+                        <tbody>
+                            <tr><td>datariot.xyz</td><td><code>/xyz.html</code></td><td><code>/datariot-xyz/…</code> (build output), plus robots.txt and sitemap.xml from <code>/seo/</code></td></tr>
+                            <tr><td>info.datariot.xyz</td><td><code>/info.html</code></td><td><code>/datariot-info/…</code></td></tr>
+                            <tr><td>docs.datariot.xyz</td><td><code>/docs.html</code></td><td><code>/datariot-docs/…</code></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>The build command is <code>npm run build:web</code>; the static pages are served as they are.</p>
+            </section>
+
+            <!-- ============ MORE ============ -->
+            <section class="doc-section" id="changelog" aria-labelledby="changelog-title">
+                <p class="eyebrow">More</p>
+                <h2 id="changelog-title">Changelog</h2>
+                <ol class="log">
+                    <li><time datetime="2026-12-12">12 Dec 2026</time><div><p class="log__title">Invite links show who invited you</p><p>A welcome screen for new members, returning-member sign-in on the invite screen, and the invite card in Settings.</p></div></li>
+                    <li><time datetime="2026-12-10">10 Dec 2026</time><div><p class="log__title">Private beta</p><p>Datariot becomes invite-only. Codes are six characters with no look-alike letters, and wrong guesses are rate-limited.</p></div></li>
+                    <li><time datetime="2026-12-04">4 Dec 2026</time><div><p class="log__title">Orvelis badges in the feed</p><p>Clips with ready Orvelis notes are marked, so you know which ones open instantly.</p></div></li>
+                    <li><time datetime="2026-11-22">22 Nov 2026</time><div><p class="log__title">Animated Shorts paused</p><p>The Animated Shorts category is off while it is reworked.</p></div></li>
+                </ol>
+            </section>
+
+            <section class="doc-section" id="faq" aria-labelledby="faq-title">
+                <p class="eyebrow">More</p>
+                <h2 id="faq-title">FAQ</h2>
+                <details class="faq">
+                    <summary>I lost my invite code. Do I need a new one?</summary>
+                    <p>Not if you already made an account. Use <strong>Sign in</strong> on the invite screen.</p>
+                </details>
+                <details class="faq">
+                    <summary>Does Orvelis tell me whether a video is true?</summary>
+                    <p>No. It separates what the clip shows from what it leaves out, and <strong>Check sources</strong> finds independent material. The judgement is yours. See <a href="#claim-labels">Claim labels</a>.</p>
+                </details>
+                <details class="faq">
+                    <summary>Why was my clip not approved?</summary>
+                    <p>The content check always says why. Fix what it points to and run the check again; your details stay filled in.</p>
+                </details>
+                <details class="faq">
+                    <summary>Is there an app?</summary>
+                    <p>Datariot runs in the browser at <a href="https://datariot.xyz">datariot.xyz</a>, on phones and computers. Native apps are built from the same code.</p>
+                </details>
+                <details class="faq">
+                    <summary>Where do I report a bug or ask for help?</summary>
+                    <p>In our <a href="https://discord.gg/V3DWFyddt">Discord</a>. A screenshot and the page you were on help a lot.</p>
+                </details>
+            </section>
+
+            <p class="no-results" id="noResults" hidden>Nothing matches that. Try a shorter word, like “invite”, “Orvelis” or “upload”.</p>
+
+            <footer class="footer">
+                <div class="footer__cta">
+                    <p class="footer__title">Got an invite?</p>
+                    <a href="https://datariot.xyz" class="btn btn--plate">Open Datariot</a>
+                </div>
+                <div class="footer__links">
+                    <a href="https://info.datariot.xyz">About</a>
+                    <a href="https://discord.gg/V3DWFyddt">Discord</a>
+                    <a href="https://info.datariot.xyz/privacy.html">Privacy</a>
+                    <a href="https://info.datariot.xyz/terms.html">Terms</a>
+                </div>
+            </footer>
         </main>
     </div>
 
-    <script src="/datariot-docs/script.js?v=orvelis-guide-2"></script>
+    <script src="/datariot-docs/script.js?v=docs-3"></script>
 </body>
 
 </html>
