@@ -1,6 +1,7 @@
 // Applied after every Expo export: generated HTML is never the SEO source of truth.
-const cardImage = 'https://info.datariot.xyz/assets/datariot-orbit-v1.jpg';
-const cardAlt = 'Datariot — Short videos. Sharper minds. An astronaut reaches out of a vertical video above Earth.';
+// Photo: NASA, STS-41B, https://commons.wikimedia.org/wiki/File:Bruce_McCandless_II_during_EVA_in_1984.jpg
+const cardImage = 'https://info.datariot.xyz/assets/datariot-spacewalk-v2.jpg';
+const cardAlt = 'Datariot — Short videos. Sharper minds. An astronaut floats above Earth in a vertical video. Photo by NASA.';
 const publicHead = `    <title>Datariot — Short videos. Sharper minds.</title>
     <meta name="description" content="The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta." />
     <link rel="canonical" href="https://datariot.xyz/" />
