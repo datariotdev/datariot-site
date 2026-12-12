@@ -7,7 +7,9 @@ import { PlatformPressable } from 'expo-router/react-navigation';
 import { setAudioModeAsync } from 'expo-audio';
 import { OrvelisMark } from '../../components/AI/OrvelisMark';
 import { AppNavigationIcon } from '../../components/Navigation/AppNavigationIcon';
-import { Platform } from 'react-native';
+import { navigationColors } from '../../components/Navigation/navigationColors';
+import { usePalette } from '../../design-system/palette';
+import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ResponsiveLayout } from '../../components/Layout/ResponsiveLayout';
 import { useTheme } from '../../components/Theme/ThemeProvider';
@@ -78,10 +80,21 @@ const TabLayout = () => {
         }
     }, [isDark]);
 
-    const activeTabColor = isDark ? '#E1E8F5' : '#111318';
-    const inactiveTabColor = isDark ? '#A0ACBE' : '#242830';
-    const bottomInset = Platform.OS === 'web' ? (insets.bottom || 0) : Math.max(insets.bottom, 8);
-    const barHeight = 52 + bottomInset;
+    const p = usePalette();
+    const colors = navigationColors(isDark);
+    const bottomInset = Platform.OS === 'web' ? insets.bottom : Math.max(insets.bottom, 8);
+    const barHeight = 56 + bottomInset;
+    const icon = (name: 'feed' | 'insights' | 'ai' | 'inbox', focused: boolean) => {
+        const color = focused ? colors.ink : p.sub;
+        return (
+            <View style={{ width: 40, height: 36, borderRadius: 12, alignItems: 'center',
+                justifyContent: 'center', backgroundColor: focused ? colors.tile : 'transparent' }}>
+                {name === 'ai'
+                    ? <OrvelisMark size={26} color={color} coreColor={isDark ? '#809CC6' : '#A5BCDF'} pressProgress={orvelisPress} />
+                    : <AppNavigationIcon name={name} selected={focused} size={23} color={color} />}
+            </View>
+        );
+    };
 
     return (
         <NavVisibilityProvider>
@@ -96,8 +109,9 @@ const TabLayout = () => {
                         backgroundColor: background,
                         ...(Platform.OS === 'web' && { display: route.name === activeWebRoute ? 'flex' : 'none' }),
                     },
-                    tabBarActiveTintColor: activeTabColor,
-                    tabBarInactiveTintColor: inactiveTabColor,
+                    tabBarActiveTintColor: colors.ink,
+                    tabBarInactiveTintColor: p.sub,
+                    tabBarIconStyle: { width: 40, height: 40 },
                     tabBarShowLabel: false,
                     tabBarStyle: {
                         display: isDesktopWeb ? 'none' : 'flex',
@@ -106,7 +120,7 @@ const TabLayout = () => {
                         left: 0,
                         right: 0,
                         height: barHeight,
-                        backgroundColor: 'transparent',
+                        backgroundColor: activeWebRoute === 'index' ? 'transparent' : p.card,
                         borderWidth: 0,
                         borderTopWidth: 0,
                         borderTopColor: 'transparent',
@@ -117,7 +131,7 @@ const TabLayout = () => {
                         shadowOffset: { width: 0, height: 0 },
                         shadowRadius: 0,
                         paddingBottom: bottomInset,
-                        paddingTop: 16,
+                        paddingTop: 0,
                     },
                     tabBarBackground: () => null,
                     tabBarLabelStyle: {
@@ -136,10 +150,7 @@ const TabLayout = () => {
                     options={{
                         title: 'Feed',
                         tabBarAccessibilityLabel: 'Feed',
-                        tabBarIcon: ({ focused }) => (
-                            <AppNavigationIcon name="feed" selected={focused}
-                                color={focused ? activeTabColor : inactiveTabColor} size={22} />
-                        ),
+                        tabBarIcon: ({ focused }) => icon('feed', focused),
                     }}
                 />
                 <Tabs.Screen
@@ -147,10 +158,7 @@ const TabLayout = () => {
                     options={{
                         title: 'Insights',
                         tabBarAccessibilityLabel: 'Insights',
-                        tabBarIcon: ({ focused }) => (
-                            <AppNavigationIcon name="insights" selected={focused}
-                                color={focused ? activeTabColor : inactiveTabColor} />
-                        ),
+                        tabBarIcon: ({ focused }) => icon('insights', focused),
                     }}
                 />
                 <Tabs.Screen
@@ -158,7 +166,7 @@ const TabLayout = () => {
                     options={{
                         title: 'Create',
                         tabBarAccessibilityLabel: 'Create',
-                        tabBarIcon: () => <AppNavigationIcon name="create" size={40} />,
+                        tabBarIcon: ({ focused }) => <AppNavigationIcon name="create" selected={focused} size={38} />,
                     }}
                 />
                 <Tabs.Screen
@@ -181,13 +189,7 @@ const TabLayout = () => {
                                 }}
                             />
                         ),
-                        tabBarIcon: ({ focused }) => (
-                            <OrvelisMark
-                                color={focused ? activeTabColor : inactiveTabColor}
-                                coreColor={isDark ? '#809CC6' : '#A5BCDF'}
-                                pressProgress={orvelisPress}
-                            />
-                        ),
+                        tabBarIcon: ({ focused }) => icon('ai', focused),
                     }}
                 />
                 <Tabs.Screen
@@ -195,10 +197,7 @@ const TabLayout = () => {
                     options={{
                         title: 'Inbox',
                         tabBarAccessibilityLabel: 'Inbox',
-                        tabBarIcon: ({ focused }) => (
-                            <AppNavigationIcon name="inbox" selected={focused}
-                                color={focused ? activeTabColor : inactiveTabColor} />
-                        ),
+                        tabBarIcon: ({ focused }) => icon('inbox', focused),
                     }}
                 />
                 <Tabs.Screen

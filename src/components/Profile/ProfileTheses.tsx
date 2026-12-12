@@ -3,16 +3,18 @@ import { View, Text, Pressable, StyleSheet, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { usePalette } from '../../design-system/palette';
+import { ProfileEmptyState } from './ProfileEmptyState';
 import type { Post } from '../../lib/supabase/hooks/usePosts';
 
 export function ProfileTheses({ posts, loading, onDelete }: { posts: Post[]; loading: boolean; onDelete: (id: string) => void }) {
     const p = usePalette();
     const router = useRouter();
     const [sort, setSort] = useState<'latest' | 'discussed'>('latest');
+    const [showPrompts, setShowPrompts] = useState(false);
     const sorted = useMemo(() => [...posts].sort((a, b) => sort === 'discussed' ? b.comments - a.comments : Date.parse(b.createdAt) - Date.parse(a.createdAt)), [posts, sort]);
     const create = (thesis = '') => router.push({ pathname: '/publish', params: { thesis } });
     return <View style={{ paddingTop: 8, paddingBottom: 20 }}>
-        <View style={[s.hero, { backgroundColor: p.cardHigh }]}>
+        {posts.length > 0 ? <View style={[s.hero, { backgroundColor: p.cardHigh }]}>
             <View style={{ flex: 1, minWidth: 180, gap: 10 }}>
                 <Text style={[s.kicker, { color: p.sub, fontFamily: p.fonts.medium }]}>IDEAS WORTH DISCUSSING</Text>
                 <Text accessibilityRole="header" style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 28, lineHeight: 33, letterSpacing: -0.7 }}>Give your thinking a voice.</Text>
@@ -21,7 +23,7 @@ export function ProfileTheses({ posts, loading, onDelete }: { posts: Post[]; loa
             <Pressable accessibilityRole="button" onPress={() => create()} style={[s.button, { backgroundColor: '#D9E4FF' }]}>
                 <Ionicons name="add" size={18} color="#15243B" /><Text style={{ color: '#15243B', fontFamily: p.fonts.semibold }}>Write a thesis</Text>
             </Pressable>
-        </View>
+        </View> : !loading && <ProfileEmptyState tab="posts" onPress={() => create()} />}
         {!!posts.length && <View style={s.heading}>
             <Text style={{ color: p.sub, fontFamily: p.fonts.medium, fontSize: 13 }}>{posts.length} {posts.length === 1 ? 'thesis' : 'theses'}</Text>
             <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -58,10 +60,13 @@ export function ProfileTheses({ posts, loading, onDelete }: { posts: Post[]; loa
                 </Pressable>
             </View>;
         })}
-        {!posts.length && !loading && <View style={{ paddingVertical: 28, gap: 10 }}>
-            <Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 17 }}>Start with something you’re thinking about.</Text>
-            <Text style={{ color: p.sub, fontFamily: p.fonts.regular, fontSize: 13, marginBottom: 8 }}>Choose a starting point and make it your own.</Text>
-            {['A common belief I would challenge is…', 'One thing this video left out is…', 'An idea that changed my mind is…'].map(text => <Pressable key={text} accessibilityRole="button" onPress={() => create(text)} style={[s.prompt, { borderColor: p.border }]}>
+        {!posts.length && !loading && <View>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPrompts }}
+                onPress={() => setShowPrompts(current => !current)} style={[s.inline, { alignSelf: 'center', minHeight: 44 }]}>
+                <Text style={{ color: p.sub, fontFamily: p.fonts.medium, fontSize: 13 }}>Writing prompts</Text>
+                <Ionicons name={showPrompts ? 'chevron-up' : 'chevron-down'} size={14} color={p.sub} />
+            </Pressable>
+            {showPrompts && ['A common belief I would challenge is…', 'One thing this video left out is…', 'An idea that changed my mind is…'].map(text => <Pressable key={text} accessibilityRole="button" onPress={() => create(text)} style={[s.prompt, { borderColor: p.border }]}>
                 <Text style={{ color: p.sub, fontFamily: p.fonts.regular, fontSize: 14, flex: 1 }}>{text}</Text><Ionicons name="arrow-forward" size={17} color={p.sub} />
             </Pressable>)}
         </View>}

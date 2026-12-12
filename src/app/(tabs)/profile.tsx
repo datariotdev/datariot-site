@@ -2,7 +2,6 @@ import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Platform, Pressable, Share, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
@@ -12,7 +11,8 @@ import { supabase } from '../../lib/supabase/client';
 import { usePalette } from '../../design-system/palette';
 import { MobileProfileHeader } from '../../components/Profile/MobileProfileHeader';
 import { DesktopProfileHeader } from '../../components/Profile/DesktopProfileHeader';
-import { ProfilePreview } from '../../components/Profile/ProfilePreview';
+import { ProfileEmptyState } from '../../components/Profile/ProfileEmptyState';
+import { formatActivity, summarizeActivity } from '../../lib/utils/creatorActivity';
 import { ProfileClipCard } from '../../components/Profile/ProfileClipCard';
 import { ProfileTheses } from '../../components/Profile/ProfileTheses';
 import { ProfileActivity } from '../../components/Profile/ProfileActivity';
@@ -51,6 +51,16 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
     useEffect(() => { refreshOnFocus.current = () => { void refresh(); void refreshPosts(); }; }, [refresh, refreshPosts]);
     const ownVideos = useMemo(() => videos.filter(video => video.authorId === user?.id), [videos, user?.id]);
     const ownPosts = useMemo(() => posts.filter(post => post.userId === user?.id), [posts, user?.id]);
+    const activityDetail = useMemo(() => {
+        if (desktop) return undefined;
+        if (fetchError) return 'Couldn’t update · Open to retry';
+        if (loadingVideos || refreshing || loadingPosts) return 'Updating activity…';
+        if (!ownVideos.length && !ownPosts.length) return 'Track views, likes and replies';
+        const totals = summarizeActivity(ownVideos, ownPosts);
+        const count = (value: number, label: string, plural = label + 's') =>
+            `${formatActivity(value)}${hasMore ? '+' : ''} ${value === 1 && !hasMore ? label : plural}`;
+        return [count(totals.views, 'view'), count(totals.likes, 'like'), count(totals.replies, 'reply', 'replies')].join(' · ');
+    }, [desktop, fetchError, loadingVideos, refreshing, loadingPosts, ownVideos, ownPosts, hasMore]);
     const padding = desktop ? 32 : 0;
     const gap = desktop ? 14 : 2;
     const columns = useMemo(() => {
@@ -139,21 +149,16 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
                 {desktop ? <DesktopProfileHeader userId={user.id} profile={profile} fallbackName={user.email?.split('@')[0] || 'Creator'} activeTab={activeTab} onTab={changeTab}
                     onActivity={() => setShowActivity(true)} onShare={() => { void share(); }} shareStatus={shareStatus} loading={loadingProfile}
                     videos={ownVideos} posts={ownPosts} activityLoading={loadingVideos || refreshing || loadingPosts} activityError={!!fetchError} hasMore={hasMore} />
-                    : <MobileProfileHeader profile={profile} userId={user.id} fallbackName={user.email?.split('@')[0]} own activeTab={activeTab} onTab={changeTab}
+                    : <MobileProfileHeader profile={profile} userId={user.id} fallbackName={user.email?.split('@')[0]} own activityDetail={activityDetail} activeTab={activeTab} onTab={changeTab}
                         onEdit={() => router.push('/edit-profile')} onSettings={() => router.push('/settings')} onActivity={() => setShowActivity(true)} />}
                 {profileError && <View style={[s.notice, { backgroundColor: p.cardHigh }]}><Text style={{ color: p.sub }}>Couldn’t update profile details.</Text><Pressable accessibilityRole="button" onPress={retryProfile} style={s.action}><Text style={{ color: '#15243B', fontFamily: p.fonts.semibold }}>Retry</Text></Pressable></View>}
                 {activeTab === 'posts' && <View style={{ paddingHorizontal: desktop ? 0 : 16 }}>
                     <ProfileTheses posts={ownPosts} loading={loadingPosts} onDelete={handleDelete} />
-                    {loadingPosts && <ActivityIndicator style={{ padding: 24 }} color={p.text} />}
                 </View>}
-                {activeTab === 'saved' && <View style={s.empty}><Ionicons name="bookmark-outline" size={35} color={p.sub} />
-                    <Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 21 }}>Keep what stays with you.</Text>
-                    <Text style={{ color: p.sub, textAlign: 'center', lineHeight: 21 }}>Save clips from the feed to revisit their ideas later.</Text>{action('Explore the feed', () => router.push('/'))}
-                </View>}
-                {activeTab === 'videos' && !ownVideos.length && !loadingVideos && !fetchError && <View style={s.empty}>
-                    <Ionicons name="videocam-outline" size={35} color={p.sub} /><Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 21 }}>Your first clip starts here.</Text>
-                    <Text style={{ color: p.sub }}>Show people something worth knowing.</Text>{action('Create a clip', () => router.push('/create'))}
-                </View>}
+                {activeTab === 'posts' && loadingPosts && <ActivityIndicator style={{ padding: 24 }} color={p.text} />}
+                {activeTab === 'saved' && <ProfileEmptyState tab="saved" onPress={() => router.push('/')} />}
+                {activeTab === 'videos' && !ownVideos.length && !loadingVideos && !fetchError &&
+                    <ProfileEmptyState tab="videos" onPress={() => router.push('/create')} />}
             </>}
             ListFooterComponent={activeTab === 'videos' ? <View style={{ paddingVertical: 16, gap: 12 }}>
                 {loadingVideos && <ActivityIndicator color={p.text} />}

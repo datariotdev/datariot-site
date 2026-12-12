@@ -2,6 +2,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { navigationColors } from './navigationColors';
 import { useTheme } from '../Theme/ThemeProvider';
 import { OrvelisMark } from '../UI/OrvelisMark';
 import { NotificationBellIcon } from '../Notifications/NotificationBell';
@@ -86,15 +87,14 @@ export function AppNavigationIcon({
         case 'moon':
             return <Feather name="moon" size={size} color={ink} />;
         case 'create': {
-            const isDark = mode === 'dark';
+            const colors = navigationColors(mode === 'dark');
             return (
                 <View style={[s.create, {
                     width: size,
                     height: size,
-                    borderRadius: size / 2,
-                    backgroundColor: isDark ? '#E1E8F5' : '#111318',
+                    backgroundColor: selected ? colors.createActive : colors.create,
                 }]}>
-                    <Feather name="plus" size={Math.round(size * 0.525)} color={isDark ? '#293548' : '#F7F9FC'} />
+                    <Feather name="plus" size={Math.round(size * 0.55)} color={colors.createInk} />
                 </View>
             );
         }
@@ -105,10 +105,6 @@ const s = StyleSheet.create({
     create: {
         alignItems: 'center',
         justifyContent: 'center',
-        shadowColor: '#111318',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 4,
+        borderRadius: 12,
     },
 });

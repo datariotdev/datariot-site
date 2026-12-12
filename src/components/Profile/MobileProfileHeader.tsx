@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../Theme/ThemeProvider';
 import { supabase } from '../../lib/supabase/client';
+import { ProfileTabs, type ProfileTab } from './ProfileTabs';
+import { navigationColors } from '../Navigation/navigationColors';
 
 type Profile = {
     username?: string; display_name?: string; avatar_url?: string | null; banner_url?: string | null; bio?: string | null;
@@ -12,7 +14,7 @@ type Profile = {
 };
 type Props = {
     profile: Profile | null; userId: string; fallbackName?: string; own?: boolean; showSaved?: boolean;
-    activeTab: string; onTab: (tab: any) => void; onEdit?: () => void; onSettings?: () => void;
+    activeTab: ProfileTab; onTab: (tab: any) => void; activityDetail?: string; onEdit?: () => void; onSettings?: () => void;
     onActivity?: () => void; onBack?: () => void; onFollow?: () => void; onMessage?: () => void;
     isFollowing?: boolean; followPending?: boolean;
 };
@@ -35,7 +37,7 @@ async function shareProfile(id: string) {
 }
 
 export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator', own = false, showSaved = own,
-    activeTab, onTab, onEdit, onSettings, onActivity, onBack, onFollow, onMessage, isFollowing, followPending = false }: Props) {
+    activeTab, onTab, activityDetail, onEdit, onSettings, onActivity, onBack, onFollow, onMessage, isFollowing, followPending = false }: Props) {
     const { theme, mode } = useTheme();
     const insets = useSafeAreaInsets();
     const [shareStatus, setShareStatus] = useState('');
@@ -47,12 +49,11 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
     const ink = theme.colors.text.primary;
     const muted = theme.colors.text.secondary;
     const accent = theme.colors.primary.DEFAULT;
-    const line = theme.colors.surface.border;
+    const colors = navigationColors(mode === 'dark');
     const actionBorder = theme.colors.surface.borderHover;
     const actionFill = mode === 'dark' ? accent : theme.colors.primary.ultra;
     const actionInk = mode === 'dark' ? theme.colors.primary.onPrimary : ink;
     const name = profile?.display_name || profile?.username || fallbackName;
-    const tabs = showSaved ? ['videos', 'posts', 'saved'] : ['videos', 'posts'];
     return (
         <View style={{ backgroundColor: theme.colors.background.primary, paddingTop: insets.top }}>
             <View style={s.toolbar}>
@@ -106,20 +107,21 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
                         <Ionicons name={shareStatus ? 'checkmark' : 'share-outline'} size={17} color={ink} />
                     </Pressable>
                 </View>
-                {own && onActivity && <Pressable accessibilityRole="button" onPress={onActivity}
-                    style={[s.activity, { borderColor: line }]}>
-                    <Ionicons name="stats-chart-outline" size={16} color={muted} />
-                    <Text style={[s.activityLabel, { color: ink }]}>Activity</Text>
-                    <Ionicons name="chevron-forward" size={15} color={muted} />
-                </Pressable>}
+                {own && onActivity && (
+                    <Pressable accessibilityRole="button" onPress={onActivity}
+                        style={({ pressed }) => [s.activity, { backgroundColor: pressed ? colors.tile : colors.selection }]}>
+                        <View style={[s.activityIcon, { backgroundColor: theme.colors.surface.elevated }]}>
+                            <Ionicons name="pulse" size={21} color={colors.ink} />
+                        </View>
+                        <View style={s.activityCopy}>
+                            <Text style={[s.activityLabel, { color: ink }]}>Creator activity</Text>
+                            {!!activityDetail && <Text style={[s.activityDetail, { color: muted }]}>{activityDetail}</Text>}
+                        </View>
+                        <Ionicons name="chevron-forward" size={17} color={colors.ink} />
+                    </Pressable>
+                )}
             </View>
-            <View style={[s.tabs, { borderBottomColor: line }]}>
-                {tabs.map(tab => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab }}
-                    onPress={() => onTab(tab)} style={[s.tab, { borderBottomColor: activeTab === tab ? accent : 'transparent' }]}>
-                    <Ionicons name={tab === 'videos' ? 'grid-outline' : tab === 'posts' ? 'chatbubbles-outline' : 'bookmark-outline'} size={17} color={activeTab === tab ? ink : muted} />
-                    <Text style={[s.tabText, { color: activeTab === tab ? ink : muted }]}>{tab === 'videos' ? 'Videos' : tab === 'posts' ? 'Theses' : 'Saved'}</Text>
-                </Pressable>)}
-            </View>
+            <ProfileTabs compact active={activeTab} onChange={onTab} showSaved={showSaved} />
             <Connections visible={connections} userId={userId} onClose={() => setConnections(null)} />
         </View>
     );
@@ -195,11 +197,11 @@ const s = StyleSheet.create({
     action: { minHeight: 40, borderWidth: 1, borderRadius: 10, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingHorizontal: 12 },
     shareAction: { width: 40, height: 40, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     actionText: { fontFamily: 'Outfit_600SemiBold', fontSize: 14 },
-    activity: { flexDirection: 'row', alignItems: 'center', minHeight: 40, gap: 8, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10, marginTop: 12 },
-    activityLabel: { flex: 1, fontFamily: 'Outfit_500Medium', fontSize: 13 },
-    tabs: { flexDirection: 'row', marginTop: 12, borderBottomWidth: 1, paddingHorizontal: 12 },
-    tab: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderBottomWidth: 2 },
-    tabText: { fontFamily: 'Outfit_500Medium', fontSize: 13 },
+    activity: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 12, borderRadius: 16, marginTop: 16 },
+    activityIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
+    activityCopy: { flex: 1, gap: 2 },
+    activityLabel: { fontFamily: 'Outfit_600SemiBold', fontSize: 14, lineHeight: 18 },
+    activityDetail: { fontFamily: 'Outfit_400Regular', fontSize: 12, lineHeight: 16 },
     modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' },
     sheet: { maxHeight: '80%', minHeight: 250, paddingHorizontal: 20, borderTopLeftRadius: 26, borderTopRightRadius: 26 },
     sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 16 },

@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { usePalette } from '../../design-system/palette';
 import { useRouter } from 'expo-router';
+import { ProfileTabs } from './ProfileTabs';
 import { Connections } from './MobileProfileHeader';
 import { CreatorActivityCard } from './CreatorActivityCard';
 import type { Video } from '../../lib/supabase/hooks/useVideos';
@@ -60,13 +61,7 @@ export function DesktopProfileHeader({ profile, userId, fallbackName, activeTab,
             <CreatorActivityCard videos={videos} posts={posts} loading={activityLoading} error={activityError} partial={hasMore} onPress={onActivity}
                 onTheses={() => onTab('posts')} onCreate={() => router.push('/create')} />
         </View>
-        <View style={[s.tabs, { borderColor: p.border }]}>
-            {(['videos', 'posts', 'saved'] as const).map(tab => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab }} onPress={() => onTab(tab)}
-                style={[s.tab, { borderBottomColor: tab === activeTab ? (p.isDark ? '#D9E4FF' : '#7898C9') : 'transparent' }]}>
-                <Ionicons name={tab === 'videos' ? 'grid-outline' : tab === 'posts' ? 'chatbubbles-outline' : 'bookmark-outline'} size={17} color={activeTab === tab ? p.text : p.sub} />
-                <Text style={{ color: activeTab === tab ? p.text : p.sub, fontFamily: p.fonts.medium, fontSize: 14 }}>{tab === 'videos' ? 'Videos' : tab === 'posts' ? 'Theses' : 'Saved'}</Text>
-            </Pressable>)}
-        </View>
+        <ProfileTabs active={activeTab} onChange={onTab} />
         <Connections visible={connections} userId={userId} onClose={() => setConnections(null)} />
     </View>;
 }
@@ -82,6 +77,4 @@ const s = StyleSheet.create({
     summaryRow: { flexDirection: 'row', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16, justifyContent: 'space-between', marginTop: 12, marginBottom: 12 },
     details: { flexGrow: 1, flexBasis: 280, gap: 12, paddingVertical: 2 },
     stats: { flexDirection: 'row', gap: 28 },
-    tabs: { flexDirection: 'row', gap: 28, borderBottomWidth: 1, marginBottom: 14 },
-    tab: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 2, paddingHorizontal: 4 },
 });

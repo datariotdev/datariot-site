@@ -3,7 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather, FontAwesome5 } from '@expo/vector-icons';
 import { usePathname, useRouter, type Href } from 'expo-router';
-import { AppNavigationIcon, LOGO_ICE_COLOR, type NavigationDestination } from '../Navigation/AppNavigationIcon';
+import { AppNavigationIcon, type NavigationDestination } from '../Navigation/AppNavigationIcon';
+import { navigationColors } from '../Navigation/navigationColors';
 import { useTheme } from '../Theme/ThemeProvider';
 import { usePalette } from '../../design-system/palette';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
@@ -98,8 +99,7 @@ export function WebSidebar({ compact = false }: { compact?: boolean }) {
         onBlur: () => setFocusedKey(prev => (prev === key ? null : prev)),
     });
 
-    const iconColor = p.isDark ? LOGO_ICE_COLOR : '#345983';
-    const selection = p.isDark ? '#22334B' : '#EAF2FD';
+    const { ink: iconColor, selection, tile: activeTile, create, createActive: activeCreate, createInk } = navigationColors(p.isDark);
     const selectionBorder = p.isDark ? '#354F73' : '#C8DCF7';
     const quiet = p.isDark ? '#192230' : '#F3F6FB';
     const quietHover = p.isDark ? '#212D40' : '#E9F0FA';
@@ -112,10 +112,7 @@ export function WebSidebar({ compact = false }: { compact?: boolean }) {
 
     const createActive = pathname === '/create' || pathname.startsWith('/create/');
     const settingsActive = pathname === '/settings' || pathname.startsWith('/settings/');
-    const createBg = p.isDark
-        ? (createActive ? '#EBF2FF' : isHighlighted('create') ? '#C5D6F8' : '#D9E4FF')
-        : (createActive ? '#2D4A73' : isHighlighted('create') ? '#253D5E' : '#182940');
-    const createInk = p.isDark ? '#15243B' : '#F7FAFF';
+    const createBg = createActive ? activeCreate : isHighlighted('create') ? (p.isDark ? '#C5D6F8' : '#253D5E') : create;
     const themeLabel = p.isDark ? 'Light mode' : 'Dark mode';
 
     const renderTooltip = (key: string, label: string) => {
@@ -162,7 +159,7 @@ export function WebSidebar({ compact = false }: { compact?: boolean }) {
                 },
             ]}
         >
-            <View style={[styles.navIcon, active && { backgroundColor: p.isDark ? '#2F4868' : '#DCEBFD' }]}>
+            <View style={[styles.navIcon, active && { backgroundColor: activeTile }]}>
                 <AppNavigationIcon name={entry.icon} selected={active} color={active ? iconColor : p.sub} size={19} />
             </View>
             {!compact && <Text style={[styles.label, { color: active ? iconColor : p.sub }]}>{entry.label}</Text>}
