@@ -1,5 +1,27 @@
 // Applied after every Expo export: generated HTML is never the SEO source of truth.
-const publicHead = "    <title>Datariot — Short videos. Sharper minds.</title>\n    <meta name=\"description\" content=\"The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta.\" />\n    <link rel=\"canonical\" href=\"https://datariot.xyz/\" />\n    <meta name=\"robots\" content=\"index, follow, max-image-preview:large\" />\n    <meta property=\"og:type\" content=\"website\" />\n    <meta property=\"og:site_name\" content=\"Datariot\" />\n    <meta property=\"og:title\" content=\"Datariot — Short videos. Sharper minds.\" />\n    <meta property=\"og:description\" content=\"The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta.\" />\n    <meta property=\"og:url\" content=\"https://datariot.xyz/\" />\n    <meta property=\"og:image\" content=\"https://info.datariot.xyz/assets/twitter-card-brand-20261021.png\" />\n    <meta property=\"og:image:alt\" content=\"Datariot: short videos on science, space and big ideas\" />\n    <meta name=\"twitter:card\" content=\"summary_large_image\" />\n    <meta name=\"twitter:title\" content=\"Datariot — Short videos. Sharper minds.\" />\n    <meta name=\"twitter:description\" content=\"The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta.\" />\n    <meta name=\"twitter:image\" content=\"https://info.datariot.xyz/assets/twitter-card-brand-20261021.png\" />\n    <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"WebSite\",\"@id\":\"https://datariot.xyz/#website\",\"url\":\"https://datariot.xyz/\",\"name\":\"Datariot\",\"description\":\"The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta.\",\"publisher\":{\"@id\":\"https://datariot.xyz/#organization\"}},{\"@type\":\"Organization\",\"@id\":\"https://datariot.xyz/#organization\",\"name\":\"Datariot\",\"url\":\"https://datariot.xyz/\",\"logo\":\"https://datariot.xyz/favicon.ico\"}]}</script>";
+const cardImage = 'https://info.datariot.xyz/assets/datariot-orbit-v1.jpg';
+const cardAlt = 'Datariot — Short videos. Sharper minds. An astronaut reaches out of a vertical video above Earth.';
+const publicHead = `    <title>Datariot — Short videos. Sharper minds.</title>
+    <meta name="description" content="The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta." />
+    <link rel="canonical" href="https://datariot.xyz/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Datariot" />
+    <meta property="og:title" content="Datariot — Short videos. Sharper minds." />
+    <meta property="og:description" content="The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta." />
+    <meta property="og:url" content="https://datariot.xyz/" />
+    <meta property="og:image" content="${cardImage}" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1600" />
+    <meta property="og:image:height" content="800" />
+    <meta property="og:image:alt" content="${cardAlt}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@datariot_xyz" />
+    <meta name="twitter:title" content="Datariot" />
+    <meta name="twitter:description" content="The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta." />
+    <meta name="twitter:image" content="${cardImage}" />
+    <meta name="twitter:image:alt" content="${cardAlt}" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://datariot.xyz/#website","url":"https://datariot.xyz/","name":"Datariot","description":"The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta.","publisher":{"@id":"https://datariot.xyz/#organization"}},{"@type":"Organization","@id":"https://datariot.xyz/#organization","name":"Datariot","url":"https://datariot.xyz/","logo":"https://datariot.xyz/favicon.ico"}]}</script>`;
 const publicFallback = "<noscript><main style=\"max-width:640px;margin:48px auto;padding:24px;font-family:system-ui,sans-serif\"><h1>Datariot — Short videos. Sharper minds.</h1><p>The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta.</p><p>Enable JavaScript to enter your invite code or sign in.</p><p><a href=\"https://info.datariot.xyz/\">Learn about Datariot</a> · <a href=\"https://docs.datariot.xyz/\">Documentation</a></p></main></noscript>";
 
 function replaceRequired(html, pattern, value) {
