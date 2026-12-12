@@ -34,7 +34,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/datariot-docs/style.css?v=docs-3" />
+    <link rel="stylesheet" href="/datariot-docs/style.css?v=docs-4" />
     <link rel="icon" href="/datariot-docs/favicon.ico?v=brand-20261021" />
 </head>
 
@@ -81,6 +81,7 @@
                     <kbd class="search__kbd">/</kbd>
                 </div>
                 <p class="search__status" id="searchStatus" role="status" aria-live="polite"></p>
+                <ul class="results" id="searchResults" hidden></ul>
             </div>
 
             <nav class="toc">
@@ -560,7 +561,7 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=YOUR-ANON-KEY</code></pre>
                 </details>
             </section>
 
-            <p class="no-results" id="noResults" hidden>Nothing matches that. Try a shorter word, like “invite”, “Orvelis” or “upload”.</p>
+            <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
 
             <footer class="footer">
                 <div class="footer__cta">
@@ -577,7 +578,7 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=YOUR-ANON-KEY</code></pre>
         </main>
     </div>
 
-    <script src="/datariot-docs/script.js?v=docs-3"></script>
+    <script src="/datariot-docs/script.js?v=docs-4"></script>
 </body>
 
 </html>
