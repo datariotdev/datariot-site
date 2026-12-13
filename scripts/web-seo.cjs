@@ -1,7 +1,6 @@
 // Applied after every Expo export: generated HTML is never the SEO source of truth.
-// Photo: NASA, STS-41B, https://commons.wikimedia.org/wiki/File:Bruce_McCandless_II_during_EVA_in_1984.jpg
-const cardImage = 'https://info.datariot.xyz/assets/datariot-spacewalk-v2.jpg';
-const cardAlt = 'Datariot — Short videos. Sharper minds. An astronaut floats above Earth in a vertical video. Photo by NASA.';
+const cardImage = 'https://info.datariot.xyz/assets/datariot-x-card-v3.png';
+const cardAlt = 'Datariot — Short videos. Sharper minds. Three screens show short videos about hurricanes, volcanoes and solar flares.';
 const publicHead = `    <title>Datariot — Short videos. Sharper minds.</title>
     <meta name="description" content="The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta." />
     <link rel="canonical" href="https://datariot.xyz/" />
@@ -12,9 +11,9 @@ const publicHead = `    <title>Datariot — Short videos. Sharper minds.</title>
     <meta property="og:description" content="The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta." />
     <meta property="og:url" content="https://datariot.xyz/" />
     <meta property="og:image" content="${cardImage}" />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1600" />
-    <meta property="og:image:height" content="800" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1536" />
+    <meta property="og:image:height" content="768" />
     <meta property="og:image:alt" content="${cardAlt}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@datariot_xyz" />
