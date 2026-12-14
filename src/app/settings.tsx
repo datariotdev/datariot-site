@@ -4,10 +4,10 @@ import { ActivityIndicator, Alert, Image, Linking, Modal, Platform, Pressable, S
 import { useRouter, Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
 import { useTheme, type ThemeMode } from '../components/Theme/ThemeProvider';
 import { usePalette } from '../design-system/palette';
+import { navigationColors } from '../components/Navigation/navigationColors';
 import { useAuth } from '../lib/supabase/hooks/useAuth';
 import { ReferralCard } from '../components/Access/ReferralCard';
 
@@ -17,6 +17,7 @@ export default function SettingsScreen() {
     const router = useRouter();
     const p = usePalette();
     const { mode, setThemeMode } = useTheme();
+    const nav = navigationColors(p.isDark);
     const { user, signOut } = useAuth();
     const wide = useWindowDimensions().width > 900;
     const desktop = Platform.OS !== 'web' && wide;
@@ -56,52 +57,46 @@ export default function SettingsScreen() {
             <View style={s.shell}>
                 <View style={s.toolbar}>
                     <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace('/profile')}
-                        style={[s.back, { borderColor: p.border }]}><Ionicons name="arrow-back" size={19} color={p.text} /></Pressable>
-                    <Text style={[s.breadcrumb, { color: p.text }]}>datariot<Text style={{ color: p.faint, fontFamily: 'Outfit_400Regular' }}> / settings</Text></Text>
-                    <Text style={[s.version, { color: p.faint }]}>v{version}</Text>
+                        style={({ pressed }) => [s.back, { backgroundColor: pressed ? p.soft : 'transparent' }]}><Ionicons name="arrow-back" size={23} color={p.text} /></Pressable>
+                    <Text accessibilityRole="header" style={[s.pageTitle, { color: p.text }]}>Settings</Text>
+                    <View style={s.back} pointerEvents="none" />
                 </View>
                 <ScrollView style={s.scroll} contentContainerStyle={[s.scrollContent, !desktop && { paddingHorizontal: 20 }]} showsVerticalScrollIndicator={false}>
-                    <View style={s.intro}>
-                        <Text style={[s.eyebrow, { color: p.faint }]}>YOUR SPACE</Text>
-                        <Text style={[s.headline, { color: p.text }, !desktop && { fontSize: 30, lineHeight: 35 }]}>Make Datariot yours.</Text>
-                        <Text style={[s.subtitle, { color: p.sub }]}>The details that make it feel like you.</Text>
-                    </View>
                     <View style={[s.columns, !desktop && { flexDirection: 'column' }]}>
                         <View style={[s.mainColumn, desktop && { flex: 1.45 }]}>
                             <Pressable accessibilityRole="button" accessibilityLabel={user ? 'Edit your profile' : 'Sign in'} onPress={editProfile}
-                                style={({ pressed }) => [s.profileCard, { borderColor: p.border, backgroundColor: p.card, opacity: pressed ? 0.8 : 1 }]}>
-                                <View style={[s.avatar, { backgroundColor: p.soft }]}>
-                                    <Text style={[s.initial, { color: p.accent }]}>{String(name)[0]?.toUpperCase()}</Text>
+                                style={({ pressed }) => [s.profileCard, { backgroundColor: pressed ? nav.tile : nav.selection }]}>
+                                <View style={[s.avatar, { backgroundColor: nav.tile }]}>
+                                    <Text style={[s.initial, { color: nav.ink }]}>{String(name)[0]?.toUpperCase()}</Text>
                                     {avatar && !avatarFailed && <Image source={{ uri: avatar }} style={StyleSheet.absoluteFill} onError={() => setAvatarFailed(true)} />}
                                 </View>
                                 <View style={s.profileText}>
-                                    <Text numberOfLines={1} style={[s.profileName, { color: p.text }]}>{user ? name : 'Your next idea starts here.'}</Text>
+                                    <Text numberOfLines={1} style={[s.profileName, { color: p.text }]}>{user ? name : 'Your account'}</Text>
                                     <Text numberOfLines={1} style={[s.profileHandle, { color: p.sub }]}>{user ? `@${username}` : 'Sign in to your Datariot account'}</Text>
                                 </View>
-                                <View style={[s.profileEdit, { backgroundColor: p.soft }]}><Ionicons name={user ? 'create-outline' : 'arrow-forward'} size={18} color={p.accent} /></View>
+                                <View style={s.profileEdit}><Ionicons name={user ? 'create-outline' : 'arrow-forward'} size={20} color={nav.ink} /></View>
                             </Pressable>
-                            <SettingsGroup title="Account" icon="person-outline">
+                            <SettingsGroup title="Account">
                                 <SettingRow icon="create-outline" title="Edit profile" subtitle="Your name, bio and profile photo" onPress={editProfile} />
-                                <SettingRow icon="bookmark-outline" title="Saved clips" subtitle="Keep your favourite ideas close" onPress={() => router.push(user ? { pathname: '/profile', params: { tab: 'saved' } } : '/auth/login')} />
+                                <SettingRow icon="bookmark-outline" title="Saved clips" subtitle="Your bookmarked videos" onPress={() => router.push(user ? { pathname: '/profile', params: { tab: 'saved' } } : '/auth/login')} />
                                 <SettingRow icon="notifications-outline" title="Notifications" subtitle="Likes, replies, follows and updates" onPress={() => router.push('/notifications')} />
-                                <SettingRow icon="shield-checkmark-outline" title="Account details" subtitle="Your sign-in email and account information" onPress={openAccount} last />
+                                <SettingRow icon="shield-checkmark-outline" title="Account details" subtitle="Email and account information" onPress={openAccount} last />
                             </SettingsGroup>
-                            {user && <ReferralCard />}
-                            <SettingsGroup title="A little help" icon="help-buoy-outline">
-                                <SettingRow icon="book-outline" title="Help & documentation" subtitle="Get to know Datariot and Orvelis" external onPress={() => openLink('https://info.datariot.xyz')} />
-                                <SettingRow icon="flag-outline" title="Report a problem" subtitle="Tell us what needs a closer look" external onPress={() => openLink('https://github.com/datariotdev/datariot-app/issues/new')} last />
-                            </SettingsGroup>
-                        </View>
-                        <View style={[s.sideColumn, desktop && { flex: 1 }]}>
-                            <SettingsGroup title="Appearance" icon="color-palette-outline">
+                            <SettingsGroup title="Appearance">
                                 <View style={s.appearanceContent}>
-                                    <Text style={[s.appearanceHint, { color: p.sub }]}>Pick your kind of atmosphere.</Text>
                                     <View accessibilityRole="radiogroup" accessibilityLabel="Colour theme" style={s.themeOptions}>
                                         <ThemeOption value="light" selected={mode === 'light'} onSelect={setThemeMode} />
                                         <ThemeOption value="dark" selected={mode === 'dark'} onSelect={setThemeMode} />
                                     </View>
-                                    <Text style={[s.themeHint, { color: p.faint }]}>Your choice is saved on this device.</Text>
+                                    <Text style={[s.themeHint, { color: p.faint }]}>Theme is saved on this device.</Text>
                                 </View>
+                            </SettingsGroup>
+                        </View>
+                        <View style={[s.sideColumn, desktop && { flex: 1 }]}>
+                            {user && <ReferralCard />}
+                            <SettingsGroup title="Support">
+                                <SettingRow icon="book-outline" title="Help & documentation" subtitle="Guides for Datariot and Orvelis" external onPress={() => openLink('https://info.datariot.xyz')} />
+                                <SettingRow icon="flag-outline" title="Report a problem" subtitle="Report bugs or send feedback" external onPress={() => openLink('https://github.com/datariotdev/datariot-app/issues/new')} last />
                             </SettingsGroup>
                         </View>
                     </View>
@@ -112,7 +107,7 @@ export default function SettingsScreen() {
                             {signingOut ? <ActivityIndicator size="small" color={p.danger} /> : <Ionicons name={user ? 'log-out-outline' : 'log-in-outline'} size={18} color={user ? p.danger : p.accent} />}
                             <Text style={[s.logoutText, { color: user ? p.danger : p.accent }]}>{signingOut ? 'Signing out…' : user ? 'Log out' : 'Sign in'}</Text>
                         </Pressable>
-                        <Text style={[s.footerText, { color: p.faint }]}>A little more curious, every day.</Text>
+                        <Text style={[s.footerText, { color: p.faint }]}>Datariot · v{version}</Text>
                     </View>
                 </ScrollView>
             </View>
@@ -135,12 +130,11 @@ export default function SettingsScreen() {
     </View>;
 }
 
-function SettingsGroup({ title, icon, children }: { title: string; icon: Icon; children: ReactNode }) {
+function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
     const p = usePalette();
-    return <View style={[s.group, { backgroundColor: p.card, borderColor: p.border }]}>
-        <View style={s.groupHeader}><View style={[s.groupIcon, { backgroundColor: p.soft }]}><Ionicons name={icon} size={17} color={p.accent} /></View>
-            <Text style={[s.groupTitle, { color: p.text }]}>{title}</Text></View>
-        {children}
+    return <View style={s.group}>
+        <Text accessibilityRole="header" style={[s.groupTitle, { color: p.sub }]}>{title.toUpperCase()}</Text>
+        <View style={[s.groupBody, { borderTopColor: p.border }]}>{children}</View>
     </View>;
 }
 
@@ -148,8 +142,8 @@ function SettingRow({ icon, title, subtitle, onPress, external, last }: { icon: 
     const p = usePalette();
     return <Pressable accessibilityRole={external ? 'link' : 'button'} accessibilityLabel={title} onPress={onPress}
         style={({ pressed }) => [s.row, { backgroundColor: pressed ? p.soft : 'transparent' }]}>
-        <View style={[s.rowIcon, { backgroundColor: p.soft }]}><Ionicons name={icon} size={18} color={p.sub} /></View>
-        <View style={s.rowText}><Text style={[s.rowTitle, { color: p.text }]}>{title}</Text><Text style={[s.rowSubtitle, { color: p.faint }]}>{subtitle}</Text></View>
+        <View style={s.rowIcon}><Ionicons name={icon} size={21} color={p.text} /></View>
+        <View style={s.rowText}><Text style={[s.rowTitle, { color: p.text }]}>{title}</Text><Text style={[s.rowSubtitle, { color: p.sub }]}>{subtitle}</Text></View>
         <Ionicons name={external ? 'arrow-up-right-box-outline' : 'chevron-forward'} size={16} color={p.faint} />
         {!last && <View style={[s.rowRule, { backgroundColor: p.border }]} />}
     </Pressable>;
@@ -157,71 +151,49 @@ function SettingRow({ icon, title, subtitle, onPress, external, last }: { icon: 
 
 function ThemeOption({ value, selected, onSelect }: { value: ThemeMode; selected: boolean; onSelect: (mode: ThemeMode) => void }) {
     const p = usePalette();
+    const nav = navigationColors(p.isDark);
     const dark = value === 'dark';
-    const previewBackground = dark ? '#08090D' : '#DAE6F7';
-    const previewCard = dark ? '#252D3A' : '#FFFFFF';
-    const previewInk = dark ? '#B1C1D8' : '#7C93B3';
     return <Pressable accessibilityRole="radio" accessibilityLabel={`${dark ? 'Dark' : 'Light'} theme`} accessibilityState={{ checked: selected }} aria-checked={selected} onPress={() => onSelect(value)}
-        style={({ pressed }) => [s.themeOption, { borderColor: selected ? p.accent : p.border, backgroundColor: selected ? p.soft : 'transparent', opacity: pressed ? 0.8 : 1 }]}>
-        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.themePreview, { backgroundColor: previewBackground }]}>
-            <View style={[s.previewSidebar, { backgroundColor: previewCard }]}><View style={[s.previewDot, { backgroundColor: previewInk }]} /><View style={[s.previewLine, { backgroundColor: previewInk }]} /><View style={[s.previewLine, { backgroundColor: previewInk }]} /></View>
-            <View style={s.previewBody}><View style={[s.previewHeading, { backgroundColor: previewInk }]} /><View style={s.previewTiles}>{[0, 1, 2].map(i => <View key={i} style={[s.previewTile, { backgroundColor: previewCard }]} />)}</View></View>
-        </View>
-        <View style={s.themeLabel}><Ionicons name={dark ? 'moon-outline' : 'sunny-outline'} size={15} color={p.text} /><Text style={[s.themeName, { color: p.text }]}>{dark ? 'Dark' : 'Light'}</Text>
-            <View style={[s.radio, { borderColor: selected ? p.accent : p.faint }]}>{selected && <View style={[s.radioDot, { backgroundColor: p.accent }]} />}</View></View>
+        style={({ pressed }) => [s.themeOption, { backgroundColor: selected ? nav.selection : pressed ? p.soft : 'transparent' }]}>
+        <Ionicons name={dark ? 'moon-outline' : 'sunny-outline'} size={19} color={selected ? nav.ink : p.sub} />
+        <Text style={[s.themeName, { color: selected ? nav.ink : p.text }]}>{dark ? 'Dark' : 'Light'}</Text>
+        {selected && <Ionicons name="checkmark" size={17} color={nav.ink} />}
     </Pressable>;
 }
 
 const s = StyleSheet.create({
-    root: { flex: 1 }, safeArea: { flex: 1 }, shell: { flex: 1, width: '100%', maxWidth: 1040, alignSelf: 'center' },
-    toolbar: { minHeight: 70, paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', gap: 13 },
-    back: { width: 40, height: 40, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-    breadcrumb: { flex: 1, fontFamily: 'Outfit_600SemiBold', fontSize: 19, letterSpacing: -0.5 },
-    version: { fontFamily: 'Outfit_400Regular', fontSize: 11 },
-    scroll: { flex: 1 }, scrollContent: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 36 },
-    intro: { marginBottom: 26 }, eyebrow: { fontFamily: 'Outfit_500Medium', fontSize: 9, letterSpacing: 2, marginBottom: 9 },
-    headline: { fontFamily: 'Outfit_500Medium', fontSize: 36, lineHeight: 42, letterSpacing: -1.2 },
-    subtitle: { fontFamily: 'Outfit_400Regular', fontSize: 14, lineHeight: 21, marginTop: 8 },
-    columns: { flexDirection: 'row', alignItems: 'stretch', gap: 20 },
-    mainColumn: { gap: 18, minWidth: 0 }, sideColumn: { gap: 18, minWidth: 0 },
-    profileCard: { minHeight: 96, borderRadius: 19, borderWidth: 1, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 13 },
-    avatar: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-    initial: { fontFamily: 'Outfit_500Medium', fontSize: 24 },
-    profileText: { flex: 1, minWidth: 0 }, profileName: { fontFamily: 'Outfit_500Medium', fontSize: 20, letterSpacing: -0.5 },
-    profileHandle: { fontFamily: 'Outfit_400Regular', fontSize: 12, marginTop: 5 },
-    profileEdit: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-    group: { borderWidth: 1, borderRadius: 19, overflow: 'hidden' },
-    groupHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingTop: 17, paddingBottom: 12 },
-    groupIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-    groupTitle: { fontFamily: 'Outfit_500Medium', fontSize: 15, letterSpacing: -0.2 },
-    row: { position: 'relative', minHeight: 68, paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
-    rowIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-    rowText: { flex: 1, minWidth: 0 }, rowTitle: { fontFamily: 'Outfit_500Medium', fontSize: 14, lineHeight: 19 },
-    rowSubtitle: { fontFamily: 'Outfit_400Regular', fontSize: 11, lineHeight: 16, marginTop: 3 },
-    rowRule: { position: 'absolute', left: 63, right: 18, bottom: 0, height: 1 },
-    appearanceContent: { paddingHorizontal: 18, paddingBottom: 18 }, appearanceHint: { fontFamily: 'Outfit_400Regular', fontSize: 12, lineHeight: 18, marginBottom: 14 },
-    themeOptions: { flexDirection: 'row', gap: 10 }, themeOption: { flex: 1, minWidth: 0, padding: 7, borderWidth: 1, borderRadius: 13 },
-    themePreview: { height: 78, flexShrink: 0, borderRadius: 8, padding: 9, flexDirection: 'row', gap: 8, overflow: 'hidden' },
-    previewSidebar: { width: 16, height: 60, borderRadius: 3, paddingTop: 7, alignItems: 'center', gap: 6 },
-    previewDot: { width: 6, height: 6, borderRadius: 2 }, previewLine: { width: 7, height: 2, borderRadius: 1 },
-    previewBody: { flex: 1, paddingTop: 7, minWidth: 0 }, previewHeading: { width: '70%', height: 4, borderRadius: 2, marginBottom: 9 },
-    previewTiles: { flexDirection: 'row', gap: 4 }, previewTile: { flex: 1, height: 32, borderRadius: 3 },
-    themeLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 3, paddingTop: 11, paddingBottom: 5 },
-    themeName: { flex: 1, fontFamily: 'Outfit_500Medium', fontSize: 12 },
-    radio: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, alignItems: 'center', justifyContent: 'center' }, radioDot: { width: 6, height: 6, borderRadius: 3 },
-    themeHint: { fontFamily: 'Outfit_400Regular', fontSize: 10, marginTop: 12 },
-    creatorCard: { position: 'relative', borderWidth: 1, borderRadius: 19, overflow: 'hidden', padding: 23, minHeight: 226 },
-    orbit: { position: 'absolute', width: 240, height: 240, borderRadius: 120, borderWidth: 13, transform: [{ rotate: '-30deg' }, { scaleX: 1.4 }] },
-    creatorIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 17 },
-    creatorTitle: { fontFamily: 'Outfit_500Medium', fontSize: 24, lineHeight: 29, letterSpacing: -0.6 },
-    creatorSubtitle: { fontFamily: 'Outfit_400Regular', fontSize: 12, lineHeight: 19, marginTop: 8, maxWidth: 240 },
-    creatorLink: { flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 23 }, creatorLinkText: { fontFamily: 'Outfit_500Medium', fontSize: 13 },
-    footer: { borderTopWidth: 1, marginTop: 26, paddingTop: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+    root: { flex: 1 }, safeArea: { flex: 1 }, shell: { flex: 1, width: '100%', maxWidth: 840, alignSelf: 'center' },
+    toolbar: { minHeight: 58, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+    pageTitle: { flex: 1, textAlign: 'center', fontFamily: 'Outfit_600SemiBold', fontSize: 21, letterSpacing: -0.45 },
+    scroll: { flex: 1 }, scrollContent: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 32 },
+    columns: { flexDirection: 'row', alignItems: 'stretch', gap: 26 },
+    mainColumn: { gap: 26, minWidth: 0 }, sideColumn: { gap: 24, minWidth: 0 },
+    profileCard: { minHeight: 82, borderRadius: 14, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    initial: { fontFamily: 'Outfit_500Medium', fontSize: 22 },
+    profileText: { flex: 1, minWidth: 0 }, profileName: { fontFamily: 'Outfit_600SemiBold', fontSize: 18, letterSpacing: -0.4 },
+    profileHandle: { fontFamily: 'Outfit_400Regular', fontSize: 12, marginTop: 3 },
+    profileEdit: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+    group: { minWidth: 0 },
+    groupTitle: { fontFamily: 'Outfit_500Medium', fontSize: 10, letterSpacing: 1.5, marginBottom: 10, marginLeft: 2 },
+    groupBody: { borderTopWidth: StyleSheet.hairlineWidth },
+    row: { position: 'relative', minHeight: 60, paddingHorizontal: 2, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 8 },
+    rowIcon: { width: 28, height: 32, alignItems: 'center', justifyContent: 'center' },
+    rowText: { flex: 1, minWidth: 0 }, rowTitle: { fontFamily: 'Outfit_500Medium', fontSize: 15, lineHeight: 20 },
+    rowSubtitle: { fontFamily: 'Outfit_400Regular', fontSize: 12, lineHeight: 16, marginTop: 2 },
+    rowRule: { position: 'absolute', left: 42, right: 2, bottom: 0, height: StyleSheet.hairlineWidth },
+    appearanceContent: { paddingTop: 12 },
+    themeOptions: { flexDirection: 'row', gap: 6 },
+    themeOption: { flex: 1, minWidth: 0, minHeight: 46, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    themeName: { flex: 1, fontFamily: 'Outfit_500Medium', fontSize: 14 },
+    themeHint: { fontFamily: 'Outfit_400Regular', fontSize: 11, marginTop: 10 },
+    footer: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 24, paddingTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
     logout: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 9 }, logoutText: { fontFamily: 'Outfit_500Medium', fontSize: 12 },
     footerText: { flexShrink: 1, fontFamily: 'Outfit_400Regular', fontSize: 11, textAlign: 'right' },
     feedback: { fontSize: 12, marginTop: 20, fontFamily: 'Outfit_400Regular' },
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-    accountSheet: { width: '100%', maxWidth: 440, borderWidth: 1, borderRadius: 23, padding: 24 },
+    accountSheet: { width: '100%', maxWidth: 440, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, padding: 22 },
     sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 20 },
     sheetTitle: { fontFamily: 'Outfit_500Medium', fontSize: 23, letterSpacing: -0.5 }, sheetClose: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
     detailLabel: { fontFamily: 'Outfit_500Medium', fontSize: 9, letterSpacing: 1.4, marginBottom: 9 }, detailValue: { fontFamily: 'Outfit_400Regular', fontSize: 15, lineHeight: 22 },
