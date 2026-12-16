@@ -52,14 +52,14 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
                 <View style={[s.header, { paddingHorizontal: gutter }]}>
                     <Text accessibilityRole="header" style={[s.heading, { color: p.text, fontFamily: p.fonts.semibold, fontSize: compact ? 22 : 26 }]}>Creator activity</Text>
                     <Pressable accessibilityRole="button" accessibilityLabel="Close activity" onPress={onClose}
-                        style={({ pressed }) => [s.close, { backgroundColor: pressed ? p.soft : p.cardHigh }]}>
+                        style={({ pressed }) => [s.close, pressed && s.pressed]}>
                         <Ionicons name="close" size={21} color={p.text} />
                     </Pressable>
                 </View>
                 <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: gutter }}>
-                    <LinearGradient colors={['#101E35', '#1D3656', '#365D86']} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }}
+                    <LinearGradient colors={['#0E1C30', '#192E49', '#36587B']} locations={[0, 0.62, 1]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }}
                         style={[s.overview, { padding: compact ? 16 : 24 }]}>
-                        <ActivityOrbit narrow={narrow} />
+                        <ActivityStar narrow={narrow} />
                         <View style={s.heroCopy}>
                             <View style={s.titleRow}>
                                 <Ionicons name="play-circle-outline" size={16} color="#DBE8F8" />
@@ -101,8 +101,9 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
                         {!!ranked.length && <View accessibilityRole="tablist" accessibilityLabel="Sort clips by" style={s.sorts}>
                             {sorts.map(item => <Pressable key={item.key} accessibilityRole="tab" accessibilityState={{ selected: sort === item.key }}
                                 onPress={() => setSort(item.key)}
-                                style={({ pressed }) => [s.sort, { backgroundColor: sort === item.key ? ice : pressed ? p.soft : 'transparent' }]}>
+                                style={({ pressed }) => [s.sort, pressed && s.pressed]}>
                                 <Text style={{ color: sort === item.key ? ink : p.sub, fontFamily: sort === item.key ? p.fonts.semibold : p.fonts.medium, fontSize: 13 }}>{item.label}</Text>
+                                {sort === item.key && <View style={[s.underline, { backgroundColor: ink }]} />}
                             </Pressable>)}
                         </View>}
                     </View>
@@ -174,16 +175,15 @@ function ClipStat({ icon, value, color }: { icon?: 'play-outline' | 'chatbubble-
     </View>;
 }
 
-// Decorative orbits around the same four-point star used in the feed.
-function ActivityOrbit({ narrow }: { narrow: boolean }) {
-    return <View pointerEvents="none" aria-hidden style={[s.sky, narrow && { right: -15, transform: [{ scale: 0.82 }] }]}>
-        {[86, 136, 196].map(size => <View key={size} style={[s.orbit, {
-            width: size, height: size, borderRadius: size / 2, opacity: 86 / size,
-        }]} />)}
-        <View style={[s.moon, { left: 24, top: 77 }]} />
-        <View style={[s.moon, { right: 23, top: 25, width: 5, height: 5 }]} />
-        <Text style={s.northStar}>✦</Text>
-        <Text style={s.smallStar}>✦</Text>
+function ActivityStar({ narrow }: { narrow: boolean }) {
+    return <View pointerEvents="none" aria-hidden style={[s.artwork, narrow && s.smallArtwork]}>
+        <View style={s.trails}>
+            {[62, 108, 78].map(length => (
+                <LinearGradient key={length} colors={['rgba(176,213,255,0)', 'rgba(201,227,255,0.55)']}
+                    start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: length, height: 1 }} />
+            ))}
+        </View>
+        <Text style={s.signature}>✦</Text>
     </View>;
 }
 
@@ -193,15 +193,15 @@ const s = StyleSheet.create({
     header: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12 },
     heading: { flex: 1, letterSpacing: -0.65 },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-    overview: { borderRadius: 20, overflow: 'hidden', backgroundColor: '#182940' },
+    pressed: { opacity: 0.55 },
+    close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+    overview: { borderRadius: 14, overflow: 'hidden', backgroundColor: '#182940' },
     heroCopy: { width: '62%', gap: 2 },
     viewCount: { color: '#FFF', letterSpacing: -1.5 },
-    sky: { position: 'absolute', top: 0, right: 0, width: 146, height: 106, alignItems: 'center', justifyContent: 'center' },
-    orbit: { position: 'absolute', borderColor: 'rgba(191,224,255,0.58)', borderWidth: 1.5, transform: [{ rotate: '-27deg' }, { scaleY: 0.42 }] },
-    moon: { position: 'absolute', width: 7, height: 7, borderRadius: 4, backgroundColor: '#B5D8FF' },
-    northStar: { color: '#F7FBFF', fontSize: 58, lineHeight: 68, textAlign: 'center' },
-    smallStar: { position: 'absolute', right: 41, top: 12, fontSize: 18, color: '#C6E3FF' },
+    artwork: { position: 'absolute', top: 0, right: 0, width: 132, height: 98 },
+    smallArtwork: { right: -12, transform: [{ scale: 0.78 }] },
+    trails: { position: 'absolute', top: 53, right: 52, gap: 6, alignItems: 'flex-end', transform: [{ rotate: '-19deg' }] },
+    signature: { position: 'absolute', top: 9, right: 23, fontSize: 56, lineHeight: 64, color: '#F5FAFF' },
     metricRow: { flexDirection: 'row', gap: 6, marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(220,233,249,0.2)' },
     metric: { flex: 1, minWidth: 0, gap: 2 },
     metricValue: { flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -209,7 +209,8 @@ const s = StyleSheet.create({
     scope: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10 },
     sectionHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6, marginTop: 20, marginBottom: 4 },
     sorts: { flexDirection: 'row', gap: 2 },
-    sort: { paddingHorizontal: 9, minHeight: 38, justifyContent: 'center', borderRadius: 20 },
+    sort: { paddingHorizontal: 9, minHeight: 42, alignItems: 'center', justifyContent: 'center' },
+    underline: { position: 'absolute', bottom: 2, width: 24, height: 3, borderRadius: 2 },
     clip: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
     preview: { width: 68, height: 60, borderRadius: 12, overflow: 'hidden' },
     play: { position: 'absolute', bottom: 5, left: 5, width: 19, height: 19, borderRadius: 10, backgroundColor: 'rgba(9,18,33,0.72)', alignItems: 'center', justifyContent: 'center' },
