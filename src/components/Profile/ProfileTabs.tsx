@@ -1,13 +1,13 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { usePalette } from '../../design-system/palette';
 import { navigationColors } from '../Navigation/navigationColors';
 
 const tabs = [
-    { key: 'videos', label: 'Videos', icon: 'grid-outline', selected: 'grid' },
-    { key: 'posts', label: 'Theses', icon: 'chatbubbles-outline', selected: 'chatbubbles' },
-    { key: 'saved', label: 'Saved', icon: 'bookmark-outline', selected: 'bookmark' },
+    { key: 'videos', label: 'Videos', icon: 'play-circle-outline', selected: 'play-circle' },
+    { key: 'posts', label: 'Theses', icon: 'note-text-outline', selected: 'note-text' },
+    { key: 'saved', label: 'Saved', icon: 'bookmark-multiple-outline', selected: 'bookmark-multiple' },
 ] as const;
 
 export type ProfileTab = typeof tabs[number]['key'];
@@ -32,7 +32,7 @@ export function ProfileTabs({ active, onChange, compact, showSaved = true }: Pro
                     <Pressable key={tab.key} accessibilityRole="tab" accessibilityLabel={tab.label}
                         accessibilityState={{ selected }} onPress={() => onChange(tab.key)}
                         style={({ pressed }) => [s.tab, compact && s.stretch, pressed && { opacity: 0.65 }]}>
-                        <Ionicons name={selected ? tab.selected : tab.icon} size={17} color={color} />
+                        <MaterialCommunityIcons name={selected ? tab.selected : tab.icon} size={20} color={color} />
                         <Text style={{ color, fontFamily: selected ? p.fonts.semibold : p.fonts.medium,
                             fontSize: 14, flexShrink: 1 }}>{tab.label}</Text>
                         {selected && <View style={[s.indicator, { backgroundColor: colors.ink }]} />}
