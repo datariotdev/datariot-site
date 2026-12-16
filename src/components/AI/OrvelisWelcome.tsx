@@ -16,7 +16,7 @@ const TOOLS = [
     example: 'Should AI be used in classrooms?',
     prompt: 'Compare the strongest arguments for and against using AI in classrooms. Include the trade-offs and what evidence would change each view.' },
   { title: 'Turn an idea into a clip', icon: 'film', hint: 'Find a hook and shape your video reply.',
-    example: 'A 30-second clip about how Bluetooth works',
+    example: 'Script a 30-second Bluetooth explainer',
     prompt: 'Help me outline a 30-second Datariot video explaining how Bluetooth works. Give me a clear hook, three talking points, and a question for viewers. Keep it accurate and easy to follow.' },
 ] as const;
 
@@ -62,119 +62,91 @@ type Props = {
 
 /** Examples fill an editable draft. Only Send starts a request. */
 export function OrvelisWelcome({ dark, compact, composer, arrival, onChoosePrompt, onExploreFeed, onShowGuide }: Props) {
-  const [width, setWidth] = useState(0);
   const [hovered, setHovered] = useState<string | null>(null);
-  const [guideOpen, setGuideOpen] = useState(true);
   const c = palette(dark);
-  const narrow = width > 0 && width < 560;
-  const tiny = width > 0 && width < 350;
+  const hairline = dark ? '#262E3A' : '#E8EDF3';
   return (
-    <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={styles.container}>
-      <View style={[styles.hero, narrow && styles.heroNarrow, compact && styles.heroCompact]}>
-        <View style={styles.heroCopy}>
-          <View style={styles.eyebrowRow}><View style={styles.eyebrowDot} /><Text style={[styles.eyebrow, { color: c.accent }]}>A LITTLE CURIOSITY GOES A LONG WAY</Text></View>
-          <Text accessibilityRole="header" style={[styles.title, { color: c.ink }, narrow && styles.titleNarrow, compact && styles.titleCompact]}>Make sense of{compact ? ' ' : '\n'}what you watch.</Text>
-          {!compact && <Text style={[styles.subtitle, { color: c.muted }]}>Your AI companion for the ideas you find on Datariot. Unpack a topic, question a claim, or shape your next clip.</Text>}
-        </View>
-        {!compact && !tiny && (
-          <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none" style={[styles.heroArt, narrow && styles.heroArtNarrow]}>
-            <View style={[styles.artWash, { backgroundColor: c.wash }]} />
-            <View style={[styles.orbit, { borderColor: dark ? '#43556D' : '#D6E2F2' }]} />
-            <View style={[styles.orbitOuter, { borderColor: dark ? '#2D3C50' : '#E5ECF6' }]} />
-            <View style={styles.orbitNode} />
-            <OrvelisMark size={narrow ? 54 : 83} color={c.ink} coreColor={ICE} pressProgress={arrival} />
+    <View style={styles.container}>
+      <View style={[styles.hero, compact && styles.heroCompact]}>
+        {!compact && (
+          <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none" style={styles.mark}>
+            <View style={[styles.halo, { backgroundColor: dark ? 'rgba(125,165,217,0.10)' : 'rgba(125,165,217,0.14)' }]} />
+            <OrvelisMark size={46} color={c.ink} coreColor={ICE} pressProgress={arrival} />
           </View>
         )}
+        <Text accessibilityRole="header" style={[styles.title, { color: c.ink }, compact && styles.titleCompact]}>What made you curious?</Text>
+        {!compact && <Text style={[styles.subtitle, { color: c.muted }]}>Unpack a topic, question a claim or shape your next clip.</Text>}
       </View>
       {composer}
       {!compact && <>
-        <View style={styles.sectionHeading}>
-          <Text style={[styles.sectionTitle, { color: c.ink }]}>Follow a thought</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Open the 30-second guide" onPress={onShowGuide}
-            style={({ pressed }) => [styles.guideLink, { opacity: pressed ? .6 : 1 }]}>
-            <Feather name="book-open" size={13} color={c.accent} /><Text style={[styles.sectionCaption, { color: c.accent }]}>30-second guide</Text><Feather name="arrow-up-right" size={13} color={c.accent} />
+        <View style={styles.listHead}>
+          <Text style={[styles.listLabel, { color: c.muted }]}>Try asking</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="How Orvelis works" onPress={onShowGuide} hitSlop={8}
+            style={({ pressed }) => [styles.howLink, pressed && { opacity: .55 }]}>
+            <Text style={[styles.howText, { color: c.muted }]}>How it works</Text>
+            <Feather name="chevron-right" size={13} color={c.muted} />
           </Pressable>
         </View>
-        <View style={styles.tools}>
-          {TOOLS.map(tool => (
-            <Pressable key={tool.title} accessibilityRole="button" accessibilityLabel={tool.title + '. Try: ' + tool.example}
-              accessibilityHint="Adds an editable example to your message"
-              onHoverIn={() => setHovered(tool.title)} onHoverOut={() => setHovered(null)}
-              onPress={() => onChoosePrompt(tool.prompt)}
-              style={({ pressed }) => [styles.tool, narrow ? styles.toolNarrow : styles.toolWide, {
-                backgroundColor: hovered === tool.title || pressed ? c.wash : c.surface,
-                borderColor: hovered === tool.title || pressed ? ICE : c.border,
-                transform: [{ translateY: hovered === tool.title ? -2 : 0 }],
-              }]}>
-              <View style={styles.toolTop}><Feather name={tool.icon} size={19} color={c.accent} /><Feather name="arrow-up-right" size={15} color={c.muted} /></View>
-              <Text style={[styles.toolTitle, { color: c.ink }]}>{tool.title}</Text>
-              <Text style={[styles.toolHint, { color: c.muted }]}>{tool.hint}</Text>
-              <Text style={[styles.toolExample, { color: c.accent }]}>{tool.example}</Text>
-            </Pressable>
-          ))}
+        <View style={[styles.list, { borderColor: hairline }]}>
+          {TOOLS.map((tool, index) => {
+            const active = hovered === tool.title;
+            return (
+              <Pressable key={tool.title} accessibilityRole="button" accessibilityLabel={tool.title + '. Try: ' + tool.example}
+                accessibilityHint="Adds an editable example to your message"
+                onHoverIn={() => setHovered(tool.title)} onHoverOut={() => setHovered(null)}
+                onPress={() => onChoosePrompt(tool.prompt)}
+                style={({ pressed }) => [styles.row, index > 0 && [styles.rowDivider, { borderColor: hairline }],
+                  (active || pressed) && { backgroundColor: c.wash }]}>
+                <View style={[styles.rowIcon, { backgroundColor: c.wash }]}><Feather name={tool.icon} size={15} color={c.accent} /></View>
+                <View style={styles.rowCopy}>
+                  <Text numberOfLines={1} style={[styles.rowExample, { color: c.ink }]}>{tool.example}</Text>
+                  <Text numberOfLines={1} style={[styles.rowTitle, { color: c.muted }]}>{tool.title}</Text>
+                </View>
+                <Feather name="arrow-up-left" size={15} color={active ? c.ink : c.muted} />
+              </Pressable>
+            );
+          })}
         </View>
-        <View style={[styles.clipCard, { backgroundColor: c.wash }, narrow && styles.clipCardNarrow]}>
-          <View style={styles.clipCopy}>
-            <View style={styles.clipHeading}><OrvelisMark size={22} color={c.accent} coreColor={ICE} /><Text style={[styles.clipTitle, { color: c.ink }]}>Start with the clip itself</Text></View>
-            <Text style={[styles.clipDescription, { color: c.muted }]}>Tap the Orvelis icon beside the three dots on a video for key ideas, missing context, and follow-up questions.</Text>
-          </View>
-          <Pressable accessibilityRole="button" onPress={onExploreFeed} style={({ pressed }) => [styles.feedButton, { backgroundColor: c.surface, borderColor: c.border, opacity: pressed ? .65 : 1 }]}>
-            <Text style={[styles.feedButtonText, { color: c.ink }]}>Find a clip</Text><Feather name="arrow-right" size={16} color={c.accent} />
-          </Pressable>
-        </View>
-        <View style={[styles.guide, { borderColor: c.border }]}>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: guideOpen }} onPress={() => setGuideOpen(value => !value)} style={({ pressed }) => [styles.guideToggle, { opacity: pressed ? .65 : 1 }]}>
-            <View style={styles.guideHeading}><Feather name="book-open" size={18} color={c.accent} /><Text style={[styles.guideTitle, { color: c.ink }]}>Your 30-second guide</Text></View>
-            <Feather name={guideOpen ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} />
-          </Pressable>
-          {guideOpen && <OrvelisGuide dark={dark} />}
-        </View>
-        <Text style={[styles.footer, { color: c.muted }]}>One good question can take you somewhere new.</Text>
+        <Pressable accessibilityRole="button" onPress={onExploreFeed}
+          style={({ pressed }) => [styles.clipLink, { borderColor: hairline }, pressed && { opacity: .6 }]}>
+          <OrvelisMark size={18} color={c.accent} coreColor={ICE} />
+          <Text style={[styles.clipText, { color: c.muted }]}>
+            Watching a clip? <Text style={{ color: c.ink, fontFamily: 'Inter_500Medium' }}>Ask Orvelis right on it</Text>
+          </Text>
+          <Feather name="arrow-right" size={15} color={c.muted} />
+        </Pressable>
       </>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { width: '100%' },
-  hero: { flexDirection: 'row', alignItems: 'center', paddingTop: 16, paddingBottom: 28, gap: 18 },
-  heroNarrow: { paddingTop: 14, paddingBottom: 23, gap: 6 }, heroCompact: { paddingTop: 4, paddingBottom: 16 },
-  heroCopy: { flex: 1, minWidth: 0 },
-  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 13 },
-  eyebrowDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: ICE },
-  eyebrow: { fontSize: 9, lineHeight: 14, fontFamily: 'Inter_500Medium', letterSpacing: 1.3, flexShrink: 1 },
-  title: { fontSize: 45, lineHeight: 48, fontFamily: 'Outfit_500Medium', letterSpacing: -1.7 },
-  titleNarrow: { fontSize: 34, lineHeight: 37, letterSpacing: -1.2 }, titleCompact: { fontSize: 25, lineHeight: 29, letterSpacing: -.7 },
-  subtitle: { fontSize: 13, lineHeight: 21, maxWidth: 440, marginTop: 14 },
-  heroArt: { width: 170, height: 170, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  heroArtNarrow: { width: 74, height: 110, marginRight: 0 },
-  artWash: { position: 'absolute', width: '88%', height: '88%', borderRadius: 80, opacity: .65 },
-  orbit: { position: 'absolute', width: '89%', height: '71%', borderRadius: 54, borderWidth: 1, transform: [{ rotate: '28deg' }] },
-  orbitOuter: { position: 'absolute', width: '100%', height: '90%', borderRadius: 62, borderWidth: 1, transform: [{ rotate: '-22deg' }] },
-  orbitNode: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: ICE, right: 6, top: 30 },
-  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginTop: 23, marginBottom: 9 },
-  guideLink: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  sectionTitle: { fontFamily: 'Outfit_500Medium', fontSize: 20, letterSpacing: -.4 }, sectionCaption: { fontSize: 11 },
-  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  tool: { borderRadius: 19, borderWidth: 1, padding: 18, minHeight: 159 },
-  toolWide: { flexGrow: 1, flexBasis: '46%' }, toolNarrow: { width: '100%', minHeight: 140 },
-  toolTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  toolTitle: { fontFamily: 'Outfit_500Medium', fontSize: 17, letterSpacing: -.3, marginBottom: 4 },
-  toolHint: { fontSize: 12, lineHeight: 18 }, toolExample: { fontSize: 12, lineHeight: 18, marginTop: 13 },
-  clipCard: { marginTop: 18, padding: 19, borderRadius: 19, flexDirection: 'row', alignItems: 'center', gap: 20 },
-  clipCardNarrow: { flexDirection: 'column', alignItems: 'stretch', gap: 14 }, clipCopy: { flex: 1 },
-  clipHeading: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 7 },
-  clipTitle: { fontFamily: 'Outfit_500Medium', fontSize: 17, flexShrink: 1 }, clipDescription: { fontSize: 12, lineHeight: 19 },
-  feedButton: { minHeight: 42, borderRadius: 22, paddingHorizontal: 15, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 11 },
-  feedButtonText: { fontFamily: 'Inter_500Medium', fontSize: 12 },
-  guide: { marginTop: 20, borderTopWidth: 1, paddingTop: 5 },
-  guideToggle: { minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  guideHeading: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 }, guideTitle: { fontFamily: 'Outfit_500Medium', fontSize: 17, flexShrink: 1 },
+  container: { width: '100%', maxWidth: 640, alignSelf: 'center' },
+  hero: { alignItems: 'center', paddingTop: 34, paddingBottom: 26 },
+  heroCompact: { paddingTop: 6, paddingBottom: 14 },
+  mark: { width: 84, height: 84, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
+  halo: { position: 'absolute', width: 84, height: 84, borderRadius: 42 },
+  title: { fontSize: 32, lineHeight: 37, fontFamily: 'Outfit_500Medium', letterSpacing: -1.1, textAlign: 'center' },
+  titleCompact: { fontSize: 22, lineHeight: 27, letterSpacing: -.5 },
+  subtitle: { fontSize: 14, lineHeight: 21, marginTop: 9, textAlign: 'center', maxWidth: 340 },
+  listHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 28, marginBottom: 6, paddingHorizontal: 4 },
+  listLabel: { fontSize: 12, fontFamily: 'Inter_500Medium' },
+  howLink: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 },
+  howText: { fontSize: 12 },
+  list: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 13, paddingHorizontal: 4, borderRadius: 12 },
+  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
+  rowIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  rowCopy: { flex: 1, minWidth: 0, gap: 2 },
+  rowExample: { fontSize: 14, lineHeight: 19, fontFamily: 'Inter_500Medium' },
+  rowTitle: { fontSize: 12, lineHeight: 16 },
+  clipLink: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
+  clipText: { flex: 1, fontSize: 13, lineHeight: 18 },
+  // Guide (shown in the modal)
   guideBody: { gap: 18, paddingTop: 5, paddingBottom: 12 }, guideStep: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   stepNumber: { width: 27, height: 27, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   stepNumberText: { fontSize: 11, fontFamily: 'Inter_600SemiBold' }, stepCopy: { flex: 1, gap: 4 },
   stepTitle: { fontSize: 13, fontFamily: 'Inter_500Medium', lineHeight: 20 }, stepDescription: { fontSize: 12, lineHeight: 19 },
   thinkTip: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, marginTop: 1 },
   tipText: { flex: 1, fontSize: 12, lineHeight: 19 },
-  footer: { fontSize: 11, textAlign: 'center', lineHeight: 18, marginTop: 18 },
 });
