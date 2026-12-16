@@ -145,7 +145,7 @@ export default function AIScreen() {
     welcomeScroll.current?.scrollTo({ y: 0, animated: true });
   };
   const composer = (
-    <Animated.View style={[styles.composer, { backgroundColor: surface, borderColor: inputFocused ? ICE : border, shadowOpacity: inputFocused ? 0.14 : 0.06, marginHorizontal: isWelcome ? 0 : 18 }, composerMotion]}>
+    <Animated.View style={[styles.composer, { backgroundColor: surface, borderColor: inputFocused ? ICE : border, shadowOpacity: inputFocused ? 0.28 : 0.16, marginHorizontal: isWelcome ? 0 : 18 }, composerMotion]}>
       {article && <View style={[styles.context, { backgroundColor: dark ? '#202A38' : '#EEF4FB' }]}>
         <Feather name="file-text" size={14} color={ICE} />
         <Text numberOfLines={1} style={[styles.contextText, { color: ink }]}>Discussing: {article.title}</Text>
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   historyRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 1 },
   chatList: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20, gap: 14 },
   message: { marginBottom: 6 },
-  composer: { shadowColor: ICE, shadowOffset: { width: 0, height: 6 }, shadowRadius: 20, borderWidth: 1, borderRadius: 23, marginHorizontal: 14, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 11, minHeight: 113 },
+  composer: { shadowColor: ICE, shadowOffset: { width: 0, height: 10 }, shadowRadius: 30, borderWidth: 1, borderRadius: 26, marginHorizontal: 14, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 11, minHeight: 113 },
   input: { minHeight: 42, maxHeight: 130, fontSize: 15, padding: 0, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}) },
   composerActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 },
   deepThink: { height: 32, borderRadius: 18, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
