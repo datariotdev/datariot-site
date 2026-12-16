@@ -4,7 +4,7 @@ import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from '
 import { Feather, FontAwesome5 } from '@expo/vector-icons';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { AppNavigationIcon, type NavigationDestination } from '../Navigation/AppNavigationIcon';
-import { navigationColors } from '../Navigation/navigationColors';
+import { LOGO_ICE, navigationColors } from '../Navigation/navigationColors';
 import { useTheme } from '../Theme/ThemeProvider';
 import { usePalette } from '../../design-system/palette';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
@@ -100,19 +100,17 @@ export function WebSidebar({ compact = false }: { compact?: boolean }) {
     });
 
     const { ink: iconColor, selection, tile: activeTile, create, createActive: activeCreate, createInk } = navigationColors(p.isDark);
-    const selectionBorder = p.isDark ? '#354F73' : '#C8DCF7';
-    const quiet = p.isDark ? '#192230' : '#F3F6FB';
-    const quietHover = p.isDark ? '#212D40' : '#E9F0FA';
-    const accent = p.isDark ? '#BDD1F1' : '#3D5F8A';
-    const tile = p.isDark ? '#253449' : '#E4EEFC';
-    const controlBorder = p.isDark ? 'rgba(217, 228, 255, 0.11)' : 'rgba(7, 8, 12, 0.09)';
-    const controlHoverBorder = p.isDark ? 'rgba(217, 228, 255, 0.2)' : 'rgba(7, 8, 12, 0.16)';
+    const selectionBorder = activeTile;
+    const quiet = activeTile + '40';
+    const quietHover = activeTile + '80';
+    const controlBorder = p.isDark ? LOGO_ICE + '1C' : 'rgba(7, 8, 12, 0.09)';
+    const controlHoverBorder = p.isDark ? LOGO_ICE + '33' : 'rgba(7, 8, 12, 0.16)';
     const username = user?.user_metadata?.username || user?.email?.split('@')[0] || 'Your account';
     const avatar = user?.user_metadata?.avatar_url;
 
     const createActive = pathname === '/create' || pathname.startsWith('/create/');
     const settingsActive = pathname === '/settings' || pathname.startsWith('/settings/');
-    const createBg = createActive ? activeCreate : isHighlighted('create') ? (p.isDark ? '#C5D6F8' : '#253D5E') : create;
+    const createBg = createActive || isHighlighted('create') ? activeCreate : create;
     const themeLabel = p.isDark ? 'Light mode' : 'Dark mode';
 
     const renderTooltip = (key: string, label: string) => {
@@ -125,14 +123,14 @@ export function WebSidebar({ compact = false }: { compact?: boolean }) {
                     styles.tooltip,
                     compact ? styles.tooltipCompact : styles.tooltipWide,
                     {
-                        backgroundColor: p.isDark ? '#E7EFFD' : '#182940',
+                        backgroundColor: iconColor,
                         boxShadow: p.isDark
                             ? '0 4px 12px rgba(0, 0, 0, 0.35)'
                             : '0 4px 12px rgba(7, 11, 18, 0.18)',
                     },
                 ]}
             >
-                <Text style={[styles.tooltipText, { color: p.isDark ? '#121B2B' : '#F7FAFF' }]}>
+                <Text style={[styles.tooltipText, { color: activeTile }]}>
                     {label}
                 </Text>
             </View>
@@ -170,8 +168,8 @@ export function WebSidebar({ compact = false }: { compact?: boolean }) {
         <View style={[styles.rail, compact && styles.compactRail]}>
             <View role="navigation" accessibilityLabel="Datariot navigation"
                 style={[styles.sidebar, compact && styles.compactSidebar, {
-                    borderColor: p.isDark ? '#243247' : '#E7EDF5',
-                    borderRightColor: p.isDark ? '#243247' : '#E7EDF5',
+                    borderColor: activeTile + '80',
+                    borderRightColor: activeTile + '80',
                     backgroundColor: p.isDark ? '#121823' : p.card,
                 }]}>
                 <Pressable accessibilityRole="link" accessibilityLabel="Datariot home" onPress={() => router.push('/')}
@@ -208,8 +206,8 @@ export function WebSidebar({ compact = false }: { compact?: boolean }) {
                             },
                         ]}
                     >
-                        <View style={[styles.navIcon, { backgroundColor: tile }]}>
-                            <FontAwesome5 name="discord" size={14} color={accent} />
+                        <View style={[styles.navIcon, { backgroundColor: activeTile }]}>
+                            <FontAwesome5 name="discord" size={14} color={iconColor} />
                         </View>
                         {!compact && (
                             <View style={styles.externalLinkRow}>

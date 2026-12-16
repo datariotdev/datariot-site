@@ -19,7 +19,7 @@ export function ProfileEmptyState({ tab, onPress }: { tab: ProfileTab; onPress: 
         <View style={s.empty}>
             <View aria-hidden style={s.stack}>
                 <View style={[s.cover, s.left, { backgroundColor: colors.tile }]} />
-                <View style={[s.cover, s.right, { backgroundColor: p.isDark ? '#456185' : '#C2D6F3' }]} />
+                <View style={[s.cover, s.right, { backgroundColor: colors.selection }]} />
                 <View style={[s.cover, s.front, { backgroundColor: p.card, borderColor: colors.tile }]}>
                     <Ionicons name={state.icon} size={21} color={colors.ink} />
                 </View>

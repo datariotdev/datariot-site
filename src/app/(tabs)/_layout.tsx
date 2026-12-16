@@ -7,7 +7,7 @@ import { PlatformPressable } from 'expo-router/react-navigation';
 import { setAudioModeAsync } from 'expo-audio';
 import { OrvelisMark } from '../../components/AI/OrvelisMark';
 import { AppNavigationIcon } from '../../components/Navigation/AppNavigationIcon';
-import { navigationColors } from '../../components/Navigation/navigationColors';
+import { LOGO_ICE, navigationColors } from '../../components/Navigation/navigationColors';
 import { usePalette } from '../../design-system/palette';
 import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -90,7 +90,7 @@ const TabLayout = () => {
             <View style={{ width: 40, height: 36, borderRadius: 12, alignItems: 'center',
                 justifyContent: 'center', backgroundColor: focused ? colors.tile : 'transparent' }}>
                 {name === 'ai'
-                    ? <OrvelisMark size={26} color={color} coreColor={isDark ? '#809CC6' : '#A5BCDF'} pressProgress={orvelisPress} />
+                    ? <OrvelisMark size={26} color={color} coreColor={focused ? colors.orbitActive : LOGO_ICE} pressProgress={orvelisPress} />
                     : <AppNavigationIcon name={name} selected={focused} size={23} color={color} />}
             </View>
         );

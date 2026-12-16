@@ -1,3 +1,4 @@
+import { navigationColors } from '../Navigation/navigationColors';
 import React, { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -15,7 +16,7 @@ export function TopicNavigation({ compact }: { compact: boolean }) {
     const current = (path === '/' || path === '/index') && section !== 'circle' && section !== 'arena' ? resolveFeedTopic(topic) : null;
     const [hovered, setHovered] = useState<string | null>(null);
     const [focused, setFocused] = useState<string | null>(null);
-    const ink = p.isDark ? '#C9DAF4' : '#45658E';
+    const { ink, selection } = navigationColors(p.isDark);
     return <View style={s.group}>
         {!compact && <View style={s.heading}>
             <Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 12 }}>Topics</Text>
@@ -33,7 +34,7 @@ export function TopicNavigation({ compact }: { compact: boolean }) {
                     aria-current={selected ? 'page' : undefined} testID="topic-link"
                     onPress={() => router.push(selected ? '/' : { pathname: '/', params: { topic: item.key } })}
                     onHoverIn={() => setHovered(item.key)} onHoverOut={() => setHovered(null)} onFocus={() => setFocused(item.key)} onBlur={() => setFocused(null)}
-                    style={({ pressed }) => [s.topic, compact && s.compact, { backgroundColor: selected ? p.isDark ? '#23344E' : '#E7EEFA' : active ? p.cardHigh : 'transparent', opacity: pressed ? 0.7 : 1 }]}>
+                    style={({ pressed }) => [s.topic, compact && s.compact, { backgroundColor: selected ? selection : active ? p.cardHigh : 'transparent', opacity: pressed ? 0.7 : 1 }]}>
                     {selected && <View pointerEvents="none" style={[s.marker, { backgroundColor: ink }]} />}
                     <View style={s.icon}><Feather name={icons[item.artwork]} size={19} color={selected ? ink : p.sub} /></View>
                     {!compact && <>

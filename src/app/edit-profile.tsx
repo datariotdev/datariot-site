@@ -1,3 +1,4 @@
+import { LOGO_ICE, LOGO_INK, navigationColors } from '../components/Navigation/navigationColors';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ActivityIndicator,
@@ -76,6 +77,7 @@ export default function EditProfile() {
     const router = useRouter();
     const navigation = useNavigation();
     const p = usePalette();
+    const { ink } = navigationColors(p.isDark);
     const { mode } = useTheme();
     const { user } = useAuth();
     const userId = user?.id;
@@ -382,7 +384,7 @@ export default function EditProfile() {
                                     styles.saveButton,
                                     {
                                         backgroundColor: canSave
-                                            ? (p.isDark ? '#D9E4FF' : '#4C6EF5')
+                                            ? LOGO_ICE
                                             : p.soft,
                                     },
                                     !canSave && styles.saveButtonDisabled,
@@ -390,19 +392,19 @@ export default function EditProfile() {
                                 ]}
                             >
                                 {saving ? (
-                                    <ActivityIndicator size="small" color={p.isDark ? '#07080C' : '#FFFFFF'} />
+                                    <ActivityIndicator size="small" color={ink} />
                                 ) : (
                                     <View style={styles.saveContent}>
                                         <Ionicons
                                             name="cloud-upload-outline"
                                             size={15}
-                                            color={canSave ? (p.isDark ? '#07080C' : '#FFFFFF') : p.faint}
+                                            color={canSave ? LOGO_INK : p.faint}
                                         />
                                         <Text
                                             style={[
                                                 styles.saveText,
                                                 {
-                                                    color: canSave ? (p.isDark ? '#07080C' : '#FFFFFF') : p.faint,
+                                                    color: canSave ? LOGO_INK : p.faint,
                                                     fontFamily: p.fonts.semibold,
                                                 },
                                             ]}
@@ -411,7 +413,7 @@ export default function EditProfile() {
                                         </Text>
                                         {Platform.OS === 'web' && isDesktop && canSave && (
                                             <View style={[styles.shortcutTag, { backgroundColor: p.isDark ? 'rgba(7,8,12,0.15)' : 'rgba(255,255,255,0.25)' }]}>
-                                                <Text style={[styles.shortcutText, { color: p.isDark ? '#07080C' : '#FFFFFF', fontFamily: p.fonts.tech }]}>⌘S</Text>
+                                                <Text style={[styles.shortcutText, { color: LOGO_INK, fontFamily: p.fonts.tech }]}>⌘S</Text>
                                             </View>
                                         )}
                                     </View>
@@ -497,7 +499,7 @@ export default function EditProfile() {
                                                         {
                                                             backgroundColor: p.cardHigh,
                                                             borderColor: focusedField === 'displayName'
-                                                                ? (p.isDark ? '#D9E4FF' : '#4C6EF5')
+                                                                ? ink
                                                                 : p.border,
                                                         },
                                                     ]}
@@ -549,7 +551,7 @@ export default function EditProfile() {
                                                             borderColor: !usernameValidation.valid && username.length > 0
                                                                 ? p.danger
                                                                 : focusedField === 'username'
-                                                                    ? (p.isDark ? '#D9E4FF' : '#4C6EF5')
+                                                                    ? ink
                                                                     : p.border,
                                                         },
                                                     ]}
@@ -606,7 +608,7 @@ export default function EditProfile() {
                                                         {
                                                             backgroundColor: p.cardHigh,
                                                             borderColor: focusedField === 'bio'
-                                                                ? (p.isDark ? '#D9E4FF' : '#4C6EF5')
+                                                                ? ink
                                                                 : p.border,
                                                         },
                                                     ]}

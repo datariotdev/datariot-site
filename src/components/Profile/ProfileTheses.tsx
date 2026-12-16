@@ -69,7 +69,7 @@ export function ProfileTheses({ posts, loading, onDelete }: { posts: Post[]; loa
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                             <Text style={{ color: p.sub, fontSize: 12 }}>Support {percentage}%</Text><Text style={{ color: p.sub, fontSize: 12 }}>Challenge {100 - percentage}%</Text>
                         </View>
-                        <View style={{ height: 4, borderRadius: 3, backgroundColor: p.soft, overflow: 'hidden' }}><View style={{ width: `${percentage}%`, height: 4, backgroundColor: '#98B4DE' }} /></View>
+                        <View style={{ height: 4, borderRadius: 3, backgroundColor: p.soft, overflow: 'hidden' }}><View style={{ width: `${percentage}%`, height: 4, backgroundColor: colors.ink }} /></View>
                         <Text style={{ color: p.sub, fontSize: 11 }}>Share of likes on supporting and challenging arguments</Text>
                     </View>}
                     <View style={[s.footer, { borderColor: p.border }]}>

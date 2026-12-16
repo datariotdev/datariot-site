@@ -1,3 +1,4 @@
+import { LOGO_ICE, LOGO_INK, navigationColors } from '../Navigation/navigationColors';
 import React, { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -33,8 +34,7 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
     const selectedSort = sorts.find(item => item.key === sort)!;
     const highest = ranked.length ? activityCount(ranked[0][sort]) : 0;
     const unavailable = loading || !!error;
-    const ink = p.isDark ? '#DBE8F8' : '#345983';
-    const ice = p.isDark ? '#28364C' : '#DBE8F8';
+    const { ink } = navigationColors(p.isDark);
     const summaryNumber = (value: number) => unavailable ? '—' : value < 10000 ? value.toLocaleString('en') : formatActivity(value);
     const compactMetrics = width < 390 && Math.max(totals.likes, totals.replies, totals.saves) >= 10000;
     const metricSize = compactMetrics ? (narrow ? 14 : 17) : compact ? 19 : 23;
@@ -57,13 +57,13 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
                     </Pressable>
                 </View>
                 <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: gutter }}>
-                    <LinearGradient colors={['#0E1C30', '#192E49', '#36587B']} locations={[0, 0.62, 1]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }}
+                    <LinearGradient colors={[LOGO_INK, LOGO_INK + 'CC', LOGO_ICE + '33']} locations={[0, 0.62, 1]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }}
                         style={[s.overview, { padding: compact ? 16 : 24 }]}>
                         <ActivityStar narrow={narrow} />
                         <View style={s.heroCopy}>
                             <View style={s.titleRow}>
-                                <Ionicons name="play-circle-outline" size={16} color="#DBE8F8" />
-                                <Text style={{ color: '#DBE8F8', fontFamily: p.fonts.medium, fontSize: 14 }}>Video views</Text>
+                                <Ionicons name="play-circle-outline" size={16} color={LOGO_ICE} />
+                                <Text style={{ color: LOGO_ICE, fontFamily: p.fonts.medium, fontSize: 14 }}>Video views</Text>
                             </View>
                             <Text numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={unavailable ? undefined : totals.views.toLocaleString('en') + ' video views'}
                                 style={[s.viewCount, { fontFamily: p.fonts.semibold, fontSize: narrow ? 37 : compact ? 44 : 54 }]}>
@@ -74,12 +74,12 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
                             {metrics.map(({ label, value, icon }) => <View key={label} style={s.metric}
                                 accessible accessibilityLabel={label + ', ' + (unavailable ? 'Unavailable' : value.toLocaleString('en'))}>
                                 <View style={s.metricValue}>
-                                    {icon ? <Ionicons name={icon} size={16} color="#C6DFFE" /> : <Text style={s.star}>✦</Text>}
+                                    {icon ? <Ionicons name={icon} size={16} color={LOGO_ICE} /> : <Text style={s.star}>✦</Text>}
                                     <Text numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, color: '#FFF', fontFamily: p.fonts.semibold, fontSize: metricSize }}>
                                         {summaryNumber(value)}
                                     </Text>
                                 </View>
-                                <Text style={{ color: '#D4E4F8', fontFamily: p.fonts.regular, fontSize: 12 }}>{label}</Text>
+                                <Text style={{ color: LOGO_ICE, fontFamily: p.fonts.regular, fontSize: 12 }}>{label}</Text>
                             </View>)}
                         </View>
                     </LinearGradient>
@@ -133,7 +133,7 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
                                     {sort !== 'saved' && saves > 0 && <ClipStat icon="bookmark-outline" value={saves} color={p.sub} />}
                                 </View>}
                                 {!unavailable && highest > 0 && value > 0 && <View style={[s.track, { backgroundColor: p.soft }]}>
-                                    <View style={{ height: '100%', width: `${value / highest * 100}%`, backgroundColor: p.isDark ? '#AEC5EF' : '#789FCB', borderRadius: 2 }} />
+                                    <View style={{ height: '100%', width: `${value / highest * 100}%`, backgroundColor: ink, borderRadius: 2 }} />
                                 </View>}
                             </View>
                             <View style={s.rowValue}>
@@ -146,8 +146,8 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
                         <View style={[s.emptyIcon, { backgroundColor: p.card }]}><Ionicons name="play-outline" size={24} color={ink} /></View>
                         <Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 18 }}>No clips yet</Text>
                         <Text style={{ color: p.sub, fontFamily: p.fonts.regular, lineHeight: 20, fontSize: 13, textAlign: 'center' }}>Publish a clip. Its views, replies and saves will appear here.</Text>
-                        <Pressable accessibilityRole="button" onPress={onCreate} style={[s.primary, { backgroundColor: p.isDark ? ice : '#182940' }]}>
-                            <Ionicons name="add" size={17} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontFamily: p.fonts.medium, fontSize: 13 }}>Create a clip</Text>
+                        <Pressable accessibilityRole="button" onPress={onCreate} style={[s.primary, { backgroundColor: LOGO_ICE }]}>
+                            <Ionicons name="add" size={17} color={LOGO_INK} /><Text style={{ color: LOGO_INK, fontFamily: p.fonts.medium, fontSize: 13 }}>Create a clip</Text>
                         </Pressable>
                     </View>}
                     {hasMore && !error && <Pressable accessibilityRole="button" accessibilityState={{ disabled: loading }} disabled={loading} onPress={onLoadMore} style={[s.loadMore, { backgroundColor: p.cardHigh }]}>
@@ -179,7 +179,7 @@ function ActivityStar({ narrow }: { narrow: boolean }) {
     return <View pointerEvents="none" aria-hidden style={[s.artwork, narrow && s.smallArtwork]}>
         <View style={s.trails}>
             {[62, 108, 78].map(length => (
-                <LinearGradient key={length} colors={['rgba(176,213,255,0)', 'rgba(201,227,255,0.55)']}
+                <LinearGradient key={length} colors={[LOGO_ICE + '00', LOGO_ICE + '8C']}
                     start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: length, height: 1 }} />
             ))}
         </View>
@@ -195,17 +195,17 @@ const s = StyleSheet.create({
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     pressed: { opacity: 0.55 },
     close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-    overview: { borderRadius: 14, overflow: 'hidden', backgroundColor: '#182940' },
+    overview: { borderRadius: 14, overflow: 'hidden', backgroundColor: LOGO_INK },
     heroCopy: { width: '62%', gap: 2 },
     viewCount: { color: '#FFF', letterSpacing: -1.5 },
     artwork: { position: 'absolute', top: 0, right: 0, width: 132, height: 98 },
     smallArtwork: { right: -12, transform: [{ scale: 0.78 }] },
     trails: { position: 'absolute', top: 53, right: 52, gap: 6, alignItems: 'flex-end', transform: [{ rotate: '-19deg' }] },
-    signature: { position: 'absolute', top: 9, right: 23, fontSize: 56, lineHeight: 64, color: '#F5FAFF' },
-    metricRow: { flexDirection: 'row', gap: 6, marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(220,233,249,0.2)' },
+    signature: { position: 'absolute', top: 9, right: 23, fontSize: 56, lineHeight: 64, color: LOGO_ICE },
+    metricRow: { flexDirection: 'row', gap: 6, marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: LOGO_ICE + '33' },
     metric: { flex: 1, minWidth: 0, gap: 2 },
     metricValue: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    star: { fontSize: 21, lineHeight: 23, color: '#C6DFFE' },
+    star: { fontSize: 21, lineHeight: 23, color: LOGO_ICE },
     scope: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10 },
     sectionHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6, marginTop: 20, marginBottom: 4 },
     sorts: { flexDirection: 'row', gap: 2 },

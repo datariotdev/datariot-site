@@ -2,7 +2,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { navigationColors } from './navigationColors';
+import { LOGO_ICE, navigationColors } from './navigationColors';
 import { useTheme } from '../Theme/ThemeProvider';
 import { OrvelisMark } from '../UI/OrvelisMark';
 import { NotificationBellIcon } from '../Notifications/NotificationBell';
@@ -20,10 +20,6 @@ export type NavigationDestination =
     | 'business'
     | 'sun'
     | 'moon';
-
-export const LOGO_ICE_COLOR = '#D9E4FF';
-export const LOGO_ICE_GLOW = '#BDEBFF';
-export const LOGO_OBSIDIAN = '#07090C';
 
 export function AppNavigationIcon({
     name,
@@ -57,7 +53,7 @@ export function AppNavigationIcon({
                 />
             );
         case 'ai':
-            return <OrvelisMark size={size} color={ink} coreColor={mode === 'dark' ? '#809CC6' : '#A5BCDF'} />;
+            return <OrvelisMark size={size} color={ink} coreColor={selected ? navigationColors(mode === 'dark').orbitActive : LOGO_ICE} />;
         case 'inbox':
             return (
                 <Ionicons

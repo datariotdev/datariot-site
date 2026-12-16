@@ -1,3 +1,4 @@
+import { LOGO_ICE, LOGO_INK, navigationColors } from '../Navigation/navigationColors';
 import React, { useEffect, useState } from 'react';
 import { View, Text, Image, Pressable, StyleSheet, Share, Platform, Alert, Modal, FlatList, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -49,10 +50,8 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
     const [connections, setConnections] = useState<'followers' | 'following' | null>(null);
     const ink = theme.colors.text.primary;
     const muted = theme.colors.text.secondary;
-    const accent = theme.colors.primary.DEFAULT;
+    const accent = navigationColors(mode === 'dark').ink;
     const actionBorder = theme.colors.surface.borderHover;
-    const logoIce = '#DBE8F8';
-    const actionInk = mode === 'dark' ? theme.colors.primary.onPrimary : ink;
     const name = profile?.display_name || profile?.username || fallbackName;
     return (
         <View style={{ backgroundColor: theme.colors.background.primary, paddingTop: insets.top }}>
@@ -93,9 +92,9 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
                 </View>
                 <View style={s.actions}>
                     <Pressable accessibilityRole="button" disabled={!own && followPending} accessibilityState={{ disabled: !own && followPending, busy: !own && followPending }} onPress={own ? onEdit : onFollow}
-                        style={[s.action, { backgroundColor: logoIce, borderColor: logoIce }]}>
-                        <Ionicons name={own ? 'create-outline' : isFollowing ? 'checkmark' : 'add'} size={16} color={actionInk} />
-                        <Text style={[s.actionText, { color: actionInk }]}>{own ? 'Edit profile' : isFollowing ? 'Following' : 'Follow'}</Text>
+                        style={[s.action, { backgroundColor: LOGO_ICE, borderColor: LOGO_ICE }]}>
+                        <Ionicons name={own ? 'create-outline' : isFollowing ? 'checkmark' : 'add'} size={16} color={LOGO_INK} />
+                        <Text style={[s.actionText, { color: LOGO_INK }]}>{own ? 'Edit profile' : isFollowing ? 'Following' : 'Follow'}</Text>
                     </Pressable>
                     {!own && onMessage && <Pressable accessibilityRole="button" onPress={onMessage}
                         style={[s.action, { borderColor: actionBorder }]}>
@@ -134,7 +133,7 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
 }
 
 export function Connections({ visible, userId, onClose }: { visible: 'followers' | 'following' | null; userId: string; onClose: () => void }) {
-    const { theme } = useTheme();
+    const { theme, mode } = useTheme();
     const router = useRouter();
     const insets = useSafeAreaInsets();
     const [people, setPeople] = useState<any[]>([]);
@@ -168,7 +167,7 @@ export function Connections({ visible, userId, onClose }: { visible: 'followers'
             <View style={[s.sheet, { backgroundColor: theme.colors.background.primary, paddingBottom: Math.max(insets.bottom, 20) }]}>
                 <View style={s.sheetHeader}><Text style={[s.name, { color: theme.colors.text.primary }]}>{visible === 'followers' ? 'Followers' : 'Following'}</Text>
                     <Pressable accessibilityRole="button" accessibilityLabel="Close connections" onPress={onClose} style={s.iconButton}><Ionicons name="close" size={24} color={theme.colors.text.primary} /></Pressable></View>
-                {loading ? <ActivityIndicator style={{ padding: 32 }} color={theme.colors.primary.DEFAULT} />
+                {loading ? <ActivityIndicator style={{ padding: 32 }} color={navigationColors(mode === 'dark').ink} />
                     : error ? <Pressable onPress={() => setRetry(value => value + 1)}><Text style={[s.bio, { color: theme.colors.text.secondary }]}>Couldn’t load people. Tap to retry.</Text></Pressable>
                     : <FlatList data={people} keyExtractor={person => person.id}
                         ListEmptyComponent={<Text style={[s.bio, { color: theme.colors.text.secondary }]}>{visible === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</Text>}

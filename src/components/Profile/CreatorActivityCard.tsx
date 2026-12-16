@@ -1,3 +1,4 @@
+import { navigationColors } from '../Navigation/navigationColors';
 import React, { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -13,6 +14,7 @@ type Props = {
 
 export function CreatorActivityCard({ videos, posts, loading, error, partial, onPress, onTheses, onCreate }: Props) {
     const p = usePalette();
+    const { ink } = navigationColors(p.isDark);
     const [hovered, setHovered] = useState<string | null>(null);
     const [focused, setFocused] = useState<string | null>(null);
     const totals = summarizeActivity(videos, posts);
@@ -36,7 +38,7 @@ export function CreatorActivityCard({ videos, posts, loading, error, partial, on
             return <Pressable key={row.key} accessibilityRole="button" accessibilityLabel={`${row.title}. ${row.detail}`} onPress={row.action}
                 onHoverIn={() => setHovered(row.key)} onHoverOut={() => setHovered(null)} onFocus={() => setFocused(row.key)} onBlur={() => setFocused(null)}
                 style={({ pressed }) => [s.row, { backgroundColor: active ? p.cardHigh : 'transparent', opacity: pressed ? 0.7 : 1 }]}>
-                <Ionicons name={row.icon} size={20} color={p.isDark ? '#B9CDEB' : '#627FA8'} />
+                <Ionicons name={row.icon} size={20} color={ink} />
                 <View style={s.copy}>
                     <Text style={{ color: p.text, fontFamily: p.fonts.medium, fontSize: 12 }}>{row.title}</Text>
                     <Text numberOfLines={1} style={{ color: p.sub, fontFamily: p.fonts.regular, fontSize: 11 }}>{row.detail}</Text>

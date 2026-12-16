@@ -1,3 +1,4 @@
+import { LOGO_ICE, LOGO_INK } from '../../components/Navigation/navigationColors';
 import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Platform, Pressable, Share, StatusBar, StyleSheet, Text, View } from 'react-native';
@@ -119,7 +120,7 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
     };
     const refreshAll = () => { void refresh(); void refreshPosts(); };
     const action = (label: string, onPress: () => void) => <Pressable accessibilityRole="button" onPress={onPress} style={s.action}>
-        <Text style={{ color: '#15243B', fontFamily: p.fonts.semibold, fontSize: 14 }}>{label}</Text><Ionicons name="arrow-forward" size={16} color="#15243B" />
+        <Text style={{ color: LOGO_INK, fontFamily: p.fonts.semibold, fontSize: 14 }}>{label}</Text><Ionicons name="arrow-forward" size={16} color={LOGO_INK} />
     </Pressable>;
 
     if (loadingAuth) return <View style={[s.center, { backgroundColor: p.bg }]}><ActivityIndicator color={p.text} /></View>;
@@ -150,7 +151,7 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
                     videos={ownVideos} posts={ownPosts} activityLoading={loadingVideos || refreshing || loadingPosts} activityError={!!fetchError} hasMore={hasMore} />
                     : <MobileProfileHeader profile={profile} userId={user.id} fallbackName={user.email?.split('@')[0]} own activity={activity} activeTab={activeTab} onTab={changeTab}
                         onEdit={() => router.push('/edit-profile')} onSettings={() => router.push('/settings')} onActivity={() => setShowActivity(true)} />}
-                {profileError && <View style={[s.notice, { backgroundColor: p.cardHigh }]}><Text style={{ color: p.sub }}>Couldn’t update profile details.</Text><Pressable accessibilityRole="button" onPress={retryProfile} style={s.action}><Text style={{ color: '#15243B', fontFamily: p.fonts.semibold }}>Retry</Text></Pressable></View>}
+                {profileError && <View style={[s.notice, { backgroundColor: p.cardHigh }]}><Text style={{ color: p.sub }}>Couldn’t update profile details.</Text><Pressable accessibilityRole="button" onPress={retryProfile} style={s.action}><Text style={{ color: LOGO_INK, fontFamily: p.fonts.semibold }}>Retry</Text></Pressable></View>}
                 {activeTab === 'posts' && <View style={{ paddingHorizontal: desktop ? 0 : 16 }}>
                     <ProfileTheses posts={ownPosts} loading={loadingPosts} onDelete={handleDelete} />
                 </View>}
@@ -183,7 +184,7 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
 const s = StyleSheet.create({
     container: { flex: 1, width: '100%', minHeight: 0 },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    action: { alignSelf: 'center', minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 18, borderRadius: 12, backgroundColor: '#D9E4FF' },
+    action: { alignSelf: 'center', minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 18, borderRadius: 12, backgroundColor: LOGO_ICE },
     empty: { paddingHorizontal: 24, paddingVertical: 48, gap: 15, alignItems: 'center' },
     notice: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, padding: 18, marginBottom: 16, borderRadius: 14, alignItems: 'center', justifyContent: 'space-between' },
     tileGradient: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '48%' },

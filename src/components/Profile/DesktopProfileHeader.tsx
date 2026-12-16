@@ -1,3 +1,4 @@
+import { LOGO_ICE, LOGO_INK } from '../Navigation/navigationColors';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -34,8 +35,8 @@ export function DesktopProfileHeader({ profile, userId, fallbackName, activeTab,
                 <Text numberOfLines={1} style={{ color: p.sub, fontFamily: p.fonts.regular, fontSize: 14, marginTop: 5 }}>@{profile?.username || fallbackName}</Text>
             </View>
             <View style={s.actions}>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/edit-profile')} style={[s.action, { backgroundColor: '#D9E4FF' }]}>
-                <Ionicons name="create-outline" size={16} color="#15243B" /><Text style={{ color: '#15243B', fontFamily: p.fonts.semibold, fontSize: 13 }}>Edit profile</Text>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/edit-profile')} style={[s.action, { backgroundColor: LOGO_ICE }]}>
+                <Ionicons name="create-outline" size={16} color={LOGO_INK} /><Text style={{ color: LOGO_INK, fontFamily: p.fonts.semibold, fontSize: 13 }}>Edit profile</Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={shareStatus || 'Copy profile link'} onPress={onShare} style={[s.iconButton, { backgroundColor: p.soft, borderRadius: 12 }]}>
                 <Ionicons name={shareStatus ? 'checkmark' : 'share-outline'} size={18} color={p.text} />

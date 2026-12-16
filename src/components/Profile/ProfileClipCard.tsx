@@ -1,3 +1,4 @@
+import { LOGO_ICE, LOGO_INK } from '../Navigation/navigationColors';
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -58,9 +59,9 @@ export function ProfileClipCard({ item, width, compact = false, onPress, fallbac
                     width,
                     backgroundColor: p.cardHigh,
                     borderColor: hovered
-                        ? (p.isDark ? 'rgba(217, 228, 255, 0.45)' : 'rgba(76, 110, 245, 0.5)')
+                        ? LOGO_ICE
                         : (compact ? 'transparent' : p.border),
-                    shadowColor: p.isDark ? '#000000' : '#4C6EF5',
+                    shadowColor: p.isDark ? '#000000' : LOGO_INK,
                     shadowOpacity: hovered ? (p.isDark ? 0.45 : 0.16) : 0,
                     shadowRadius: hovered ? 18 : 0,
                     shadowOffset: { width: 0, height: hovered ? 6 : 0 },
