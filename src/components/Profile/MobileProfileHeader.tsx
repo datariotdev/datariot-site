@@ -52,7 +52,6 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
     const colors = navigationColors(mode === 'dark');
     const actionBorder = theme.colors.surface.borderHover;
     const logoIce = '#DBE8F8';
-    const actionFill = own ? logoIce : mode === 'dark' ? accent : theme.colors.primary.ultra;
     const actionInk = mode === 'dark' ? theme.colors.primary.onPrimary : ink;
     const name = profile?.display_name || profile?.username || fallbackName;
     return (
@@ -94,7 +93,7 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
                 </View>
                 <View style={s.actions}>
                     <Pressable accessibilityRole="button" disabled={!own && followPending} accessibilityState={{ disabled: !own && followPending, busy: !own && followPending }} onPress={own ? onEdit : onFollow}
-                        style={[s.action, { backgroundColor: actionFill, borderColor: actionFill }]}>
+                        style={[s.action, { backgroundColor: logoIce, borderColor: logoIce }]}>
                         <Ionicons name={own ? 'create-outline' : isFollowing ? 'checkmark' : 'add'} size={16} color={actionInk} />
                         <Text style={[s.actionText, { color: actionInk }]}>{own ? 'Edit profile' : isFollowing ? 'Following' : 'Follow'}</Text>
                     </Pressable>
@@ -123,7 +122,7 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
                 )}
             </View>
             <ProfileTabs compact active={activeTab} onChange={onTab} showSaved={showSaved}
-                tabBackground={own ? (mode === 'dark' ? '#28364C' : logoIce) : undefined} />
+                tabBackground={mode === 'dark' ? '#28364C' : logoIce} />
             <Connections visible={connections} userId={userId} onClose={() => setConnections(null)} />
         </View>
     );
