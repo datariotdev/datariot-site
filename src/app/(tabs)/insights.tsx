@@ -8,7 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { EVIDENCE_ICONS } from '@components/Insights/EvidenceBadge';
 import { InsightCard } from '@components/Insights/InsightCard';
-import { InsightCover } from '@components/Insights/InsightCover';
+import { HERO_INK, InsightCover } from '@components/Insights/InsightCover';
 import { useInsightColors } from '@components/Insights/insightTheme';
 import { ClipSearchResults } from '@components/Discovery/ClipSearchResults';
 import { UserSearchResults } from '@components/Discovery/UserSearchResults';
@@ -162,16 +162,16 @@ export default function InsightsScreen() {
                             <Pressable accessibilityRole="link" accessibilityLabel={`Featured: ${featured.title}`} onPress={openFeatured}
                                 style={({ pressed }) => [styles.hero, wide && styles.heroWide, pressed && styles.pressed]}>
                                 <InsightCover insight={featured} size="hero" />
-                                <Text style={styles.heroLabel}>Featured · {CATEGORY_LABELS[featured.category]}</Text>
-                                <View style={styles.heroCopy}>
+                                <View style={[styles.heroCopy, wide && styles.heroCopyWide]}>
+                                    <Text style={styles.heroLabel}>Featured · {CATEGORY_LABELS[featured.category]}</Text>
                                     <Text accessibilityRole="header" aria-level={2} style={[styles.heroTitle, wide && styles.heroTitleWide]}>{featured.title}</Text>
-                                    <Text numberOfLines={3} style={styles.heroDek}>{featured.dek}</Text>
-                                </View>
-                                <View style={styles.heroFooter}>
-                                    <Text style={styles.heroMeta}>Datariot Editorial · {readMinutes(featured)} min read · {featured.sources.length} sources</Text>
-                                    <View style={styles.heroAction}>
-                                        <Text style={styles.heroActionLabel}>Read</Text>
-                                        <Ionicons name="arrow-forward" size={15} color="#132A43" />
+                                    <Text style={styles.heroDek}>{featured.dek}</Text>
+                                    <View style={styles.heroFooter}>
+                                        <Text style={styles.heroMeta}>{readMinutes(featured)} min read · {featured.sources.length}&nbsp;sources</Text>
+                                        <View style={styles.heroAction}>
+                                            <Text style={styles.heroActionLabel}>Read</Text>
+                                            <Ionicons name="arrow-forward" size={15} color="#F5F8FC" />
+                                        </View>
                                     </View>
                                 </View>
                             </Pressable>
@@ -309,17 +309,18 @@ const styles = StyleSheet.create({
     searchInput: { flex: 1, minWidth: 0, minHeight: 46, padding: 0, fontFamily: 'Inter_400Regular', fontSize: 14, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}) },
     spotlight: { marginHorizontal: 16, gap: 12 },
     spotlightWide: { flexDirection: 'row', alignItems: 'stretch', gap: 14 },
-    hero: { minHeight: 290, borderRadius: 20, overflow: 'hidden', padding: 20, justifyContent: 'space-between', gap: 18, backgroundColor: '#111B29' },
-    heroWide: { flex: 2.2, minWidth: 0, minHeight: 320, paddingHorizontal: 24, paddingVertical: 20 },
-    heroLabel: { color: '#BFD9F4', fontFamily: 'Inter_600SemiBold', fontSize: 12, lineHeight: 17 },
-    heroCopy: { gap: 10, maxWidth: 560 },
+    hero: { borderRadius: 16, overflow: 'hidden', backgroundColor: HERO_INK },
+    heroWide: { flex: 2.2, minWidth: 0 },
+    heroCopy: { marginTop: -42, paddingHorizontal: 18, paddingBottom: 18, gap: 9 },
+    heroCopyWide: { paddingHorizontal: 24, paddingBottom: 22 },
+    heroLabel: { color: '#D5E6FA', fontFamily: 'Inter_600SemiBold', fontSize: 12, lineHeight: 17 },
     heroTitle: { color: '#F5F8FC', fontFamily: 'Outfit_600SemiBold', fontSize: 29, lineHeight: 32, letterSpacing: -0.9 },
     heroTitleWide: { fontSize: 37, lineHeight: 39, letterSpacing: -1.35 },
-    heroDek: { color: '#C9D6E6', fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21 },
-    heroFooter: { borderTopWidth: 1, borderTopColor: '#394959', paddingTop: 11, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-    heroMeta: { color: '#B7C6D7', fontFamily: 'Inter_500Medium', fontSize: 12 },
-    heroAction: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 10, paddingHorizontal: 12, minHeight: 40, backgroundColor: '#D5E6FA' },
-    heroActionLabel: { color: '#132A43', fontFamily: 'Inter_600SemiBold', fontSize: 13 },
+    heroDek: { color: '#CFD8E3', fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21, maxWidth: 560 },
+    heroFooter: { paddingTop: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+    heroMeta: { flexShrink: 1, color: '#B7C6D7', fontFamily: 'Inter_500Medium', fontSize: 12, lineHeight: 18 },
+    heroAction: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    heroActionLabel: { color: '#F5F8FC', fontFamily: 'Inter_600SemiBold', fontSize: 13 },
     standards: { borderRadius: 23, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 13 },
     standardsWide: { flex: 1, minWidth: 0, justifyContent: 'center', paddingHorizontal: 17, paddingVertical: 16 },
     standardsTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 22, letterSpacing: -0.35, marginBottom: 5 },
