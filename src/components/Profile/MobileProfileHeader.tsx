@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, Image, Pressable, StyleSheet, Share, Platform, Alert, Modal, FlatList, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../Theme/ThemeProvider';
@@ -93,8 +93,8 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
                 </View>
                 <View style={s.actions}>
                     <Pressable accessibilityRole="button" disabled={!own && followPending} accessibilityState={{ disabled: !own && followPending, busy: !own && followPending }} onPress={own ? onEdit : onFollow}
-                        style={[s.action, { backgroundColor: actionFill, borderColor: actionFill }]}>
-                        <Ionicons name={own ? 'create-outline' : isFollowing ? 'checkmark' : 'add'} size={16} color={actionInk} />
+                        style={[s.action, own && s.editAction, { backgroundColor: actionFill, borderColor: actionFill }]}>
+                        <Feather name={own ? 'edit-3' : isFollowing ? 'check' : 'plus'} size={16} color={actionInk} />
                         <Text style={[s.actionText, { color: actionInk }]}>{own ? 'Edit profile' : isFollowing ? 'Following' : 'Follow'}</Text>
                     </Pressable>
                     {!own && onMessage && <Pressable accessibilityRole="button" onPress={onMessage}
@@ -104,14 +104,14 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
                     </Pressable>}
                     <Pressable accessibilityRole="button" accessibilityLabel={shareStatus || 'Share profile'}
                         onPress={handleShare} hitSlop={2} style={[s.shareAction, { borderColor: actionBorder }]}>
-                        <Ionicons name={shareStatus ? 'checkmark' : 'share-outline'} size={17} color={ink} />
+                        <Feather name={shareStatus ? 'check' : 'share'} size={17} color={ink} />
                     </Pressable>
                 </View>
                 {own && onActivity && (
                     <Pressable accessibilityRole="button" onPress={onActivity}
-                        style={({ pressed }) => [s.activity, { backgroundColor: pressed ? colors.tile : colors.selection }]}>
-                        <View style={[s.activityIcon, { backgroundColor: theme.colors.surface.elevated }]}>
-                            <Ionicons name="pulse" size={21} color={colors.ink} />
+                        style={({ pressed }) => [s.activity, { backgroundColor: pressed ? colors.selection : theme.colors.surface.elevated, borderColor: actionBorder }]}>
+                        <View style={[s.activityIcon, { backgroundColor: colors.selection }]}>
+                            <Feather name="bar-chart-2" size={19} color={colors.ink} />
                         </View>
                         <View style={s.activityCopy}>
                             <Text style={[s.activityLabel, { color: ink }]}>Creator activity</Text>
@@ -194,11 +194,12 @@ const s = StyleSheet.create({
     statValue: { fontFamily: 'Outfit_600SemiBold' },
     statLabel: { fontFamily: 'Outfit_400Regular', fontSize: 13 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 4 },
-    action: { minHeight: 40, borderWidth: 1, borderRadius: 10, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingHorizontal: 12 },
-    shareAction: { width: 40, height: 40, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+    editAction: { flexGrow: 1 },
+    action: { minHeight: 42, borderWidth: 1, borderRadius: 22, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingHorizontal: 12 },
+    shareAction: { width: 42, height: 42, borderWidth: 1, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
     actionText: { fontFamily: 'Outfit_600SemiBold', fontSize: 14 },
-    activity: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 12, borderRadius: 16, marginTop: 16 },
-    activityIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
+    activity: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, marginTop: 12 },
+    activityIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 18 },
     activityCopy: { flex: 1, gap: 2 },
     activityLabel: { fontFamily: 'Outfit_600SemiBold', fontSize: 14, lineHeight: 18 },
     activityDetail: { fontFamily: 'Outfit_400Regular', fontSize: 12, lineHeight: 16 },

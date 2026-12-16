@@ -267,7 +267,7 @@ export default function InsightsScreen() {
                 </ScrollView>
 
                 {showCompanion && (
-                    <ScrollView style={styles.companionSlot} contentContainerStyle={styles.companionContent} showsVerticalScrollIndicator={false}>
+                    <ScrollView style={styles.companionSlot} contentContainerStyle={styles.companionContent} showsVerticalScrollIndicator>
                         <DiscoverRightPanel
                             topicsTitle="Topics"
                             topics={panelTopics}
@@ -291,8 +291,8 @@ const styles = StyleSheet.create({
     pageWrapper: { flex: 1, minHeight: 0 },
     pageWrapperDesktop: { flexDirection: 'row', maxWidth: 1600, width: '100%', alignSelf: 'center', paddingHorizontal: 24, gap: 28 },
     mainColumn: { flex: 1, minWidth: 0, minHeight: 0 },
-    companionSlot: { width: 310, flexGrow: 0, flexShrink: 0 },
-    companionContent: { paddingTop: 25, paddingBottom: 40 },
+    companionSlot: { width: 310, flexGrow: 0, flexShrink: 0, minHeight: 0, alignSelf: 'stretch' },
+    companionContent: { paddingTop: 16, paddingBottom: 16, paddingRight: 4 },
     content: { paddingBottom: 110, gap: 26 },
     flex: { flex: 1, minWidth: 0 },
     pressed: { opacity: 0.8 },
