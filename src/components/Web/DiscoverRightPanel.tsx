@@ -127,6 +127,7 @@ export function DiscoverRightPanel({
                                 </View>
                                 <View style={styles.topicCopy}>
                                     <Text
+                                        numberOfLines={1}
                                         style={[
                                             styles.topicTitle,
                                             {
@@ -137,7 +138,7 @@ export function DiscoverRightPanel({
                                     >
                                         {t.title}
                                     </Text>
-                                    <Text style={[styles.topicSub, { color: p.sub }]}>
+                                    <Text numberOfLines={1} style={[styles.topicSub, { color: p.sub }]}>
                                         {t.description}
                                     </Text>
                                 </View>
@@ -189,10 +190,10 @@ export function DiscoverRightPanel({
                                     )}
                                 </View>
                                 <View style={styles.creatorCopy}>
-                                    <Text style={[styles.creatorName, { color: p.text }]}>
+                                    <Text numberOfLines={1} style={[styles.creatorName, { color: p.text }]}>
                                         {creator.displayName}
                                     </Text>
-                                    <Text style={[styles.creatorHandle, { color: p.sub }]}>
+                                    <Text numberOfLines={1} style={[styles.creatorHandle, { color: p.sub }]}>
                                         @{creator.username}
                                     </Text>
                                 </View>
@@ -245,13 +246,13 @@ export function DiscoverRightPanel({
 
 const styles = StyleSheet.create({
     panel: {
-        gap: 10,
+        gap: 18,
     },
     card: {
         borderWidth: 1,
         borderRadius: 16,
-        padding: 12,
-        gap: 8,
+        padding: 14,
+        gap: 12,
     },
     brandRow: {
         flexDirection: 'row',
@@ -259,8 +260,6 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     cardHeader: {
-        minWidth: 0,
-        flexShrink: 1,
         fontFamily: 'Outfit_600SemiBold',
         fontSize: 16,
         letterSpacing: -0.2,
@@ -304,26 +303,23 @@ const styles = StyleSheet.create({
         marginTop: 4,
     },
     actionLabel: {
-        minWidth: 0,
-        flexShrink: 1,
         fontFamily: 'Inter_600SemiBold',
         fontSize: 12,
     },
     topicList: {
-        gap: 2,
+        gap: 4,
     },
     topicItem: {
-        minHeight: 36,
+        minHeight: 44,
         borderRadius: 10,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 9,
         paddingHorizontal: 8,
-        paddingVertical: 3,
+        paddingVertical: 6,
         borderWidth: 1,
     },
     topicIconBox: {
-        flexShrink: 0,
         width: 28,
         height: 28,
         borderRadius: 8,
@@ -344,19 +340,18 @@ const styles = StyleSheet.create({
         lineHeight: 13,
     },
     creatorList: {
-        gap: 2,
+        gap: 4,
     },
     creatorRow: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 9,
-        minHeight: 36,
+        minHeight: 42,
         borderRadius: 10,
         paddingHorizontal: 8,
-        paddingVertical: 3,
+        paddingVertical: 4,
     },
     creatorAvatarBox: {
-        flexShrink: 0,
         width: 30,
         height: 30,
         borderRadius: 10,

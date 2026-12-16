@@ -1,14 +1,14 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { usePalette } from '../../design-system/palette';
 import { navigationColors } from '../Navigation/navigationColors';
 import type { ProfileTab } from './ProfileTabs';
 
 const states = {
-    videos: { icon: 'play-box-outline', title: 'No clips yet', action: 'Create clip', button: 'plus' },
-    posts: { icon: 'comment-quote-outline', title: 'No theses yet', action: 'Write a thesis', button: 'edit-3' },
-    saved: { icon: 'bookmark-multiple-outline', title: 'No saved clips', action: 'Explore feed', button: 'arrow-right' },
+    videos: { icon: 'play', title: 'No clips yet', action: 'Create clip', button: 'plus' },
+    posts: { icon: 'chatbubbles', title: 'No theses yet', action: 'Write a thesis', button: 'edit-3' },
+    saved: { icon: 'bookmark', title: 'No saved clips', action: 'Explore feed', button: 'arrow-right' },
 } as const;
 
 export function ProfileEmptyState({ tab, onPress }: { tab: ProfileTab; onPress: () => void }) {
@@ -21,7 +21,7 @@ export function ProfileEmptyState({ tab, onPress }: { tab: ProfileTab; onPress: 
                 <View style={[s.cover, s.left, { backgroundColor: colors.tile }]} />
                 <View style={[s.cover, s.right, { backgroundColor: p.isDark ? '#456185' : '#C2D6F3' }]} />
                 <View style={[s.cover, s.front, { backgroundColor: p.card, borderColor: colors.tile }]}>
-                    <MaterialCommunityIcons name={state.icon} size={23} color={colors.ink} />
+                    <Ionicons name={state.icon} size={21} color={colors.ink} />
                 </View>
             </View>
             <Text accessibilityRole="header" style={[s.title, { color: p.text, fontFamily: p.fonts.semibold }]}>{state.title}</Text>
