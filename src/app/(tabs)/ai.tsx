@@ -50,6 +50,7 @@ export default function AIScreen() {
   messagesRef.current = messages;
   const welcomeScroll = useRef<React.ElementRef<typeof ScrollView>>(null);
   const isWelcome = !showHistory && messages.length === 0;
+  const mobileWelcome = isWelcome && width < 600;
   const list = useRef<FlatList<Message>>(null);
   const busy = useRef(false);
   const arrival = useSharedValue(1);
@@ -144,8 +145,11 @@ export default function AIScreen() {
     input.current?.focus();
     welcomeScroll.current?.scrollTo({ y: 0, animated: true });
   };
+  const thinkColor = mobileWelcome && deepThink ? (dark ? '#D9E9FF' : '#274D79') : deepThink ? ICE : ink;
   const composer = (
-    <Animated.View style={[styles.composer, { backgroundColor: surface, borderColor: inputFocused ? ICE : border, shadowOpacity: inputFocused ? 0.14 : 0.06, marginHorizontal: isWelcome ? 0 : 18 }, composerMotion]}>
+    <Animated.View style={[styles.composer, { backgroundColor: surface, borderColor: inputFocused ? ICE : border, shadowOpacity: inputFocused ? 0.14 : 0.06, marginHorizontal: isWelcome ? 0 : 18 },
+      mobileWelcome && { borderColor: inputFocused ? ICE : dark ? '#394B62' : '#D5E1EF' },
+      mobileWelcome && styles.mobileComposer, composerMotion]}>
       {article && <View style={[styles.context, { backgroundColor: dark ? '#202A38' : '#EEF4FB' }]}>
         <Feather name="file-text" size={14} color={ICE} />
         <Text numberOfLines={1} style={[styles.contextText, { color: ink }]}>Discussing: {article.title}</Text>
@@ -153,15 +157,16 @@ export default function AIScreen() {
           <Feather name="x" size={15} color={muted} />
         </TouchableOpacity>
       </View>}
-      <TextInput ref={input} testID="orvelis-composer-input" accessibilityLabel="Message Orvelis" onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)} multiline value={draft} onChangeText={setDraft} placeholder="What made you curious?" placeholderTextColor={muted}
-        style={[styles.input, { color: ink }]} textAlignVertical="top" />
+      <TextInput ref={input} testID="orvelis-composer-input" accessibilityLabel="Message Orvelis" onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)} multiline value={draft} onChangeText={setDraft} placeholder={mobileWelcome ? 'Ask Orvelis a question…' : 'What made you curious?'} placeholderTextColor={mobileWelcome && !dark ? '#69798D' : muted}
+        style={[styles.input, mobileWelcome && styles.mobileInput, { color: ink }]} textAlignVertical="top" />
       <View style={styles.composerActions}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Deep Think" accessibilityHint="Ask Orvelis to examine reasoning and trade-offs more carefully" accessibilityState={{ selected: deepThink }} onPress={() => setDeepThink(v => !v)} style={[styles.deepThink, { backgroundColor: deepThink ? (dark ? '#263B55' : '#E7F0FC') : (dark ? '#262B33' : '#F4F6F9') }]}>
-          <Feather name="sliders" size={15} color={deepThink ? ICE : ink} />
-          <Text style={{ fontSize: 12, color: deepThink ? ICE : ink, fontWeight: '600' }}>Deep Think</Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Deep Think" accessibilityHint="Ask Orvelis to examine reasoning and trade-offs more carefully" accessibilityState={{ selected: deepThink }} onPress={() => setDeepThink(v => !v)} style={[styles.deepThink, { backgroundColor: deepThink ? (dark ? '#263B55' : '#E7F0FC') : (dark ? '#262B33' : '#F4F6F9') }, mobileWelcome && styles.mobileThink]}>
+          <Feather name="sliders" size={15} color={thinkColor} />
+          <Text style={{ fontSize: 12, color: thinkColor, fontWeight: '600' }}>Deep Think</Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: !draft.trim() || loading }} disabled={!draft.trim() || loading} onPress={() => send()} style={[styles.send, { backgroundColor: draft.trim() ? ICE : (dark ? '#303946' : '#EFF2F6') }]}>
-          <Feather name="arrow-up" size={19} color={draft.trim() ? '#FFFFFF' : muted} />
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: !draft.trim() || loading }} disabled={!draft.trim() || loading} onPress={() => send()} style={[styles.send, { backgroundColor: draft.trim() ? ICE : (dark ? '#303946' : '#EFF2F6') },
+          mobileWelcome && [styles.mobileSend, { backgroundColor: draft.trim() ? (dark ? '#DBE8F8' : '#182940') : dark ? '#303946' : '#E5EFFB' }]]}>
+          <Feather name="arrow-up" size={19} color={draft.trim() ? (mobileWelcome && dark ? '#182940' : '#FFFFFF') : mobileWelcome && !dark ? '#527397' : muted} />
         </TouchableOpacity>
       </View>
       {deepThink && <Text style={[styles.composerHint, { color: muted }]}>A closer look at the reasoning and trade-offs.</Text>}
@@ -170,22 +175,22 @@ export default function AIScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-        <View style={styles.header}>
-          <View style={styles.brand}>
+        <View style={[styles.header, mobileWelcome && styles.mobileHeader]}>
+          <View style={[styles.brand, mobileWelcome && styles.mobileBrand]}>
             <OrvelisMark size={29} color={ink} coreColor={ICE} thinking={loading} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[styles.brandName, { color: ink }]}>orvelis</Text>
-              <Text numberOfLines={1} style={[styles.brandCaption, { color: muted }]}>Ideas, with a little more context.</Text>
+              {!mobileWelcome && <Text numberOfLines={1} style={[styles.brandCaption, { color: muted }]}>Ideas, with a little more context.</Text>}
             </View>
           </View>
-          <View style={styles.actions}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="How to use Orvelis" onPress={() => setShowGuide(true)} style={[styles.roundButton, { backgroundColor: surface, borderColor: border }]}>
+          <View style={[styles.actions, mobileWelcome && styles.mobileActions]}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="How to use Orvelis" onPress={() => setShowGuide(true)} style={mobileWelcome ? styles.mobileAction : [styles.roundButton, { backgroundColor: surface, borderColor: border }]}>
               <Feather name="book-open" size={18} color={ink} />
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Chat history" accessibilityState={{ disabled: loading, selected: showHistory }} disabled={loading} onPress={() => setShowHistory(v => !v)} style={[styles.roundButton, { backgroundColor: showHistory ? (dark ? '#263447' : '#EDF3FA') : surface, borderColor: border, opacity: loading ? .45 : 1 }]}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Chat history" accessibilityState={{ disabled: loading, selected: showHistory }} disabled={loading} onPress={() => setShowHistory(v => !v)} style={[styles.roundButton, { backgroundColor: showHistory ? (dark ? '#263447' : '#EDF3FA') : surface, borderColor: border, opacity: loading ? .45 : 1 }, mobileWelcome && styles.mobileAction]}>
               <Feather name="clock" size={19} color={ink} />
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="New chat" accessibilityState={{ disabled: loading }} disabled={loading} onPress={newChat} style={[styles.roundButton, { backgroundColor: surface, borderColor: border, opacity: loading ? .45 : 1 }]}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="New chat" accessibilityState={{ disabled: loading }} disabled={loading} onPress={newChat} style={[styles.roundButton, { backgroundColor: surface, borderColor: border, opacity: loading ? .45 : 1 }, mobileWelcome && [styles.mobileAction, { backgroundColor: dark ? '#28364C' : '#DBE8F8' }]]}>
               <Feather name="edit" size={19} color={ink} />
             </TouchableOpacity>
           </View>
@@ -211,9 +216,9 @@ export default function AIScreen() {
             />
           ) : isWelcome ? (
             <ScrollView ref={welcomeScroll} style={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-              contentContainerStyle={[styles.welcomeContent, { paddingBottom: bottomComposerMargin + 18 }]}>
+              contentContainerStyle={[styles.welcomeContent, mobileWelcome && styles.mobileContent, { paddingBottom: bottomComposerMargin + 18 }]}>
               <Animated.View style={welcomeMotion}>
-                <OrvelisWelcome dark={dark} compact={keyboardOpen} composer={composer} arrival={arrival}
+                <OrvelisWelcome dark={dark} mobileWidth={mobileWelcome ? width : undefined} compact={keyboardOpen || (mobileWelcome && !!article)} composer={composer} arrival={arrival}
                   onChoosePrompt={choosePrompt} onExploreFeed={() => router.push('/')} onShowGuide={() => setShowGuide(true)} />
               </Animated.View>
             </ScrollView>
@@ -259,6 +264,15 @@ export default function AIScreen() {
 }
 const styles = StyleSheet.create({
   header: { height: 76, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  mobileHeader: { height: 62, paddingHorizontal: 16 },
+  mobileBrand: { gap: 7, marginRight: 4 },
+  mobileActions: { gap: 2 },
+  mobileAction: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent', borderWidth: 0 },
+  mobileContent: { paddingHorizontal: 18, paddingTop: 0 },
+  mobileComposer: { minHeight: 106, borderRadius: 20, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 10, shadowColor: '#324F79', shadowRadius: 15 },
+  mobileInput: { fontSize: 16, lineHeight: 22, minHeight: 36 },
+  mobileThink: { height: 40, borderRadius: 13 },
+  mobileSend: { width: 40, height: 40, borderRadius: 13 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1, minWidth: 0, marginRight: 12 },
   brandName: { fontSize: 23, fontFamily: 'Outfit_500Medium', letterSpacing: -.8 },
   brandCaption: { fontSize: 10, letterSpacing: .2, marginTop: 1 },
