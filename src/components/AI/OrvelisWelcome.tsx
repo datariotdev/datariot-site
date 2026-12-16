@@ -1,6 +1,6 @@
 import React, { useState, type ReactNode } from 'react';
-import { Image, View, Text, Pressable, StyleSheet } from 'react-native';
-import { Feather, Ionicons } from '@expo/vector-icons';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import type { SharedValue } from 'react-native-reanimated';
 import { OrvelisMark } from '../UI/OrvelisMark';
 
@@ -56,121 +56,12 @@ export function OrvelisGuide({ dark }: { dark: boolean }) {
 }
 
 type Props = {
-  dark: boolean; compact: boolean; mobileWidth?: number; composer: ReactNode; arrival: SharedValue<number>;
+  dark: boolean; compact: boolean; composer: ReactNode; arrival: SharedValue<number>;
   onChoosePrompt: (prompt: string) => void; onExploreFeed: () => void; onShowGuide: () => void;
 };
 
-function makeQuestionSet(examples: readonly [string, string, string, string]) {
-  return examples.map((example, index) => ({ example, prompt: example, icon: TOOLS[index].icon }));
-}
-
-// Each set follows the four tools: explain, check, compare, create.
-const starters = [
-  makeQuestionSet([
-    'Why do we forget most dreams?',
-    'Can a chart be accurate and still mislead?',
-    'Should schools ban phones in class?',
-    'Write a 30-second clip about black holes.',
-  ]),
-  makeQuestionSet([
-    'Why does lightning strike volcanoes?',
-    'Do we really use just 10% of our brain?',
-    'Are electric cars always greener?',
-    'Show me how to film an optical illusion.',
-  ]),
-  TOOLS,
-] as const;
-
-function MobileWelcome({ dark, compact, composer, onChoosePrompt, onExploreFeed, mobileWidth }: Props & { mobileWidth: number }) {
-  const [questionSet, setQuestionSet] = useState(0);
-  const c = palette(dark);
-  const small = mobileWidth < 365;
-  const accent = dark ? '#B9D7FA' : '#345983';
-  return (
-    <View style={styles.container}>
-      {!compact && <View style={phone.intro}>
-        <View style={phone.introCopy}>
-          <Text accessibilityRole="header" style={[phone.title, small && phone.smallTitle, { color: c.ink }]}>
-            What caught{'\n'}<Text style={{ color: accent }}>your eye?</Text>
-          </Text>
-          <Pressable accessibilityRole="button" onPress={onExploreFeed} hitSlop={4}
-            style={({ pressed }) => [phone.browse, pressed && phone.pressed]}>
-            <Text style={[phone.link, { color: accent }]}>Explore clips</Text>
-            <Feather name="arrow-up-right" size={15} color={accent} />
-          </Pressable>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Explore clips in the feed" onPress={onExploreFeed}
-          style={({ pressed }) => [phone.stack, small && phone.smallStack, pressed && phone.pressed]}>
-          <View pointerEvents="none" style={[phone.cover, phone.back, { borderColor: c.surface }]}>
-            <Image accessible={false} source={require('../../../assets/reel-tower.jpg')} style={phone.image} />
-          </View>
-          <View pointerEvents="none" style={[phone.cover, phone.front, { borderColor: c.surface }]}>
-            <Image accessible={false} source={require('../../../assets/orvelis-volcano.webp')} style={phone.image} />
-            <View style={phone.play}><Ionicons name="play" size={14} color="#182940" /></View>
-          </View>
-        </Pressable>
-      </View>}
-      {composer}
-      {!compact && <>
-        <View style={phone.section}>
-          <Text accessibilityRole="header" style={[phone.sectionTitle, { color: c.ink }]}>Try a question</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Show different questions"
-            onPress={() => setQuestionSet(index => (index + 1) % starters.length)}
-            style={({ pressed }) => [phone.shuffle, pressed && phone.pressed]}>
-            <Feather name="shuffle" size={15} color={accent} />
-            <Text style={[phone.link, { color: accent }]}>Shuffle</Text>
-          </Pressable>
-        </View>
-        <View accessibilityLiveRegion="polite">
-          {starters[questionSet].map(({ example, prompt, icon }, index) => (
-            <Pressable key={example} accessibilityRole="button" accessibilityLabel={example}
-              accessibilityHint="Adds this example to your message so you can edit it"
-              onPress={() => onChoosePrompt(prompt)}
-              style={({ pressed }) => [phone.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }, pressed && phone.pressed]}>
-              <View style={[phone.icon, { backgroundColor: c.wash }]}>
-                <Feather name={icon} size={17} color={accent} />
-              </View>
-              <Text style={[phone.question, { color: c.ink }]}>{example}</Text>
-              <Feather name="arrow-up-left" size={17} color={c.muted} />
-            </Pressable>
-          ))}
-        </View>
-      </>}
-    </View>
-  );
-}
-
-const phone = StyleSheet.create({
-  intro: { minHeight: 148, paddingTop: 14, paddingBottom: 12, flexDirection: 'row', alignItems: 'center' },
-  introCopy: { flex: 1, minWidth: 0 },
-  title: { fontFamily: 'Outfit_600SemiBold', fontSize: 32, lineHeight: 35, letterSpacing: -1.1 },
-  smallTitle: { fontSize: 27, lineHeight: 30, letterSpacing: -0.8 },
-  browse: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, marginTop: 3 },
-  link: { fontFamily: 'Outfit_500Medium', fontSize: 14 },
-  pressed: { opacity: 0.65 },
-  stack: { width: 120, height: 116, alignItems: 'center', justifyContent: 'center' },
-  smallStack: { width: 100, transform: [{ scale: 0.86 }] },
-  cover: { position: 'absolute', width: 76, height: 100, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#233956', shadowColor: '#172E50', shadowOpacity: 0.18, shadowOffset: { width: 0, height: 5 }, shadowRadius: 9, elevation: 3 },
-  back: { transform: [{ translateX: 15 }, { translateY: -5 }, { rotate: '12deg' }] },
-  front: { transform: [{ translateX: -14 }, { translateY: 3 }, { rotate: '-9deg' }] },
-  image: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', borderRadius: 12 },
-  play: { position: 'absolute', bottom: 7, left: 7, width: 24, height: 24, alignItems: 'center', justifyContent: 'center', paddingLeft: 2, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.91)' },
-  section: { marginTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
-  sectionTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 19, letterSpacing: -0.4 },
-  shuffle: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 58, paddingVertical: 10, gap: 12 },
-  icon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  question: { flex: 1, minWidth: 0, fontFamily: 'Outfit_500Medium', fontSize: 15, lineHeight: 20 },
-});
-
 /** Examples fill an editable draft. Only Send starts a request. */
-export function OrvelisWelcome(props: Props) {
-  if (props.mobileWidth) return <MobileWelcome {...props} mobileWidth={props.mobileWidth} />;
-  return <WideWelcome {...props} />;
-}
-
-function WideWelcome({ dark, compact, composer, arrival, onChoosePrompt, onExploreFeed, onShowGuide }: Props) {
+export function OrvelisWelcome({ dark, compact, composer, arrival, onChoosePrompt, onExploreFeed, onShowGuide }: Props) {
   const [width, setWidth] = useState(0);
   const [hovered, setHovered] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(true);
