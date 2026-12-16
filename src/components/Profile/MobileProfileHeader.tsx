@@ -6,15 +6,16 @@ import { useRouter } from 'expo-router';
 import { useTheme } from '../Theme/ThemeProvider';
 import { supabase } from '../../lib/supabase/client';
 import { ProfileTabs, type ProfileTab } from './ProfileTabs';
-import { navigationColors } from '../Navigation/navigationColors';
 
 type Profile = {
     username?: string; display_name?: string; avatar_url?: string | null; banner_url?: string | null; bio?: string | null;
     followers_count?: number; following_count?: number; videos_count?: number;
 };
+export type CreatorActivitySummary = { views: string; likes: string; replies: string; note?: string };
+
 type Props = {
     profile: Profile | null; userId: string; fallbackName?: string; own?: boolean; showSaved?: boolean;
-    activeTab: ProfileTab; onTab: (tab: any) => void; activityDetail?: string; onEdit?: () => void; onSettings?: () => void;
+    activeTab: ProfileTab; onTab: (tab: any) => void; activity?: CreatorActivitySummary; onEdit?: () => void; onSettings?: () => void;
     onActivity?: () => void; onBack?: () => void; onFollow?: () => void; onMessage?: () => void;
     isFollowing?: boolean; followPending?: boolean;
 };
@@ -37,7 +38,7 @@ async function shareProfile(id: string) {
 }
 
 export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator', own = false, showSaved = own,
-    activeTab, onTab, activityDetail, onEdit, onSettings, onActivity, onBack, onFollow, onMessage, isFollowing, followPending = false }: Props) {
+    activeTab, onTab, activity, onEdit, onSettings, onActivity, onBack, onFollow, onMessage, isFollowing, followPending = false }: Props) {
     const { theme, mode } = useTheme();
     const insets = useSafeAreaInsets();
     const [shareStatus, setShareStatus] = useState('');
@@ -49,7 +50,6 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
     const ink = theme.colors.text.primary;
     const muted = theme.colors.text.secondary;
     const accent = theme.colors.primary.DEFAULT;
-    const colors = navigationColors(mode === 'dark');
     const actionBorder = theme.colors.surface.borderHover;
     const logoIce = '#DBE8F8';
     const actionInk = mode === 'dark' ? theme.colors.primary.onPrimary : ink;
@@ -109,20 +109,25 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
                 </View>
                 {own && onActivity && (
                     <Pressable accessibilityRole="button" onPress={onActivity}
-                        style={({ pressed }) => [s.activity, { backgroundColor: pressed ? colors.tile : colors.selection }]}>
-                        <View style={[s.activityIcon, { backgroundColor: theme.colors.surface.elevated }]}>
-                            <Ionicons name="pulse" size={21} color={colors.ink} />
-                        </View>
-                        <View style={s.activityCopy}>
+                        accessibilityLabel={activity ? `Creator activity: ${activity.views} views, ${activity.likes} likes, ${activity.replies} replies` : 'Creator activity'}
+                        style={({ pressed }) => [s.activity, { borderColor: theme.colors.surface.border, opacity: pressed ? 0.6 : 1 }]}>
+                        <View style={s.activityHead}>
                             <Text style={[s.activityLabel, { color: ink }]}>Creator activity</Text>
-                            {!!activityDetail && <Text style={[s.activityDetail, { color: muted }]}>{activityDetail}</Text>}
+                            <Text style={[s.activityNote, { color: muted }]} numberOfLines={1}>{activity?.note ?? 'Only you'}</Text>
+                            <Ionicons name="chevron-forward" size={15} color={muted} />
                         </View>
-                        <Ionicons name="chevron-forward" size={17} color={colors.ink} />
+                        <View style={s.activityStats}>
+                            {([['views', 'Views'], ['likes', 'Likes'], ['replies', 'Replies']] as const).map(([key, label]) => (
+                                <View key={key} style={s.activityStat}>
+                                    <Text style={[s.activityValue, { color: ink }]}>{activity ? activity[key] : '–'}</Text>
+                                    <Text style={[s.activityStatLabel, { color: muted }]}>{label}</Text>
+                                </View>
+                            ))}
+                        </View>
                     </Pressable>
                 )}
             </View>
-            <ProfileTabs compact active={activeTab} onChange={onTab} showSaved={showSaved}
-                tabBackground={mode === 'dark' ? '#28364C' : logoIce} />
+            <ProfileTabs compact active={activeTab} onChange={onTab} showSaved={showSaved} />
             <Connections visible={connections} userId={userId} onClose={() => setConnections(null)} />
         </View>
     );
@@ -198,11 +203,14 @@ const s = StyleSheet.create({
     action: { minHeight: 40, borderWidth: 1, borderRadius: 10, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingHorizontal: 12 },
     shareAction: { width: 40, height: 40, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     actionText: { fontFamily: 'Outfit_600SemiBold', fontSize: 14 },
-    activity: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 12, borderRadius: 16, marginTop: 16 },
-    activityIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
-    activityCopy: { flex: 1, gap: 2 },
+    activity: { marginTop: 18, paddingTop: 14, paddingBottom: 4, borderTopWidth: StyleSheet.hairlineWidth, gap: 10 },
+    activityHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     activityLabel: { fontFamily: 'Outfit_600SemiBold', fontSize: 14, lineHeight: 18 },
-    activityDetail: { fontFamily: 'Outfit_400Regular', fontSize: 12, lineHeight: 16 },
+    activityNote: { flex: 1, fontFamily: 'Outfit_400Regular', fontSize: 12, textAlign: 'right' },
+    activityStats: { flexDirection: 'row' },
+    activityStat: { flex: 1, gap: 1 },
+    activityValue: { fontFamily: 'Outfit_600SemiBold', fontSize: 22, lineHeight: 27, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
+    activityStatLabel: { fontFamily: 'Outfit_400Regular', fontSize: 12 },
     modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' },
     sheet: { maxHeight: '80%', minHeight: 250, paddingHorizontal: 20, borderTopLeftRadius: 26, borderTopRightRadius: 26 },
     sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 16 },

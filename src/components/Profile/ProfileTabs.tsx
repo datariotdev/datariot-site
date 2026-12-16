@@ -2,7 +2,6 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { usePalette } from '../../design-system/palette';
-import { navigationColors } from '../Navigation/navigationColors';
 
 const tabs = [
     { key: 'videos', label: 'Videos', icon: 'play-circle-outline', selected: 'play-circle' },
@@ -17,27 +16,24 @@ type Props = {
     onChange: (tab: ProfileTab) => void;
     compact?: boolean;
     showSaved?: boolean;
-    tabBackground?: string;
 };
 
-export function ProfileTabs({ active, onChange, compact, showSaved = true, tabBackground }: Props) {
+export function ProfileTabs({ active, onChange, compact, showSaved = true }: Props) {
     const p = usePalette();
-    const colors = navigationColors(p.isDark);
     return (
         <View accessibilityRole="tablist" style={[s.row, !compact && s.desktop, { borderColor: p.border }]}>
             {tabs.map(tab => {
                 if (tab.key === 'saved' && !showSaved) return null;
                 const selected = active === tab.key;
-                const color = selected ? colors.ink : p.sub;
+                const color = selected ? p.text : p.faint;
                 return (
                     <Pressable key={tab.key} accessibilityRole="tab" accessibilityLabel={tab.label}
                         accessibilityState={{ selected }} onPress={() => onChange(tab.key)}
-                        style={({ pressed }) => [s.tab, compact && s.stretch, pressed && { opacity: 0.65 }]}>
-                        {tabBackground && <View pointerEvents="none" style={[s.backdrop, { backgroundColor: tabBackground }]} />}
-                        <MaterialCommunityIcons name={selected ? tab.selected : tab.icon} size={20} color={color} />
+                        style={({ pressed }) => [s.tab, compact && s.stretch, pressed && { opacity: 0.6 }]}>
+                        <MaterialCommunityIcons name={selected ? tab.selected : tab.icon} size={19} color={color} />
                         <Text style={{ color, fontFamily: selected ? p.fonts.semibold : p.fonts.medium,
-                            fontSize: 14, flexShrink: 1 }}>{tab.label}</Text>
-                        {selected && <View style={[s.indicator, { backgroundColor: colors.ink }]} />}
+                            fontSize: 14, letterSpacing: -0.1, flexShrink: 1 }}>{tab.label}</Text>
+                        {selected && <View style={[s.indicator, compact && s.indicatorFull, { backgroundColor: p.text }]} />}
                     </Pressable>
                 );
             })}
@@ -50,6 +46,6 @@ const s = StyleSheet.create({
     desktop: { gap: 28, marginTop: 0, marginBottom: 14, paddingHorizontal: 0 },
     tab: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10, paddingHorizontal: 4 },
     stretch: { flex: 1, minWidth: 0 },
-    backdrop: { position: 'absolute', top: 4, bottom: 4, left: 3, right: 3, borderRadius: 10 },
-    indicator: { position: 'absolute', bottom: -1, width: 36, height: 3, borderRadius: 2 },
+    indicator: { position: 'absolute', bottom: -1, left: 4, right: 4, height: 2, borderRadius: 1 },
+    indicatorFull: { left: 18, right: 18 },
 });

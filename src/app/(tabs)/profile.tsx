@@ -51,15 +51,14 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
     useEffect(() => { refreshOnFocus.current = () => { void refresh(); void refreshPosts(); }; }, [refresh, refreshPosts]);
     const ownVideos = useMemo(() => videos.filter(video => video.authorId === user?.id), [videos, user?.id]);
     const ownPosts = useMemo(() => posts.filter(post => post.userId === user?.id), [posts, user?.id]);
-    const activityDetail = useMemo(() => {
+    const activity = useMemo(() => {
         if (desktop) return undefined;
-        if (fetchError) return 'Couldn’t update · Open to retry';
-        if (loadingVideos || refreshing || loadingPosts) return 'Updating activity…';
-        if (!ownVideos.length && !ownPosts.length) return 'Track views, likes and replies';
         const totals = summarizeActivity(ownVideos, ownPosts);
-        const count = (value: number, label: string, plural = label + 's') =>
-            `${formatActivity(value)}${hasMore ? '+' : ''} ${value === 1 && !hasMore ? label : plural}`;
-        return [count(totals.views, 'view'), count(totals.likes, 'like'), count(totals.replies, 'reply', 'replies')].join(' · ');
+        const value = (n: number) => `${formatActivity(n)}${hasMore ? '+' : ''}`;
+        const note = fetchError ? 'Couldn’t update · Tap to retry'
+            : loadingVideos || refreshing || loadingPosts ? 'Updating…'
+            : !ownVideos.length && !ownPosts.length ? 'Post a clip to start tracking' : 'Only you';
+        return { views: value(totals.views), likes: value(totals.likes), replies: value(totals.replies), note };
     }, [desktop, fetchError, loadingVideos, refreshing, loadingPosts, ownVideos, ownPosts, hasMore]);
     const padding = desktop ? 32 : 0;
     const gap = desktop ? 14 : 2;
@@ -149,7 +148,7 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
                 {desktop ? <DesktopProfileHeader userId={user.id} profile={profile} fallbackName={user.email?.split('@')[0] || 'Creator'} activeTab={activeTab} onTab={changeTab}
                     onActivity={() => setShowActivity(true)} onShare={() => { void share(); }} shareStatus={shareStatus} loading={loadingProfile}
                     videos={ownVideos} posts={ownPosts} activityLoading={loadingVideos || refreshing || loadingPosts} activityError={!!fetchError} hasMore={hasMore} />
-                    : <MobileProfileHeader profile={profile} userId={user.id} fallbackName={user.email?.split('@')[0]} own activityDetail={activityDetail} activeTab={activeTab} onTab={changeTab}
+                    : <MobileProfileHeader profile={profile} userId={user.id} fallbackName={user.email?.split('@')[0]} own activity={activity} activeTab={activeTab} onTab={changeTab}
                         onEdit={() => router.push('/edit-profile')} onSettings={() => router.push('/settings')} onActivity={() => setShowActivity(true)} />}
                 {profileError && <View style={[s.notice, { backgroundColor: p.cardHigh }]}><Text style={{ color: p.sub }}>Couldn’t update profile details.</Text><Pressable accessibilityRole="button" onPress={retryProfile} style={s.action}><Text style={{ color: '#15243B', fontFamily: p.fonts.semibold }}>Retry</Text></Pressable></View>}
                 {activeTab === 'posts' && <View style={{ paddingHorizontal: desktop ? 0 : 16 }}>
