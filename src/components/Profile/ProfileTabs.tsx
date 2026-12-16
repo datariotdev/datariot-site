@@ -17,9 +17,10 @@ type Props = {
     onChange: (tab: ProfileTab) => void;
     compact?: boolean;
     showSaved?: boolean;
+    tabBackground?: string;
 };
 
-export function ProfileTabs({ active, onChange, compact, showSaved = true }: Props) {
+export function ProfileTabs({ active, onChange, compact, showSaved = true, tabBackground }: Props) {
     const p = usePalette();
     const colors = navigationColors(p.isDark);
     return (
@@ -32,6 +33,7 @@ export function ProfileTabs({ active, onChange, compact, showSaved = true }: Pro
                     <Pressable key={tab.key} accessibilityRole="tab" accessibilityLabel={tab.label}
                         accessibilityState={{ selected }} onPress={() => onChange(tab.key)}
                         style={({ pressed }) => [s.tab, compact && s.stretch, pressed && { opacity: 0.65 }]}>
+                        {tabBackground && <View pointerEvents="none" style={[s.backdrop, { backgroundColor: tabBackground }]} />}
                         <MaterialCommunityIcons name={selected ? tab.selected : tab.icon} size={20} color={color} />
                         <Text style={{ color, fontFamily: selected ? p.fonts.semibold : p.fonts.medium,
                             fontSize: 14, flexShrink: 1 }}>{tab.label}</Text>
@@ -48,5 +50,6 @@ const s = StyleSheet.create({
     desktop: { gap: 28, marginTop: 0, marginBottom: 14, paddingHorizontal: 0 },
     tab: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10, paddingHorizontal: 4 },
     stretch: { flex: 1, minWidth: 0 },
+    backdrop: { position: 'absolute', top: 4, bottom: 4, left: 3, right: 3, borderRadius: 10 },
     indicator: { position: 'absolute', bottom: -1, width: 36, height: 3, borderRadius: 2 },
 });

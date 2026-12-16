@@ -51,7 +51,8 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
     const accent = theme.colors.primary.DEFAULT;
     const colors = navigationColors(mode === 'dark');
     const actionBorder = theme.colors.surface.borderHover;
-    const actionFill = mode === 'dark' ? accent : theme.colors.primary.ultra;
+    const logoIce = '#DBE8F8';
+    const actionFill = own ? logoIce : mode === 'dark' ? accent : theme.colors.primary.ultra;
     const actionInk = mode === 'dark' ? theme.colors.primary.onPrimary : ink;
     const name = profile?.display_name || profile?.username || fallbackName;
     return (
@@ -121,7 +122,8 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
                     </Pressable>
                 )}
             </View>
-            <ProfileTabs compact active={activeTab} onChange={onTab} showSaved={showSaved} />
+            <ProfileTabs compact active={activeTab} onChange={onTab} showSaved={showSaved}
+                tabBackground={own ? (mode === 'dark' ? '#28364C' : logoIce) : undefined} />
             <Connections visible={connections} userId={userId} onClose={() => setConnections(null)} />
         </View>
     );
