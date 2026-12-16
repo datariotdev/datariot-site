@@ -153,7 +153,7 @@ export default function AIScreen() {
           <Feather name="x" size={15} color={muted} />
         </TouchableOpacity>
       </View>}
-      <TextInput ref={input} testID="orvelis-composer-input" accessibilityLabel="Message Orvelis" onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)} multiline value={draft} onChangeText={setDraft} placeholder="What made you curious?" placeholderTextColor={muted}
+      <TextInput ref={input} testID="orvelis-composer-input" accessibilityLabel="Message Orvelis" onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)} multiline value={draft} onChangeText={setDraft} placeholder="Ask Orvelis anything" placeholderTextColor={muted}
         style={[styles.input, { color: ink }]} textAlignVertical="top" />
       <View style={styles.composerActions}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Deep Think" accessibilityHint="Ask Orvelis to examine reasoning and trade-offs more carefully" accessibilityState={{ selected: deepThink }} onPress={() => setDeepThink(v => !v)} style={[styles.deepThink, { backgroundColor: deepThink ? (dark ? '#263B55' : '#E7F0FC') : (dark ? '#262B33' : '#F4F6F9') }]}>
@@ -172,20 +172,17 @@ export default function AIScreen() {
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         <View style={styles.header}>
           <View style={styles.brand}>
-            <OrvelisMark size={29} color={ink} coreColor={ICE} thinking={loading} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.brandName, { color: ink }]}>orvelis</Text>
-              <Text numberOfLines={1} style={[styles.brandCaption, { color: muted }]}>Ideas, with a little more context.</Text>
-            </View>
+            <OrvelisMark size={24} color={ink} coreColor={ICE} thinking={loading} />
+            <Text style={[styles.brandName, { color: ink }]}>orvelis</Text>
           </View>
           <View style={styles.actions}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="How to use Orvelis" onPress={() => setShowGuide(true)} style={[styles.roundButton, { backgroundColor: surface, borderColor: border }]}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="How to use Orvelis" onPress={() => setShowGuide(true)} style={styles.iconButton}>
               <Feather name="book-open" size={18} color={ink} />
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Chat history" accessibilityState={{ disabled: loading, selected: showHistory }} disabled={loading} onPress={() => setShowHistory(v => !v)} style={[styles.roundButton, { backgroundColor: showHistory ? (dark ? '#263447' : '#EDF3FA') : surface, borderColor: border, opacity: loading ? .45 : 1 }]}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Chat history" accessibilityState={{ disabled: loading, selected: showHistory }} disabled={loading} onPress={() => setShowHistory(v => !v)} style={[styles.iconButton, { backgroundColor: showHistory ? (dark ? '#263447' : '#EDF3FA') : 'transparent', opacity: loading ? .45 : 1 }]}>
               <Feather name="clock" size={19} color={ink} />
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="New chat" accessibilityState={{ disabled: loading }} disabled={loading} onPress={newChat} style={[styles.roundButton, { backgroundColor: surface, borderColor: border, opacity: loading ? .45 : 1 }]}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="New chat" accessibilityState={{ disabled: loading }} disabled={loading} onPress={newChat} style={[styles.iconButton, { opacity: loading ? .45 : 1 }]}>
               <Feather name="edit" size={19} color={ink} />
             </TouchableOpacity>
           </View>
@@ -258,12 +255,12 @@ export default function AIScreen() {
   );
 }
 const styles = StyleSheet.create({
-  header: { height: 76, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1, minWidth: 0, marginRight: 12 },
-  brandName: { fontSize: 23, fontFamily: 'Outfit_500Medium', letterSpacing: -.8 },
-  brandCaption: { fontSize: 10, letterSpacing: .2, marginTop: 1 },
-  actions: { flexDirection: 'row', gap: 9, flexShrink: 0 },
+  header: { height: 60, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1, minWidth: 0, marginRight: 12, paddingLeft: 6 },
+  brandName: { fontSize: 20, fontFamily: 'Outfit_500Medium', letterSpacing: -.6 },
+  actions: { flexDirection: 'row', gap: 2, flexShrink: 0 },
   roundButton: { width: 41, height: 41, borderRadius: 21, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, minHeight: 0 },
   welcomeContent: { paddingHorizontal: 22, paddingTop: 10 },
   composerHint: { fontSize: 11, lineHeight: 17, marginTop: 10 },
