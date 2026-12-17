@@ -30,3 +30,14 @@ export const COVER_GRADIENTS: Record<InsightCategoryId, [string, string]> = {
     technology: ['#25303F', '#0B0F15'],
     science: ['#2A2F45', '#0C0E17'],
 };
+
+/** One ink per field for data covers: [light theme, dark theme]. Muted, print-like, never neon. */
+export const CATEGORY_INK: Record<InsightCategoryId, [string, string]> = {
+    health: ['#C4513A', '#F0927A'],
+    neuroscience: ['#5F4FC0', '#A99AF2'],
+    sport: ['#B8701A', '#EAAE5E'],
+    psychology: ['#2D5FA8', '#8CB3EC'],
+    economics: ['#2D7A55', '#78C7A0'],
+    technology: ['#46566C', '#AFBDD0'],
+    science: ['#1E7090', '#71C2DE'],
+};

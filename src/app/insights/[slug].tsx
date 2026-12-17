@@ -9,9 +9,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ResponsiveLayout } from '@components/Layout/ResponsiveLayout';
 import { EvidenceBadge } from '@components/Insights/EvidenceBadge';
-import { InsightCover } from '@components/Insights/InsightCover';
 import { InsightFigureView } from '@components/Insights/InsightFigureView';
-import { useInsightColors } from '@components/Insights/insightTheme';
+import { CATEGORY_INK, useInsightColors } from '@components/Insights/insightTheme';
 import { PosterArt } from '@components/UI/PosterArt';
 import {
     CATEGORY_LABELS, EVIDENCE_LABELS, INSIGHTS, citationOrder, evidenceCounts, getInsight, insightUrl, readMinutes,
@@ -56,6 +55,7 @@ function NotFound() {
 
 function Article({ insight }: { insight: Insight }) {
     const c = useInsightColors();
+    const ink = CATEGORY_INK[insight.category][c.isDark ? 1 : 0];
     const router = useRouter();
     const { width } = useLayoutViewport();
     const desktop = Platform.OS === 'web' && width > 768;
@@ -149,12 +149,12 @@ function Article({ insight }: { insight: Insight }) {
             </View>
 
             <ScrollView ref={scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-                <View style={[styles.banner, desktop && styles.bannerDesktop]}>
-                    <InsightCover insight={insight} size="banner" />
-                    <Text style={styles.bannerLabel}>{CATEGORY_LABELS[insight.category]}</Text>
-                    <Text accessibilityRole="header" aria-level={1} style={[styles.title, desktop && styles.titleDesktop]}>{insight.title}</Text>
-                    <Text style={styles.dek}>{insight.dek}</Text>
-                    <Text style={styles.byline}>
+                <View style={[styles.banner, desktop && styles.bannerDesktop, { borderBottomColor: c.line }]}>
+                    <View style={[styles.bannerRule, { backgroundColor: ink }]} />
+                    <Text style={[styles.bannerLabel, { color: ink }]}>{CATEGORY_LABELS[insight.category]}</Text>
+                    <Text accessibilityRole="header" aria-level={1} style={[styles.title, desktop && styles.titleDesktop, { color: c.text }]}>{insight.title}</Text>
+                    <Text style={[styles.dek, { color: c.muted }]}>{insight.dek}</Text>
+                    <Text style={[styles.byline, { color: c.muted }]}>
                         Datariot Editorial · Reviewed {formatDate(insight.reviewedAt)} · {readMinutes(insight)} min read
                     </Text>
                 </View>
@@ -304,13 +304,14 @@ const styles = StyleSheet.create({
     topButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 6 },
     topLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
     scrollContent: { paddingBottom: 64 },
-    banner: { overflow: 'hidden', paddingHorizontal: 20, paddingTop: 34, paddingBottom: 24, gap: 10, backgroundColor: '#111B29' },
-    bannerDesktop: { marginHorizontal: 16, marginTop: 16, borderRadius: 24, paddingHorizontal: 40, paddingTop: 48, paddingBottom: 34 },
-    bannerLabel: { color: '#BFD9F4', fontFamily: 'Inter_600SemiBold', fontSize: 12, letterSpacing: 0.7, textTransform: 'uppercase' },
-    title: { color: '#F5F8FC', fontFamily: 'Outfit_700Bold', fontSize: 36, lineHeight: 39, letterSpacing: -1.3, maxWidth: 640 },
+    banner: { marginHorizontal: 16, paddingTop: 22, paddingBottom: 24, gap: 10, borderBottomWidth: 1 },
+    bannerDesktop: { width: '100%', maxWidth: 668, alignSelf: 'center', marginHorizontal: 0, paddingTop: 44, paddingBottom: 34 },
+    bannerRule: { width: 36, height: 4, borderRadius: 2, marginBottom: 6 },
+    bannerLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 12, letterSpacing: 0.7, textTransform: 'uppercase' },
+    title: { fontFamily: 'Outfit_700Bold', fontSize: 36, lineHeight: 39, letterSpacing: -1.3, maxWidth: 640 },
     titleDesktop: { fontSize: 50, lineHeight: 52, letterSpacing: -2 },
-    dek: { color: '#D3DEEB', fontFamily: 'Inter_400Regular', fontSize: 16, lineHeight: 24, maxWidth: 600 },
-    byline: { color: '#B2C2D5', fontFamily: 'Inter_500Medium', fontSize: 12, lineHeight: 18, marginTop: 6 },
+    dek: { fontFamily: 'Inter_400Regular', fontSize: 16, lineHeight: 24, maxWidth: 600 },
+    byline: { fontFamily: 'Inter_500Medium', fontSize: 12, lineHeight: 18, marginTop: 6 },
     column: { width: '100%', maxWidth: 700, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 20, gap: 18 },
     eyebrow: { fontFamily: 'Inter_600SemiBold', fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' },
     answer: { borderWidth: 1, borderRadius: 18, padding: 18, gap: 8 },

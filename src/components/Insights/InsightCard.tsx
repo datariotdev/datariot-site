@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { OrvelisMark } from '@components/UI/OrvelisMark';
 import { CATEGORY_LABELS, readMinutes, type Insight } from '@lib/insights';
-import { InsightCover } from './InsightCover';
+import { InsightDataCover } from './InsightDataCover';
 import { useInsightColors } from './insightTheme';
 
 const ORVELIS_INK = '#587EB5';
@@ -22,11 +22,11 @@ export function InsightCard({ insight, columns }: { insight: Insight; columns: n
                 onPress={open}
                 style={({ pressed }) => pressed && styles.pressed}
             >
-                <View style={styles.cover}>
-                    <InsightCover insight={insight} />
-                    <View style={styles.readTag}>
-                        <Ionicons name="time-outline" size={12} color="#E6EEF9" />
-                        <Text style={styles.readTagText}>{readMinutes(insight)} min read</Text>
+                <View style={[styles.cover, { backgroundColor: c.surface, borderColor: c.line }]}>
+                    <InsightDataCover insight={insight} />
+                    <View style={[styles.readTag, { backgroundColor: c.isDark ? 'rgba(14,16,23,0.86)' : 'rgba(255,255,255,0.9)', borderColor: c.line }]}>
+                        <Ionicons name="time-outline" size={12} color={c.muted} />
+                        <Text style={[styles.readTagText, { color: c.text }]}>{readMinutes(insight)} min read</Text>
                     </View>
                 </View>
                 <View style={styles.details}>
@@ -51,10 +51,10 @@ export function InsightCard({ insight, columns }: { insight: Insight; columns: n
 const styles = StyleSheet.create({
     cell: { paddingHorizontal: 9, marginBottom: 18 },
     pressed: { opacity: 0.8 },
-    cover: { aspectRatio: 16 / 9, borderRadius: 15, overflow: 'hidden', backgroundColor: '#172132' },
-    readTag: { position: 'absolute', left: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 5,
-        backgroundColor: 'rgba(13, 23, 38, 0.72)', borderRadius: 9, paddingHorizontal: 8, paddingVertical: 4 },
-    readTagText: { color: '#E6EEF9', fontFamily: 'Inter_500Medium', fontSize: 11 },
+    cover: { aspectRatio: 16 / 9, borderRadius: 15, borderWidth: 1, overflow: 'hidden' },
+    readTag: { position: 'absolute', left: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 5,
+        borderWidth: 1, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+    readTagText: { fontFamily: 'Inter_500Medium', fontSize: 11 },
     details: { paddingTop: 11, paddingHorizontal: 1, gap: 5 },
     title: { fontFamily: 'Outfit_600SemiBold', fontSize: 18, lineHeight: 23, letterSpacing: -0.25 },
     meta: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },

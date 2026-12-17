@@ -8,8 +8,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { EVIDENCE_ICONS } from '@components/Insights/EvidenceBadge';
 import { InsightCard } from '@components/Insights/InsightCard';
-import { InsightCover } from '@components/Insights/InsightCover';
-import { useInsightColors } from '@components/Insights/insightTheme';
+import { InsightDataCover } from '@components/Insights/InsightDataCover';
+import { CATEGORY_INK, useInsightColors } from '@components/Insights/insightTheme';
 import { ClipSearchResults } from '@components/Discovery/ClipSearchResults';
 import { UserSearchResults } from '@components/Discovery/UserSearchResults';
 import { SafeAreaView } from '@components/UI/SafeAreaView';
@@ -76,6 +76,7 @@ export default function InsightsScreen() {
     const browsing = !query && !category;
     const userSearch = useUserSearch(query, user?.id);
     const featured = INSIGHTS[0];
+    const featuredInk = CATEGORY_INK[featured.category][c.isDark ? 1 : 0];
     const categories = activeCategories();
     const columns = width >= 1400 ? 3 : wide ? 2 : 1;
 
@@ -160,19 +161,23 @@ export default function InsightsScreen() {
                     {browsing && (
                         <View style={[styles.spotlight, wide && styles.spotlightWide]}>
                             <Pressable accessibilityRole="link" accessibilityLabel={`Featured: ${featured.title}`} onPress={openFeatured}
-                                style={({ pressed }) => [styles.hero, wide && styles.heroWide, pressed && styles.pressed]}>
-                                <InsightCover insight={featured} size="hero" />
-                                <Text style={styles.heroLabel}>Featured · {CATEGORY_LABELS[featured.category]}</Text>
-                                <View style={styles.heroCopy}>
-                                    <Text accessibilityRole="header" aria-level={2} style={[styles.heroTitle, wide && styles.heroTitleWide]}>{featured.title}</Text>
-                                    <Text numberOfLines={3} style={styles.heroDek}>{featured.dek}</Text>
-                                </View>
-                                <View style={styles.heroFooter}>
-                                    <Text style={styles.heroMeta}>Datariot Editorial · {readMinutes(featured)} min read · {featured.sources.length} sources</Text>
-                                    <View style={styles.heroAction}>
-                                        <Text style={styles.heroActionLabel}>Read</Text>
-                                        <Ionicons name="arrow-forward" size={15} color="#132A43" />
+                                style={({ pressed }) => [styles.hero, wide && styles.heroWide, { backgroundColor: c.surface, borderColor: c.line }, pressed && styles.pressed]}>
+                                <View style={[styles.heroText, wide && styles.heroTextWide]}>
+                                    <View style={styles.heroCopy}>
+                                        <Text style={[styles.heroLabel, { color: featuredInk }]}>Featured · {CATEGORY_LABELS[featured.category]}</Text>
+                                        <Text accessibilityRole="header" aria-level={2} style={[styles.heroTitle, wide && styles.heroTitleWide, { color: c.text }]}>{featured.title}</Text>
+                                        <Text numberOfLines={3} style={[styles.heroDek, { color: c.muted }]}>{featured.dek}</Text>
                                     </View>
+                                    <View style={[styles.heroFooter, { borderTopColor: c.line }]}>
+                                        <Text style={[styles.heroMeta, { color: c.muted }]}>Datariot Editorial · {readMinutes(featured)} min read · {featured.sources.length} sources</Text>
+                                        <View style={[styles.heroAction, { backgroundColor: c.text }]}>
+                                            <Text style={[styles.heroActionLabel, { color: c.isDark ? '#07080C' : '#FFFFFF' }]}>Read</Text>
+                                            <Ionicons name="arrow-forward" size={15} color={c.isDark ? '#07080C' : '#FFFFFF'} />
+                                        </View>
+                                    </View>
+                                </View>
+                                <View style={[styles.heroArt, wide && styles.heroArtWide, { borderColor: c.line }]}>
+                                    <InsightDataCover insight={featured} size="hero" />
                                 </View>
                             </Pressable>
                             {wide && standards}
@@ -309,17 +314,21 @@ const styles = StyleSheet.create({
     searchInput: { flex: 1, minWidth: 0, minHeight: 46, padding: 0, fontFamily: 'Inter_400Regular', fontSize: 14, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}) },
     spotlight: { marginHorizontal: 16, gap: 12 },
     spotlightWide: { flexDirection: 'row', alignItems: 'stretch', gap: 14 },
-    hero: { minHeight: 290, borderRadius: 20, overflow: 'hidden', padding: 20, justifyContent: 'space-between', gap: 18, backgroundColor: '#111B29' },
-    heroWide: { flex: 2.2, minWidth: 0, minHeight: 320, paddingHorizontal: 24, paddingVertical: 20 },
-    heroLabel: { color: '#BFD9F4', fontFamily: 'Inter_600SemiBold', fontSize: 12, lineHeight: 17 },
+    hero: { borderRadius: 20, borderWidth: 1, overflow: 'hidden', flexDirection: 'column-reverse' },
+    heroWide: { flex: 2.2, minWidth: 0, minHeight: 340, flexDirection: 'row' },
+    heroText: { padding: 20, gap: 18, justifyContent: 'space-between' },
+    heroTextWide: { flex: 1.1, minWidth: 0, paddingHorizontal: 26, paddingVertical: 24 },
+    heroArt: { position: 'relative', height: 340, borderBottomWidth: 1 },
+    heroArtWide: { flex: 1, minWidth: 0, height: '100%', borderBottomWidth: 0, borderLeftWidth: 1 },
+    heroLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 11.5, lineHeight: 16, letterSpacing: 0.9, textTransform: 'uppercase' },
     heroCopy: { gap: 10, maxWidth: 560 },
-    heroTitle: { color: '#F5F8FC', fontFamily: 'Outfit_600SemiBold', fontSize: 29, lineHeight: 32, letterSpacing: -0.9 },
-    heroTitleWide: { fontSize: 37, lineHeight: 39, letterSpacing: -1.35 },
-    heroDek: { color: '#C9D6E6', fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21 },
-    heroFooter: { borderTopWidth: 1, borderTopColor: '#394959', paddingTop: 11, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-    heroMeta: { color: '#B7C6D7', fontFamily: 'Inter_500Medium', fontSize: 12 },
-    heroAction: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 10, paddingHorizontal: 12, minHeight: 40, backgroundColor: '#D5E6FA' },
-    heroActionLabel: { color: '#132A43', fontFamily: 'Inter_600SemiBold', fontSize: 13 },
+    heroTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 30, lineHeight: 33, letterSpacing: -0.9 },
+    heroTitleWide: { fontSize: 38, lineHeight: 41, letterSpacing: -1.4 },
+    heroDek: { fontFamily: 'Inter_400Regular', fontSize: 14.5, lineHeight: 22 },
+    heroFooter: { borderTopWidth: 1, paddingTop: 13, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+    heroMeta: { fontFamily: 'Inter_500Medium', fontSize: 12, flexShrink: 1 },
+    heroAction: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 999, paddingHorizontal: 16, minHeight: 40 },
+    heroActionLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
     standards: { borderRadius: 23, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 13 },
     standardsWide: { flex: 1, minWidth: 0, justifyContent: 'center', paddingHorizontal: 17, paddingVertical: 16 },
     standardsTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 22, letterSpacing: -0.35, marginBottom: 5 },
