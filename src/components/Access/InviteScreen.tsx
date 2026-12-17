@@ -86,7 +86,7 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
                     {inviter && !user ? <View style={[s.from, { borderColor: c.line, backgroundColor: c.box }]}>
                         {inviter.avatar_url ? <Image source={{ uri: inviter.avatar_url }} style={s.avatar} /> : <View style={[s.avatar, { backgroundColor: c.plate, alignItems: 'center', justifyContent: 'center' }]}><Text style={{ color: c.onPlate }}>{(inviter.name ?? '?').slice(0, 1).toUpperCase()}</Text></View>}
                         <Text numberOfLines={1} style={[s.fromText, { color: c.text }]}><Text style={{ fontWeight: '700' }}>{inviter.name}</Text> invited you{inviter.username ? <Text style={{ color: c.faint }}>  @{inviter.username}</Text> : null}</Text>
-                    </View> : <View style={s.kicker}><View style={[s.mark, { backgroundColor: c.mark }]} /><Text style={[s.mono, { color: c.text, fontWeight: '700' }]}>00</Text><Text style={[s.mono, { color: c.faint }]}>SHORT-FORM VIDEO</Text></View>}
+                    </View> : null}
                     <Text style={[s.title, wide && s.titleWide, { color: c.text }]}>{user ? 'One step left.' : inviter ? 'You’re invited.' : 'Short videos.'}</Text>
                     <PixelDecode text={user ? 'Your code.' : inviter ? 'Welcome in.' : 'Sharper minds.'} style={[s.title, wide && s.titleWide]}
                         plate={c.plate} ink={c.onPlate} noise={p.isDark ? '#365A80' : '#9DB7E3'} glint={p.isDark ? 1 : 0.45} notch={c.bg} />
