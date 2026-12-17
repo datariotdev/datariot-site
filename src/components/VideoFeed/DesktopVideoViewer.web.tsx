@@ -8,6 +8,7 @@ import { OrvelisMark } from '../UI/OrvelisMark';
 import { CommentsModal } from './CommentsModal';
 import { DeepDiveModal } from './DeepDiveModal';
 import { MoreOptionsModal } from './MoreOptionsModal';
+import { enterVideoFullscreen, isVideoFullscreen } from '../../lib/utils/videoFullscreen';
 import { encodeVideoUrl } from '../../lib/utils/url';
 import { adjacentDesktopVideoId, createDesktopWheelGesture } from '../../lib/utils/desktopVideoNavigation';
 import type { Video } from '../../lib/supabase/hooks/useVideos';
@@ -16,10 +17,10 @@ import type { FullScreenVideoModalProps } from './FullScreenVideoModal';
 import { LabModal } from '../WhatIf/Lab';
 import { defaults, matchClip, modelFor, type LabId } from '../WhatIf/model';
 
-type PlayerHandle = { toggle: () => void; restart: () => void; seek: (seconds: number) => void };
+type PlayerHandle = { videoElement: () => HTMLVideoElement | null; toggle: () => void; restart: () => void; seek: (seconds: number) => void };
 type PlayerProps = {
     video: Video; active: boolean; muted: boolean; rate: number; clear: boolean;
-    onToggleMute: () => void; onTime: (seconds: number) => void;
+    onFullscreen: () => void; onToggleMute: () => void; onTime: (seconds: number) => void;
 };
 function time(seconds: number) {
     const value = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
@@ -31,7 +32,7 @@ function Icon({ name, size = 20 }: { name: React.ComponentProps<typeof Feather>[
 }
 
 const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlayer({
-    video, active, muted, rate, clear, onToggleMute, onTime,
+    video, active, muted, rate, clear, onFullscreen, onToggleMute, onTime,
 }, ref) {
     const media = useRef<HTMLVideoElement>(null);
     const [paused, setPaused] = useState(false);
@@ -54,7 +55,7 @@ const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlay
         onTime(element.currentTime);
     };
     useImperativeHandle(ref, () => ({
-        toggle, seek,
+        toggle, seek, videoElement: () => media.current,
         restart: () => { seek(0); play(); },
     }));
     useEffect(() => {
@@ -81,7 +82,7 @@ const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlay
         <div className="dv-canvas" aria-busy={!failed && (!loaded || buffering)}>
             <video ref={media} src={encodeVideoUrl(video.videoUrl) || undefined}
                 poster={video.thumbnailUrl || undefined} autoPlay={active} muted={muted} loop playsInline preload="auto"
-                aria-label={video.title} onClick={toggle}
+                aria-label={video.title} onClick={() => { if (!isVideoFullscreen()) toggle(); }}
                 onLoadedMetadata={readDuration} onDurationChange={readDuration}
                 onCanPlay={() => { setLoaded(true); setBuffering(false); }}
                 onPlaying={() => { setLoaded(true); setBuffering(false); setPaused(false); }}
@@ -105,6 +106,9 @@ const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlay
             <input className="dv-seek" type="range" aria-label="Video position" min={0} max={duration || 1}
                 step={0.1} value={Math.min(position, duration || 0)} disabled={!duration} onChange={event => seek(Number(event.target.value))} />
             <output className="dv-time">{time(position)} <span>/ {time(duration)}</span></output>
+            <button className="dv-control" aria-label="Full screen" title="Full screen" onClick={onFullscreen}>
+                <Icon name="maximize" size={18} />
+            </button>
         </div>}
     </div>;
 });
@@ -122,6 +126,7 @@ export function DesktopVideoViewer({
     const [rate, setRate] = useState(1);
     const [clear, setClear] = useState(false);
     const [options, setOptions] = useState(openOptionsOnMount);
+    const [fullscreenFailed, setFullscreenFailed] = useState(false);
     const [comments, setComments] = useState<{ id: string; compose: boolean } | null>(null);
     const [analysis, setAnalysis] = useState<{ video: Video; seconds: number } | null>(null);
     const player = useRef<PlayerHandle>(null);
@@ -159,6 +164,7 @@ export function DesktopVideoViewer({
         if (!element) return;
         const wheelStep = createDesktopWheelGesture();
         const onWheel = (event: WheelEvent) => {
+            if (isVideoFullscreen()) return;
             if (event.ctrlKey || event.metaKey) return;
             if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
             if ((event.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return;
@@ -172,6 +178,7 @@ export function DesktopVideoViewer({
     useEffect(() => {
         if (locked) return;
         const onKeyDown = (event: KeyboardEvent) => {
+            if (isVideoFullscreen()) return;
             if (event.ctrlKey || event.metaKey || event.altKey) return;
             const target = event.target as HTMLElement | null;
             if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
@@ -183,8 +190,22 @@ export function DesktopVideoViewer({
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [locked, navigate]);
+    const closeOptions = () => { setFullscreenFailed(false); setOptions(false); };
+    const openFullscreen = async () => {
+        closeOptions();
+        try {
+            await enterVideoFullscreen(player.current?.videoElement() ?? null, element => {
+                setMuted(element.muted);
+                setRate(element.playbackRate);
+            });
+        } catch {
+            setFullscreenFailed(true);
+            setOptions(true);
+        }
+    };
     const closeTop = () => {
-        if (options) setOptions(false);
+        if (isVideoFullscreen()) return;
+        if (options) closeOptions();
         else if (clear) setClear(false);
         else onClose();
     };
@@ -230,7 +251,7 @@ export function DesktopVideoViewer({
             </header> : <button className="dv-restore" aria-label="Restore video controls" onClick={() => setClear(false)}><Icon name="minimize" /></button>}
             {video ? <div className="dv-layout">
                 <div className="dv-media" ref={canvas}>
-                    <DesktopPlayer key={video.id} ref={player} video={video} active={!locked} muted={muted} rate={rate} clear={clear}
+                    <DesktopPlayer key={video.id} ref={player} video={video} onFullscreen={openFullscreen} active={!locked} muted={muted} rate={rate} clear={clear}
                         onToggleMute={() => setMuted(value => !value)} onTime={seconds => { playback.current = seconds; }} />
                 </div>
                 {!clear && <aside className="dv-details">
@@ -240,7 +261,7 @@ export function DesktopVideoViewer({
                                 <img src={video.avatarUrl} alt="" onError={event => { event.currentTarget.style.visibility = 'hidden'; }} />}</span>
                             <span>{author}</span>
                         </button>
-                        <button className="dv-control" aria-label="More video options" onClick={() => setOptions(true)}><Icon name="more-horizontal" /></button>
+                        <button className="dv-control" aria-label="More video options" onClick={() => { setFullscreenFailed(false); setOptions(true); }}><Icon name="more-horizontal" /></button>
                     </div>
                     {video.category && <span className="dv-category">{video.category}</span>}
                     <h1 className="dv-title" key={video.id}>{video.title}</h1>
@@ -275,7 +296,8 @@ export function DesktopVideoViewer({
                     </div>
                 </aside>}
             </div> : <div className="dv-empty"><p>No videos to play.</p><button onClick={onClose}>Back to feed</button></div>}
-            {options && video && <MoreOptionsModal video={video} muted={muted} rate={rate} onClose={() => setOptions(false)}
+            {options && video && <MoreOptionsModal video={video} muted={muted} rate={rate} onClose={closeOptions}
+                onFullscreen={openFullscreen} fullscreenFailed={fullscreenFailed}
                 onClearDisplay={() => { setOptions(false); setClear(true); }}
                 onRestart={() => { setOptions(false); player.current?.restart(); }}
                 onToggleMute={() => { setOptions(false); setMuted(value => !value); }}

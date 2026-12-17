@@ -18,6 +18,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import { useEventListener } from 'expo';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useIsFocused } from 'expo-router';
+import { enterVideoFullscreen, isVideoFullscreen } from '../../lib/utils/videoFullscreen';
 import { encodeVideoUrl } from '../../lib/utils/url';
 import { editorialPresentation, getEditorialFrameLayout } from '../../lib/utils/editorialPresentation';
 import { theme } from '../../design-system/theme';
@@ -72,6 +73,8 @@ function FullScreenVideoItem({
     onSave,
     onComposeComment,
     onMore,
+    videoRef,
+    onFullscreen,
     onExperiment,
     onPlaybackTime,
     seekTo,
@@ -91,6 +94,8 @@ function FullScreenVideoItem({
     onSave: () => void;
     onComposeComment: () => void;
     onMore: () => void;
+    videoRef?: React.Ref<VideoView>;
+    onFullscreen: () => void;
     onExperiment: (id: LabId) => void;
     onPlaybackTime: (videoId: string, seconds: number) => void;
     seekTo?: { seconds: number; nonce: number };
@@ -158,6 +163,7 @@ function FullScreenVideoItem({
     });
 
     const togglePlayback = () => {
+        if (isVideoFullscreen()) return;
         setIsPaused(!isPaused);
     };
 
@@ -211,7 +217,10 @@ function FullScreenVideoItem({
                         onPress={togglePlayback}
                     >
                         <VideoView
+                            ref={videoRef}
                             player={player}
+                            playsInline
+                            fullscreenOptions={{ enable: true }}
                             style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]}
                             contentFit="contain"
                             nativeControls={false}
@@ -343,6 +352,7 @@ function FullScreenVideoItem({
                 onSave={onSave}
                 onComposeComment={onComposeComment}
                 onMore={onMore}
+                onFullscreen={onFullscreen}
             />}
         </View>
     );
@@ -350,8 +360,14 @@ function FullScreenVideoItem({
 
 export function FullScreenVideoModal(props: FullScreenVideoModalProps) {
     const { width } = useLayoutViewport();
+    // Rotating a fullscreen phone can cross the desktop breakpoint. Keep the playing video mounted.
+    const wide = Platform.OS === 'web' && width > 768;
+    const [desktop, setDesktop] = useState(wide);
+    useEffect(() => {
+        if (!props.visible || !isVideoFullscreen()) setDesktop(wide);
+    }, [props.visible, wide]);
     if (!props.visible) return null;
-    if (Platform.OS === 'web' && width > 768) {
+    if (desktop) {
         return <DesktopVideoViewer key={props.initialVideoId ?? 'feed'} {...props} />;
     }
     return <FullScreenVideoSession key={props.initialVideoId ?? 'feed'} {...props} />;
@@ -370,10 +386,9 @@ function FullScreenVideoSession({
 }: FullScreenVideoModalProps) {
     const insets = useSafeAreaInsets();
     const router = useRouter();
-    const { width, height: windowHeight } = useLayoutViewport();
-    const desktop = Platform.OS === 'web' && width > 768;
-    const frameHeight = desktop ? windowHeight : Math.max(1, Math.min(480, (windowHeight - 32) * 9 / 16, width - 32)) * 16 / 9;
-    const frameWidth = desktop ? Math.max(1, Math.min(520, windowHeight * 9 / 16, width)) : Math.max(1, Math.min(480, (windowHeight - 32) * 9 / 16, width - 32));
+    const [listStart, setListStart] = useState<{ index: number; version: number }>();
+    const [expanded, setExpanded] = useState(false);
+    const exitingClip = useRef<string | null>(null);
     const [viewportHeight, setViewportHeight] = useState(0);
     const initialIndex = Math.max(0, videos.findIndex((video) => video.id === initialVideoId));
     const [viewableIndex, setViewableIndex] = useState<number | null>(null);
@@ -394,7 +409,46 @@ function FullScreenVideoSession({
     const moreOptionsVideo = videos.find(item => item.id === moreOptionsId);
     const [lab, setLab] = useState<{ video: FeedVideo; id: LabId } | null>(null);
     const playerIsVisible = !lab && !commentSheet && !moreOptionsVideo && !deepDiveVideo;
-    const closeOptions = () => setMoreOptionsId(null);
+    const activeVideo = useRef<VideoView>(null);
+    const [fullscreenFailed, setFullscreenFailed] = useState(false);
+    const closeOptions = () => { setFullscreenFailed(false); setMoreOptionsId(null); };
+    const openFullscreen = async () => {
+        const view = activeVideo.current;
+        const id = videos[activeIndex]?.id;
+        if (!id) return;
+        closeOptions();
+        try {
+            if (!view) throw new Error('Video unavailable');
+            if (Platform.OS === 'web') {
+                // Freeze the list under the native player so a resize cannot recycle the playing row.
+                setExpanded(true);
+                await enterVideoFullscreen(view.nativeRef.current, element => {
+                    exitingClip.current = id;
+                    setExpanded(false);
+                    setMuted(element.muted);
+                    setRate(element.playbackRate);
+                });
+            } else {
+                await view.enterFullscreen();
+            }
+        } catch {
+            setExpanded(false);
+            setFullscreenFailed(true);
+            setMoreOptionsId(id);
+        }
+    };
+    const resizeFrame = (height: number) => {
+        if (expanded || height === viewportHeight) return;
+        // Rebase the paged list if the browser returns at a different height.
+        // Otherwise the previous pixel offset can point to an entirely different clip.
+        const element = activeVideo.current?.nativeRef.current as HTMLVideoElement | null;
+        if (element && activeIndex > 0 && exitingClip.current === videos[activeIndex]?.id) {
+            setSeekRequest({ id: videos[activeIndex].id, seconds: element.currentTime, nonce: Date.now() });
+            setListStart(previous => ({ index: activeIndex, version: (previous?.version ?? 0) + 1 }));
+        }
+        exitingClip.current = null;
+        setViewportHeight(height);
+    };
     const toggleMute = () => setMuted(current => !current);
     const openAnalysis = (video: FeedVideo) => {
         setAnalysisSeconds(playbackTime.current.videoId === video.id ? playbackTime.current.seconds : 0);
@@ -411,42 +465,23 @@ function FullScreenVideoSession({
     }, []);
 
     const handleBack = () => {
+        if (isVideoFullscreen()) return;
         if (moreOptionsVideo) closeOptions();
         else if (clearDisplay) setClearDisplay(false);
         else onClose();
     };
 
-    useEffect(() => {
-        if (!desktop || !isFocused) return;
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                onClose();
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [desktop, isFocused, onClose]);
-
     return (
         <Modal
             visible={isFocused}
-            transparent={desktop}
             animationType="fade"
             onRequestClose={handleBack}
         >
             <StatusBar barStyle="light-content" />
-            <GestureHandlerRootView style={[styles.container, desktop && styles.desktopContainer]}>
-                {desktop && (
-                    <Pressable
-                        style={StyleSheet.absoluteFill}
-                        onPress={onClose}
-                        accessibilityRole="button"
-                        accessibilityLabel="Close video"
-                    />
-                )}
-                <View style={[styles.frame, desktop ? { width: frameWidth, height: frameHeight, flexShrink: 0, borderRadius: 0 } : styles.mobileFrame]}
+            <GestureHandlerRootView style={styles.container}>
+                <View style={[styles.frame, expanded ? { width: '100%', height: viewportHeight } : styles.mobileFrame]}
                     accessibilityElementsHidden={!!moreOptionsVideo} importantForAccessibility={moreOptionsVideo ? 'no-hide-descendants' : 'auto'}
-                    aria-hidden={!!moreOptionsVideo} onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}>
+                    aria-hidden={!!moreOptionsVideo} onLayout={(event) => resizeFrame(event.nativeEvent.layout.height)}>
                 {clearDisplay ? (
                     <Pressable accessibilityRole="button" accessibilityLabel="Restore video controls" onPress={() => setClearDisplay(false)}
                         style={[styles.iconButton, styles.restoreButton, { top: Math.max(insets.top, 8) }]}>
@@ -484,7 +519,9 @@ function FullScreenVideoSession({
                 </View>}
 
                 {viewportHeight > 0 && <FlatList
-                    initialScrollIndex={initialIndex}
+                    key={listStart?.version ?? 0}
+                    scrollEnabled={!expanded}
+                    initialScrollIndex={listStart?.index ?? initialIndex}
                     data={videos}
                     keyExtractor={item => item.id}
                     pagingEnabled
@@ -504,6 +541,8 @@ function FullScreenVideoSession({
                     renderItem={({ item, index }) => (
                         <FullScreenVideoItem
                             item={item}
+                            videoRef={index === activeIndex ? activeVideo : undefined}
+                            onFullscreen={openFullscreen}
                             isActive={index === activeIndex && isFocused && playerIsVisible}
                             height={viewportHeight}
                             topPadding={clearDisplay ? 0 : Math.max(insets.top, 8) + 52}
@@ -532,6 +571,8 @@ function FullScreenVideoSession({
                         muted={muted}
                         rate={rate}
                         onClose={closeOptions}
+                        onFullscreen={openFullscreen}
+                        fullscreenFailed={fullscreenFailed}
                         onClearDisplay={() => { closeOptions(); setClearDisplay(true); }}
                         onRestart={() => { closeOptions(); setRestart({ id: moreOptionsVideo.id }); }}
                         onToggleMute={() => { closeOptions(); toggleMute(); }}
@@ -569,7 +610,6 @@ function FullScreenVideoSession({
 
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#08090D' },
-    desktopContainer: { alignItems: 'center', justifyContent: 'center' },
     frame: { minHeight: 0, position: 'relative', overflow: 'hidden', backgroundColor: '#08090D' },
     mobileFrame: { flex: 1, width: '100%' },
     page: { width: '100%', backgroundColor: '#08090D', overflow: 'hidden' },

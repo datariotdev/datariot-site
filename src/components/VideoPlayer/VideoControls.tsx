@@ -26,6 +26,7 @@ interface VideoControlsProps {
     onSave: () => void;
     onComposeComment: () => void;
     onMore: () => void;
+    onFullscreen: () => void;
 }
 
 function formatTime(millis: number) {
@@ -38,7 +39,7 @@ const countFormat = new Intl.NumberFormat('en', { notation: 'compact', maximumFr
 export function VideoControls({
     attribution, companion, bottomPadding, title, hashtag, credit, flatBackground = false,
     currentTime, duration, onSeek, likes, comments, saved,
-    isLiked, isSaved, onLike, onComment, onSave, onComposeComment, onMore,
+    isLiked, isSaved, onLike, onComment, onSave, onComposeComment, onMore, onFullscreen,
 }: VideoControlsProps) {
     const [expanded, setExpanded] = useState(false);
     const [hasLongCaption, setHasLongCaption] = useState(false);
@@ -140,6 +141,9 @@ export function VideoControls({
                         />
                     </View>
                     <Text style={styles.time}>{formatTime(displayTime)}</Text>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Full screen" style={styles.fullscreen} onPress={onFullscreen}>
+                        <Ionicons name="expand-outline" size={20} color="#FFF" />
+                    </Pressable>
                 </View>
             </View>
         </View>
@@ -178,6 +182,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 43,
         paddingHorizontal: 14, width: '100%', maxWidth: 560, alignSelf: 'center',
     },
+    fullscreen: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
     sliderArea: { flex: 1, height: 43, justifyContent: 'center' },
     slider: { ...StyleSheet.absoluteFill },
     track: { height: 4, borderRadius: 2, backgroundColor: '#303236', overflow: 'hidden' },

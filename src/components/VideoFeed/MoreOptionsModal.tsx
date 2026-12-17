@@ -14,6 +14,8 @@ interface Props {
     muted: boolean;
     rate: number;
     onClose: () => void;
+    onFullscreen: () => void;
+    fullscreenFailed: boolean;
     onClearDisplay: () => void;
     onRestart: () => void;
     onToggleMute: () => void;
@@ -24,7 +26,7 @@ interface Props {
 }
 
 export function MoreOptionsModal({
-    video, muted, rate, onClose, onClearDisplay, onRestart, onToggleMute, onRateChange, onComments, onAuthor, onDeepDive,
+    video, muted, rate, onClose, onFullscreen, fullscreenFailed, onClearDisplay, onRestart, onToggleMute, onRateChange, onComments, onAuthor, onDeepDive,
 }: Props) {
     const p = usePalette();
     const insets = useSafeAreaInsets();
@@ -57,7 +59,11 @@ export function MoreOptionsModal({
     const actions: {
         icon: React.ComponentProps<typeof Feather>['name']; title: string; detail?: string; onPress: () => void; disabled?: boolean;
     }[] = [
-        { icon: 'maximize', title: 'Clear display', detail: 'Watch with the controls hidden', onPress: onClearDisplay },
+        {
+            icon: 'maximize', title: 'Full screen', onPress: onFullscreen,
+            detail: fullscreenFailed ? 'Couldn’t open full screen. Try again or use Clear display.' : undefined,
+        },
+        { icon: 'eye-off', title: 'Clear display', detail: 'Watch with the controls hidden', onPress: onClearDisplay },
         {
             icon: 'download',
             title: downloadState === 'pending' ? 'Downloading video…' : 'Download video',
