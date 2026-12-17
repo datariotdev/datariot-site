@@ -1,9 +1,13 @@
-import React, { useState, type ReactNode } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import React, { type ReactNode } from 'react';
+import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { CATEGORY_LABELS, INSIGHTS } from '../../lib/insights';
 import { OrvelisMark } from '../UI/OrvelisMark';
+import { VideoThumbnail } from '../VideoFeed/VideoThumbnail';
+import { useVideos, type Video } from '../../lib/supabase/hooks/useVideos';
+import type { Clip } from './OrvelisVideoPicker';
 import { LOGO_INK } from '../Navigation/navigationColors';
 
 export function orvelisPalette(dark: boolean) {
@@ -59,65 +63,101 @@ export function OrvelisGuide({ dark }: { dark: boolean }) {
 }
 
 type Props = {
-  dark: boolean; compact: boolean; composer: ReactNode;
+  dark: boolean; compact: boolean;
+  /** Rendered under the hero on wide screens; on phones the composer sits at the bottom instead. */
+  composer: ReactNode | null;
   context: 'video' | 'article' | null;
   onChoosePrompt: (prompt: string) => void;
+  onChooseClip: (clip: Clip) => void;
+  onBrowseVideos: () => void;
 };
 
-export function OrvelisWelcome({ dark, compact, composer, context, onChoosePrompt }: Props) {
+function Section({ title, action, onAction, color, actionColor }: { title: string; action?: string; onAction?: () => void; color: string; actionColor: string }) {
+  return <View style={styles.sectionRow}>
+    <Text accessibilityRole="header" style={[styles.section, { color }]}>{title}</Text>
+    {action && <Pressable accessibilityRole="button" hitSlop={8} onPress={onAction}>
+      <Text style={[styles.sectionAction, { color: actionColor }]}>{action}</Text>
+    </Pressable>}
+  </View>;
+}
+
+/** Popular clips to start from: tapping one attaches it to the chat. */
+function ClipShelf({ dark, clips, onChooseClip, onBrowseVideos }: { dark: boolean; clips: Video[]; onChooseClip: (clip: Clip) => void; onBrowseVideos: () => void }) {
+  const c = orvelisPalette(dark);
+  return <View style={styles.block}>
+    <Section title="Ask about a clip" action="All videos" onAction={onBrowseVideos} color={c.muted} actionColor={c.accent} />
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelf}>
+      {clips.map(video => (
+        <Pressable key={video.id} accessibilityRole="button" accessibilityLabel={'Ask Orvelis about ' + video.title}
+          onPress={() => onChooseClip({ id: video.id, title: video.title })}
+          style={({ pressed }) => [styles.clip, { backgroundColor: c.wash, opacity: pressed ? .8 : 1, transform: [{ scale: pressed ? .97 : 1 }] }]}>
+          <VideoThumbnail title={video.title} thumbnailUrl={video.thumbnailUrl} videoUrl={video.videoUrl} />
+          <LinearGradient pointerEvents="none" colors={['rgba(8,14,24,0)', 'rgba(8,14,24,0.82)']} style={styles.clipShade} />
+          <View pointerEvents="none" style={styles.clipCopy}>
+            <Text numberOfLines={3} style={styles.clipTitle}>{video.title}</Text>
+          </View>
+          <View pointerEvents="none" style={styles.clipAsk}>
+            <OrvelisMark size={12} color="#FFFFFF" coreColor="#9CC0EA" mode="static" />
+          </View>
+        </Pressable>
+      ))}
+    </ScrollView>
+  </View>;
+}
+
+export function OrvelisWelcome({ dark, compact, composer, context, onChoosePrompt, onChooseClip, onBrowseVideos }: Props) {
   const router = useRouter();
   const c = orvelisPalette(dark);
-  const [showArticles, setShowArticles] = useState(false);
   const examples = context === 'video' ? videoQuestions : context === 'article' ? articleQuestions : questions;
+  const { videos } = useVideos({ type: 'trending' });
+  const clips = context ? [] : videos.filter(v => v.thumbnailUrl || v.videoUrl).slice(0, 8);
   return (
     <View style={styles.container}>
-      {!compact && <View style={styles.hero}>
+      {!compact && <View style={[styles.hero, !composer && styles.heroTight]}>
         <View style={styles.wordmark} accessibilityRole="header" accessibilityLabel="Orvelis">
-          <OrvelisMark size={46} color={c.ink} coreColor="#81A8D6" mode="static" />
-          <Text style={[styles.title, { color: c.ink }]}>orvelis</Text>
+          <OrvelisMark size={composer ? 46 : 36} color={c.ink} coreColor="#81A8D6" mode="static" />
+          <Text style={[styles.title, !composer && styles.titleTight, { color: c.ink }]}>orvelis</Text>
         </View>
         <Text style={[styles.subtitle, { color: c.muted }]}>
           {context === 'video' ? 'What would you like to know about this clip?' :
             context === 'article' ? 'What would you like to know about this article?' :
-              'Ask a question or pick a video to explore.'}
+              'Ask anything, or start from a clip.'}
         </Text>
       </View>}
       {composer}
-      {!compact && <View style={styles.examples}>
-        <Text accessibilityRole="header" style={[styles.section, { color: c.muted }]}>Try asking</Text>
-        {examples.map(([icon, title, question], index) => (
-          <Pressable key={title} accessibilityRole="button" accessibilityLabel={title + '. ' + question}
-            accessibilityHint="Fills in the question for you to edit" onPress={() => onChoosePrompt(question)}
-            style={({ pressed }) => [styles.row, { borderTopWidth: index ? 1 : 0, borderColor: c.line, opacity: pressed ? 0.58 : 1 }]}>
-            <Feather name={icon} size={18} color={c.accent} />
-            <View style={styles.copy}>
-              <Text style={[styles.label, { color: c.ink }]}>{title}</Text>
-              <Text style={[styles.detail, { color: c.muted }]}>{question}</Text>
-            </View>
-            <Feather name="arrow-up-left" size={17} color={c.muted} />
-          </Pressable>
-        ))}
-        {!context && <>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: showArticles }}
-            onPress={() => setShowArticles(open => !open)}
-            style={({ pressed }) => [styles.articleToggle, { borderColor: c.line, opacity: pressed ? 0.6 : 1 }]}>
-            <Feather name="book-open" size={18} color={c.accent} />
-            <Text style={[styles.label, { flex: 1, color: c.ink }]}>Discuss an article</Text>
-            <Feather name={showArticles ? 'chevron-up' : 'chevron-down'} size={17} color={c.muted} />
-          </Pressable>
-          {showArticles && INSIGHTS.map(item => (
-            <Pressable key={item.slug} accessibilityRole="button" accessibilityLabel={'Discuss ' + item.title}
-              onPress={() => router.push({ pathname: '/ai', params: { insight: item.slug } })}
-              style={({ pressed }) => [styles.article, { opacity: pressed ? .6 : 1 }]}>
-              <View style={styles.copy}>
-                <Text style={[styles.label, { color: c.ink }]}>{item.title}</Text>
-                <Text style={[styles.detail, { color: c.muted }]}>{CATEGORY_LABELS[item.category]} · {item.sources.length} sources</Text>
-              </View>
-              <Feather name="arrow-up-right" size={16} color={c.muted} />
-            </Pressable>
-          ))}
-        </>}
-      </View>}
+      {!compact && <>
+        {clips.length > 0 && <ClipShelf dark={dark} clips={clips} onChooseClip={onChooseClip} onBrowseVideos={onBrowseVideos} />}
+        <View style={styles.block}>
+          <Section title={clips.length ? 'Or ask about anything' : 'Try asking'} color={c.muted} actionColor={c.accent} />
+          <View style={[styles.prompts, { borderColor: c.line, backgroundColor: c.surface }]}>
+            {examples.map(([icon, title, question], index) => (
+              <Pressable key={title} accessibilityRole="button" accessibilityLabel={title + '. ' + question}
+                accessibilityHint="Fills in the question for you to edit" onPress={() => onChoosePrompt(question)}
+                style={({ pressed }) => [styles.row, { borderTopWidth: index ? 1 : 0, borderColor: c.line, backgroundColor: pressed ? c.wash : 'transparent' }]}>
+                <View style={[styles.icon, { backgroundColor: c.wash }]}><Feather name={icon} size={15} color={c.accent} /></View>
+                <View style={styles.copy}>
+                  <Text style={[styles.detail, { color: c.muted }]}>{title}</Text>
+                  <Text style={[styles.label, { color: c.ink }]}>{question}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+        {!context && INSIGHTS.length > 0 && <View style={styles.block}>
+          <Section title="Discuss an article" action="Insights" onAction={() => router.push('/insights')} color={c.muted} actionColor={c.accent} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelf}>
+            {INSIGHTS.map(item => (
+              <Pressable key={item.slug} accessibilityRole="button" accessibilityLabel={'Discuss ' + item.title}
+                onPress={() => router.push({ pathname: '/ai', params: { insight: item.slug } })}
+                style={({ pressed }) => [styles.article, { borderColor: c.line, backgroundColor: pressed ? c.wash : c.surface }]}>
+                <Text style={[styles.kicker, { color: c.accent }]}>{CATEGORY_LABELS[item.category]}</Text>
+                <Text numberOfLines={3} style={[styles.articleTitle, { color: c.ink }]}>{item.title}</Text>
+                <Text style={[styles.detail, { color: c.muted, marginTop: 'auto' }]}>{item.sources.length} sources</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>}
+      </>}
     </View>
   );
 }
@@ -125,17 +165,30 @@ export function OrvelisWelcome({ dark, compact, composer, context, onChoosePromp
 const styles = StyleSheet.create({
   container: { width: '100%', maxWidth: 660, alignSelf: 'center' },
   hero: { alignItems: 'center', paddingBottom: 24 },
+  heroTight: { paddingBottom: 4 },
   wordmark: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: 46, fontFamily: 'Outfit_500Medium', lineHeight: 55, letterSpacing: -2 },
-  subtitle: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 7 },
-  examples: { marginTop: 22, paddingHorizontal: 6 },
-  section: { fontSize: 13, fontFamily: 'Inter_500Medium', lineHeight: 19, marginBottom: 6 },
-  row: { flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 12, minHeight: 66 },
-  copy: { flex: 1, gap: 3 },
+  titleTight: { fontSize: 36, lineHeight: 44, letterSpacing: -1.5 },
+  subtitle: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 6 },
+  block: { marginTop: 26 },
+  sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10, paddingHorizontal: 2 },
+  section: { fontSize: 13, fontFamily: 'Inter_500Medium', lineHeight: 19 },
+  sectionAction: { fontSize: 13, fontFamily: 'Inter_500Medium' },
+  shelf: { gap: 10, paddingRight: 16 },
+  clip: { width: 118, height: 168, borderRadius: 16, overflow: 'hidden' },
+  clipShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%' },
+  clipCopy: { position: 'absolute', left: 10, right: 10, bottom: 10 },
+  clipTitle: { color: '#FFFFFF', fontSize: 12.5, lineHeight: 16, fontFamily: 'Inter_600SemiBold', letterSpacing: -.15 },
+  clipAsk: { position: 'absolute', top: 8, right: 8, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8,14,24,0.45)' },
+  prompts: { borderWidth: 1, borderRadius: 18, overflow: 'hidden' },
+  row: { flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 11, paddingHorizontal: 14, minHeight: 60 },
+  icon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  copy: { flex: 1, gap: 1 },
   label: { fontSize: 14, lineHeight: 20, fontFamily: 'Inter_500Medium', letterSpacing: -.18 },
-  detail: { fontSize: 13, lineHeight: 19, fontFamily: 'Inter_400Regular', letterSpacing: -.12 },
-  articleToggle: { flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 54, borderTopWidth: 1 },
-  article: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 32, paddingVertical: 10 },
+  detail: { fontSize: 12, lineHeight: 17, fontFamily: 'Inter_400Regular', letterSpacing: -.1 },
+  article: { width: 210, minHeight: 132, borderWidth: 1, borderRadius: 16, padding: 14, gap: 6 },
+  kicker: { fontSize: 10.5, letterSpacing: 1.1, fontFamily: 'Inter_600SemiBold', textTransform: 'uppercase' },
+  articleTitle: { fontSize: 14.5, lineHeight: 20, fontFamily: 'Outfit_500Medium', letterSpacing: -.2 },
   step: { flexDirection: 'row', gap: 14, paddingVertical: 10 },
   number: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
 });

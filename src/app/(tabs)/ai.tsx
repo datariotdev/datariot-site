@@ -89,7 +89,10 @@ export default function AIScreen() {
   }, []);
 
   const bottomTabHeight = 52 + Math.max(insets.bottom, 8);
-  const bottomComposerMargin = Platform.OS === 'web' && width > 768 ? 24 : keyboardOpen ? 8 : bottomTabHeight + 8;
+  const wide = Platform.OS === 'web' && width > 768;
+  const bottomComposerMargin = wide ? 24 : keyboardOpen ? 8 : bottomTabHeight + 8;
+  // Phones keep the composer within thumb reach; wide screens centre it under the wordmark.
+  const composerInline = isWelcome && wide;
 
   const newChat = useCallback(() => {
     if (messages.length) setHistory(prev => [messages, ...prev]);
@@ -134,7 +137,7 @@ export default function AIScreen() {
   const compact = keyboardOpen;
   const canSend = !!draft.trim() && !loading;
   const composer = (
-    <View style={[styles.composer, { backgroundColor: surface, borderColor: inputFocused ? accent : border, marginHorizontal: isWelcome ? 0 : 16 }]}>
+    <View style={[styles.composer, { backgroundColor: surface, borderColor: inputFocused ? accent : border, marginHorizontal: composerInline ? 0 : 16 }, !composerInline && styles.composerDocked]}>
       {clip && <View style={[styles.context, { backgroundColor: wash }]}>
         <Feather name="film" size={15} color={accent} />
         <Text numberOfLines={1} style={[styles.contextText, { color: ink }]}>{clip.title}</Text>
@@ -151,7 +154,7 @@ export default function AIScreen() {
       </View>}
       <TextInput ref={input} testID="orvelis-composer-input" accessibilityLabel="Message Orvelis" onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)}
         multiline value={draft} onChangeText={setDraft} placeholder={clip ? 'Ask about this video…' : article ? 'Ask about this article…' : isWelcome ? 'Ask anything…' : 'Ask a follow-up…'}
-        placeholderTextColor={muted} style={[styles.input, { color: ink }]} textAlignVertical="top" />
+        placeholderTextColor={muted} style={[styles.input, !composerInline && styles.inputDocked, { color: ink }]} textAlignVertical="top" />
       <View style={styles.composerActions}>
         {isWelcome && !article && !clip && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add video" onPress={() => { Keyboard.dismiss(); setChoosingVideo(true); }}
           style={[styles.tool, { backgroundColor: wash }]}>
@@ -161,7 +164,7 @@ export default function AIScreen() {
         <TouchableOpacity accessibilityRole="switch" accessibilityLabel="Deep Think" accessibilityHint="Examine reasoning and trade-offs more carefully"
           aria-checked={deepThink} accessibilityState={{ checked: deepThink }} onPress={() => setDeepThink(v => !v)}
           style={[styles.tool, { backgroundColor: deepThink ? primary : 'transparent' }]}>
-          <Feather name={deepThink ? 'check' : 'sliders'} size={15} color={deepThink ? onPrimary : muted} />
+          <Feather name="zap" size={15} color={deepThink ? onPrimary : muted} />
           <Text style={[styles.toolLabel, { color: deepThink ? onPrimary : muted }]}>Deep Think</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: !canSend }}
@@ -181,19 +184,20 @@ export default function AIScreen() {
             <Feather name={showHistory ? 'arrow-left' : 'clock'} size={17} color={ink} />
             <Text style={[styles.navLabel, { color: ink }]}>{showHistory ? 'Back' : 'History'}</Text>
           </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="How to use Orvelis" onPress={() => setShowGuide(true)} style={styles.headerButton}>
-            <Feather name="help-circle" size={17} color={ink} />
-            <Text style={[styles.navLabel, { color: ink }]}>Guide</Text>
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="New chat" disabled={loading} onPress={newChat}
-            style={[styles.headerButton, styles.newChat, { backgroundColor: surface, borderColor: border, opacity: loading ? .45 : 1 }]}>
-            <Feather name="edit-3" size={15} color={ink} />
-            <Text style={[styles.navLabel, { color: ink }]}>New chat</Text>
-          </TouchableOpacity>
+          <View style={styles.headerEnd}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="How to use Orvelis" onPress={() => setShowGuide(true)}
+              style={[styles.iconButton, { borderColor: border }]}>
+              <Feather name="help-circle" size={18} color={ink} />
+            </TouchableOpacity>
+            {(!isWelcome || !!clip || !!article) && <TouchableOpacity accessibilityRole="button" accessibilityLabel="New chat" disabled={loading} onPress={newChat}
+              style={[styles.iconButton, { backgroundColor: primary, borderColor: primary, opacity: loading ? .45 : 1 }]}>
+              <Feather name="edit-3" size={16} color={onPrimary} />
+            </TouchableOpacity>}
+          </View>
         </View>
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={[styles.body, { paddingBottom: isWelcome ? 0 : bottomComposerMargin }]}>
+          style={[styles.body, { paddingBottom: composerInline ? 0 : bottomComposerMargin }]}>
           {showHistory ? (
             <FlatList
               style={styles.body}
@@ -212,9 +216,10 @@ export default function AIScreen() {
             />
           ) : isWelcome ? (
             <ScrollView ref={welcomeScroll} style={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-              contentContainerStyle={[styles.welcomeContent, { paddingTop: compact ? 8 : Math.max(18, Math.min(126, width > 768 ? height * .13 : (height - 620) * .25)), paddingBottom: bottomComposerMargin + 18 }]}>
-              <OrvelisWelcome dark={dark} compact={compact} composer={composer} context={clip ? 'video' : article ? 'article' : null}
-                onChoosePrompt={choosePrompt} />
+              contentContainerStyle={[styles.welcomeContent, { paddingTop: compact ? 8 : wide ? Math.max(18, Math.min(126, height * .13)) : 10, paddingBottom: composerInline ? bottomComposerMargin + 18 : 18 }]}>
+              <OrvelisWelcome dark={dark} compact={compact} composer={composerInline ? composer : null} context={clip ? 'video' : article ? 'article' : null}
+                onChoosePrompt={choosePrompt} onChooseClip={selected => { setClip(selected); welcomeScroll.current?.scrollTo({ y: 0 }); }}
+                onBrowseVideos={() => { Keyboard.dismiss(); setChoosingVideo(true); }} />
             </ScrollView>
           ) : (
             <FlatList ref={list} style={styles.body} data={messages} keyExtractor={m => m.id} contentContainerStyle={styles.chatList}
@@ -229,6 +234,7 @@ export default function AIScreen() {
             />
           )}
 
+          {isWelcome && !composerInline && composer}
           {!isWelcome && !showHistory && <>
             {!loading && messages[messages.length - 1]?.role === 'assistant' && !messages[messages.length - 1]?.error && <View style={styles.followUps}>
               {FOLLOW_UPS.map(item => <TouchableOpacity key={item.label} accessibilityRole="button" onPress={() => choosePrompt(item.prompt)} style={[styles.followUp, { borderColor: border, backgroundColor: surface }]}>
@@ -262,7 +268,8 @@ const styles = StyleSheet.create({
   header: { height: 60, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 18 },
   headerButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40 },
   navLabel: { fontSize: 13, fontFamily: 'Inter_500Medium', letterSpacing: -.25 },
-  newChat: { marginLeft: 'auto', borderWidth: 1, paddingHorizontal: 13, borderRadius: 22 },
+  headerEnd: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  iconButton: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   roundButton: { width: 41, height: 41, borderRadius: 21, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, minHeight: 0 },
   welcomeContent: { paddingHorizontal: 16 },
@@ -286,6 +293,8 @@ const styles = StyleSheet.create({
   composer: { borderWidth: 1, borderRadius: 21, paddingHorizontal: 12, paddingTop: 16, paddingBottom: 11,
     shadowColor: '#172F4B', shadowOffset: { width: 0, height: 3 }, shadowRadius: 10, shadowOpacity: .055 },
   input: { minHeight: 50, maxHeight: 125, fontFamily: 'Inter_400Regular', fontSize: 16, lineHeight: 23, padding: 0, marginHorizontal: 4, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}) },
+  inputDocked: { minHeight: 30 },
+  composerDocked: { paddingTop: 12, paddingBottom: 9 },
   composerActions: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 8, flexWrap: 'wrap' },
   tool: { minHeight: 37, borderRadius: 19, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 5 },
   toolLabel: { fontFamily: 'Inter_500Medium', fontSize: 12, letterSpacing: -.2 },

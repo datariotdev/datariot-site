@@ -87,11 +87,13 @@ const TabLayout = () => {
     const icon = (name: 'feed' | 'insights' | 'ai' | 'inbox', focused: boolean) => {
         const color = focused ? colors.ink : p.sub;
         return (
-            <View style={{ width: 40, height: 36, borderRadius: 12, alignItems: 'center',
-                justifyContent: 'center', backgroundColor: focused ? colors.tile : 'transparent' }}>
+            <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
                 {name === 'ai'
                     ? <OrvelisMark size={26} color={color} coreColor={focused ? colors.orbitActive : LOGO_ICE} pressProgress={orvelisPress} />
                     : <AppNavigationIcon name={name} selected={focused} size={23} color={color} />}
+                {/* The create button is the only filled tile in the bar; the current tab gets a dot. */}
+                <View style={{ position: 'absolute', bottom: 0, width: 4, height: 4, borderRadius: 2,
+                    backgroundColor: focused ? colors.ink : 'transparent' }} />
             </View>
         );
     };
