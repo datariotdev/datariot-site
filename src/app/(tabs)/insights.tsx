@@ -6,17 +6,17 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { EVIDENCE_ICONS } from '@components/Insights/EvidenceBadge';
 import { InsightCard } from '@components/Insights/InsightCard';
 import { InsightDataCover } from '@components/Insights/InsightDataCover';
+import { InsightLedger } from '@components/Insights/InsightLedger';
 import { CATEGORY_INK, useInsightColors } from '@components/Insights/insightTheme';
 import { ClipSearchResults } from '@components/Discovery/ClipSearchResults';
 import { UserSearchResults } from '@components/Discovery/UserSearchResults';
 import { SafeAreaView } from '@components/UI/SafeAreaView';
 import { DiscoverRightPanel } from '@components/Web/DiscoverRightPanel';
 import {
-    CATEGORY_LABELS, EVIDENCE_LABELS, INSIGHTS, INSIGHTS_TAGLINE, activeCategories, readMinutes, searchInsights,
-    type EvidenceLevel, type InsightCategoryId,
+    CATEGORY_LABELS, INSIGHTS, INSIGHTS_TAGLINE, activeCategories, readMinutes, searchInsights,
+    type InsightCategoryId,
 } from '@lib/insights';
 import { useAuth } from '@lib/supabase/hooks/useAuth';
 import { useRecommendedUsers } from '@lib/supabase/hooks/useRecommendedUsers';
@@ -25,11 +25,14 @@ import { useUserSearch } from '@lib/supabase/hooks/useUserSearch';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-const STANDARDS: { icon: IconName; title: string; detail: string }[] = [
-    { icon: 'library-outline', title: 'Every claim links its study', detail: 'Numbered references to the research, not to other blogs.' },
-    { icon: EVIDENCE_ICONS.established, title: 'Facts, hypotheses, opinions', detail: 'Each statement is labelled by how sure the science is.' },
-    { icon: 'sparkles-outline', title: 'Discuss it with Orvelis', detail: 'Ask follow-up questions with the article as context.' },
-];
+/** Avatar inks for people cards: the same muted field inks as the covers, picked by id. */
+const PEOPLE_INKS = Object.values(CATEGORY_INK);
+
+function hashId(id: string): number {
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+    return Math.abs(h);
+}
 
 const CATEGORY_ICONS: Record<InsightCategoryId, IconName> = {
     health: 'fitness-outline',
@@ -41,10 +44,10 @@ const CATEGORY_ICONS: Record<InsightCategoryId, IconName> = {
     science: 'flask-outline',
 };
 
-function CreatorAvatar({ creator, backgroundColor, color }: { creator: RecommendedUser; backgroundColor: string; color: string }) {
+function CreatorAvatar({ creator, backgroundColor, color, borderColor }: { creator: RecommendedUser; backgroundColor: string; color: string; borderColor: string }) {
     const [imageFailed, setImageFailed] = useState(false);
     return (
-        <View style={[styles.avatar, { backgroundColor }]}>
+        <View style={[styles.avatar, { backgroundColor, borderColor }]}>
             {creator.avatarUrl && !imageFailed ? (
                 <Image source={{ uri: creator.avatarUrl }} style={styles.avatarImage} onError={() => setImageFailed(true)} />
             ) : (
@@ -106,23 +109,6 @@ export default function InsightsScreen() {
         icon: CATEGORY_ICONS[id],
     }));
 
-    const standards = (
-        <View style={[styles.standards, wide && styles.standardsWide, { backgroundColor: c.card, borderColor: c.line }]}>
-            <Text accessibilityRole="header" style={[styles.standardsTitle, { color: c.text }]}>How we write</Text>
-            {STANDARDS.map((item, index) => (
-                <View key={item.title} style={[styles.standard, index > 0 && [styles.divider, { borderColor: c.line }]]}>
-                    <View style={[styles.standardIcon, { backgroundColor: c.iconFill }]}>
-                        <Ionicons name={item.icon} size={18} color={c.accent} />
-                    </View>
-                    <View style={styles.flex}>
-                        <Text style={[styles.rowTitle, { color: c.text }]}>{item.title}</Text>
-                        <Text style={[styles.rowDetail, { color: c.muted }]}>{item.detail}</Text>
-                    </View>
-                </View>
-            ))}
-        </View>
-    );
-
     return (
         <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
             <View style={[styles.pageWrapper, desktop && styles.pageWrapperDesktop]}>
@@ -180,7 +166,6 @@ export default function InsightsScreen() {
                                     <InsightDataCover insight={featured} size="hero" />
                                 </View>
                             </Pressable>
-                            {wide && standards}
                         </View>
                     )}
 
@@ -222,51 +207,56 @@ export default function InsightsScreen() {
                         </View>
                     )}
 
-                    {browsing && !wide && <View style={styles.inset}>{standards}</View>}
-
-                    {browsing && (
-                        <View style={[styles.legend, { backgroundColor: c.quiet, borderColor: c.line }]}>
-                            <Text style={[styles.rowTitle, { color: c.text }]}>Every statement is labelled</Text>
-                            <View style={[styles.legendRow, wide && styles.legendRowWide]}>
-                                {(Object.keys(EVIDENCE_LABELS) as EvidenceLevel[]).map(level => (
-                                    <View key={level} style={[styles.legendItem, wide && styles.flex]}>
-                                        <Ionicons name={EVIDENCE_ICONS[level]} size={17} color={c.accent} />
-                                        <View style={styles.flex}>
-                                            <Text style={[styles.rowTitle, { color: c.text }]}>{EVIDENCE_LABELS[level].label}</Text>
-                                            <Text style={[styles.rowDetail, { color: c.muted }]}>{EVIDENCE_LABELS[level].description}</Text>
-                                        </View>
-                                    </View>
-                                ))}
-                            </View>
-                        </View>
-                    )}
+                    {browsing && <InsightLedger wide={wide} featured={featured} />}
 
                     {browsing && !showCompanion && creators.length > 0 && (
                         <View style={styles.section}>
-                            <Text accessibilityRole="header" style={[styles.sectionTitle, styles.inset, { color: c.text }]}>People to discover</Text>
-                            <View style={[styles.creators, wide && styles.creatorsWide]}>
-                                {creators.slice(0, 3).map(creator => (
-                                    <View key={creator.id} style={[styles.creatorCard, wide && styles.flex, { backgroundColor: c.card, borderColor: c.line }]}>
-                                        <Pressable accessibilityRole="button" accessibilityLabel={`View @${creator.username} profile`}
-                                            onPress={() => router.push({ pathname: '/user/[id]', params: { id: creator.id } })}
-                                            style={({ pressed }) => [styles.creatorProfile, pressed && styles.pressed]}>
-                                            <CreatorAvatar key={creator.avatarUrl} creator={creator} backgroundColor={c.iconFill} color={c.accent} />
-                                            <View style={styles.flex}>
-                                                <Text numberOfLines={1} style={[styles.rowTitle, { color: c.text }]}>{creator.displayName}</Text>
-                                                <Text numberOfLines={1} style={[styles.rowDetail, { color: c.muted }]}>@{creator.username}</Text>
-                                            </View>
-                                        </Pressable>
-                                        {user && (
-                                            <Pressable accessibilityRole="button"
-                                                accessibilityLabel={`${creator.isFollowing ? 'Unfollow' : 'Follow'} @${creator.username}`}
-                                                onPress={() => toggleFollowUser(creator.id)}
-                                                style={({ pressed }) => [styles.follow, { backgroundColor: c.iconFill }, pressed && styles.pressed]}>
-                                                <Ionicons name={creator.isFollowing ? 'checkmark' : 'person-add-outline'} size={17} color={c.accent} />
-                                            </Pressable>
-                                        )}
-                                    </View>
-                                ))}
+                            <View style={[styles.peopleHead, { borderColor: c.line }]}>
+                                <Text accessibilityRole="header" aria-level={2} style={[styles.sectionTitle, { color: c.text }]}>People to discover</Text>
+                                <Text style={[styles.monoKey, { color: c.muted }]}>{String(Math.min(creators.length, 6)).padStart(2, '0')} PROFILES</Text>
                             </View>
+                            <ScrollView horizontal={!wide} scrollEnabled={!wide} showsHorizontalScrollIndicator={false}
+                                contentContainerStyle={[styles.people, wide && styles.peopleWide]}>
+                                {creators.slice(0, wide ? 4 : 6).map(creator => {
+                                    const ink = PEOPLE_INKS[hashId(creator.id) % PEOPLE_INKS.length][c.isDark ? 1 : 0];
+                                    return (
+                                        <View key={creator.id} style={[styles.person, wide && styles.flex, { backgroundColor: c.surface, borderColor: c.line }]}>
+                                            <View style={[styles.personBand, { backgroundColor: ink + (c.isDark ? '24' : '14') }]}>
+                                                <Text numberOfLines={1} style={[styles.personGhost, { color: ink + (c.isDark ? '3D' : '33') }]}>
+                                                    {creator.displayName.charAt(0).toUpperCase()}
+                                                </Text>
+                                            </View>
+                                            <Pressable accessibilityRole="button" accessibilityLabel={`View @${creator.username} profile`}
+                                                onPress={() => router.push({ pathname: '/user/[id]', params: { id: creator.id } })}
+                                                style={({ pressed }) => [styles.personProfile, pressed && styles.pressed]}>
+                                                <CreatorAvatar key={creator.avatarUrl} creator={creator} backgroundColor={c.surface} color={ink} borderColor={ink} />
+                                                <Text numberOfLines={1} style={[styles.personName, { color: c.text }]}>{creator.displayName}</Text>
+                                                <Text numberOfLines={1} style={[styles.personHandle, { color: c.muted }]}>@{creator.username}</Text>
+                                            </Pressable>
+                                            {user ? (
+                                                <Pressable accessibilityRole="button"
+                                                    accessibilityLabel={`${creator.isFollowing ? 'Unfollow' : 'Follow'} @${creator.username}`}
+                                                    onPress={() => toggleFollowUser(creator.id)}
+                                                    style={({ pressed }) => [
+                                                        styles.followPill,
+                                                        creator.isFollowing ? { borderColor: c.line } : { backgroundColor: c.text, borderColor: c.text },
+                                                        pressed && styles.pressed,
+                                                    ]}>
+                                                    <Ionicons name={creator.isFollowing ? 'checkmark' : 'add'} size={15} color={creator.isFollowing ? c.text : c.isDark ? '#07080C' : '#FFFFFF'} />
+                                                    <Text style={[styles.followLabel, { color: creator.isFollowing ? c.text : c.isDark ? '#07080C' : '#FFFFFF' }]}>
+                                                        {creator.isFollowing ? 'Following' : 'Follow'}
+                                                    </Text>
+                                                </Pressable>
+                                            ) : (
+                                                <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/user/[id]', params: { id: creator.id } })}
+                                                    style={({ pressed }) => [styles.followPill, { borderColor: c.line }, pressed && styles.pressed]}>
+                                                    <Text style={[styles.followLabel, { color: c.text }]}>View profile</Text>
+                                                </Pressable>
+                                            )}
+                                        </View>
+                                    );
+                                })}
+                            </ScrollView>
                         </View>
                     )}
                 </ScrollView>
@@ -301,7 +291,6 @@ const styles = StyleSheet.create({
     content: { paddingBottom: 110, gap: 26 },
     flex: { flex: 1, minWidth: 0 },
     pressed: { opacity: 0.8 },
-    inset: { marginHorizontal: 16 },
     masthead: { marginHorizontal: 16, paddingTop: 14, gap: 14 },
     mastheadDesktop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingTop: 25, gap: 24 },
     brand: { gap: 2 },
@@ -329,13 +318,6 @@ const styles = StyleSheet.create({
     heroMeta: { fontFamily: 'Inter_500Medium', fontSize: 12, flexShrink: 1 },
     heroAction: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 999, paddingHorizontal: 16, minHeight: 40 },
     heroActionLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
-    standards: { borderRadius: 23, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 13 },
-    standardsWide: { flex: 1, minWidth: 0, justifyContent: 'center', paddingHorizontal: 17, paddingVertical: 16 },
-    standardsTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 22, letterSpacing: -0.35, marginBottom: 5 },
-    standard: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
-    divider: { borderTopWidth: 1 },
-    standardIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-    rowTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 13, lineHeight: 19 },
     rowDetail: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
     section: { gap: 14 },
     sectionHead: { marginHorizontal: 16, gap: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, paddingTop: 16 },
@@ -345,16 +327,19 @@ const styles = StyleSheet.create({
     pillLabel: { fontFamily: 'Inter_500Medium', fontSize: 13 },
     grid: { marginHorizontal: 7, flexDirection: 'row', flexWrap: 'wrap' },
     empty: { alignItems: 'center', marginHorizontal: 16, paddingVertical: 26, paddingHorizontal: 12, borderWidth: 1, borderRadius: 17 },
-    legend: { marginHorizontal: 16, borderWidth: 1, borderRadius: 20, padding: 16, gap: 12 },
-    legendRow: { gap: 12 },
-    legendRowWide: { flexDirection: 'row', gap: 18 },
-    legendItem: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-    creators: { marginHorizontal: 16, gap: 8 },
-    creatorsWide: { flexDirection: 'row', gap: 12 },
-    creatorCard: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 67, borderWidth: 1, borderRadius: 17, paddingHorizontal: 10, paddingVertical: 8 },
-    creatorProfile: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9, minWidth: 0 },
-    avatar: { width: 39, height: 39, borderRadius: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    peopleHead: { marginHorizontal: 16, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, borderTopWidth: 1, paddingTop: 16 },
+    monoKey: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 10.5, letterSpacing: 1.3 },
+    people: { paddingHorizontal: 16, gap: 10 },
+    peopleWide: { flexDirection: 'row', gap: 12 },
+    person: { width: 168, borderWidth: 1, borderRadius: 18, overflow: 'hidden', paddingBottom: 14 },
+    personBand: { height: 72, overflow: 'hidden', alignItems: 'flex-end', justifyContent: 'flex-start', paddingRight: 12 },
+    personGhost: { fontFamily: 'Outfit_700Bold', fontSize: 112, lineHeight: 112, letterSpacing: -4, marginTop: -12 },
+    personProfile: { alignItems: 'flex-start', paddingHorizontal: 14, marginTop: -26, gap: 2 },
+    personName: { fontFamily: 'Inter_600SemiBold', fontSize: 14, lineHeight: 19, marginTop: 9, alignSelf: 'stretch' },
+    personHandle: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 11.5, lineHeight: 15, alignSelf: 'stretch' },
+    avatar: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
     avatarImage: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
-    avatarInitial: { fontFamily: 'Outfit_600SemiBold', fontSize: 18 },
-    follow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 13 },
+    avatarInitial: { fontFamily: 'Outfit_600SemiBold', fontSize: 21 },
+    followPill: { marginHorizontal: 14, marginTop: 14, minHeight: 36, borderRadius: 999, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+    followLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 12.5 },
 });

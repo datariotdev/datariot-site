@@ -31,6 +31,13 @@ export const COVER_GRADIENTS: Record<InsightCategoryId, [string, string]> = {
     science: ['#2A2F45', '#0C0E17'],
 };
 
+/** One ink per evidence level: [light theme, dark theme]. Always paired with the confidence bars, never colour alone. */
+export const EVIDENCE_INK: Record<'established' | 'hypothesis' | 'opinion', [string, string]> = {
+    established: ['#2E5683', '#A8CBF5'],
+    hypothesis: ['#B8701A', '#EAAE5E'],
+    opinion: ['#5F4FC0', '#A99AF2'],
+};
+
 /** One ink per field for data covers: [light theme, dark theme]. Muted, print-like, never neon. */
 export const CATEGORY_INK: Record<InsightCategoryId, [string, string]> = {
     health: ['#C4513A', '#F0927A'],
