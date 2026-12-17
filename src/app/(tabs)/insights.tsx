@@ -25,15 +25,6 @@ import { useUserSearch } from '@lib/supabase/hooks/useUserSearch';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-/** Avatar inks for people cards: the same muted field inks as the covers, picked by id. */
-const PEOPLE_INKS = Object.values(CATEGORY_INK);
-
-function hashId(id: string): number {
-    let h = 0;
-    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
-    return Math.abs(h);
-}
-
 const CATEGORY_ICONS: Record<InsightCategoryId, IconName> = {
     health: 'fitness-outline',
     neuroscience: 'git-network-outline',
@@ -214,14 +205,13 @@ export default function InsightsScreen() {
                             <Text accessibilityRole="header" aria-level={2} style={[styles.sectionTitle, styles.peopleTitle, { color: c.text }]}>People to discover</Text>
                             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
                                 {creators.slice(0, 8).map(creator => {
-                                    const ink = PEOPLE_INKS[hashId(creator.id) % PEOPLE_INKS.length][c.isDark ? 1 : 0];
                                     return (
                                         <View key={creator.id} style={styles.person}>
                                             <Pressable accessibilityRole="button" accessibilityLabel={`View @${creator.username} profile`}
                                                 onPress={() => router.push({ pathname: '/user/[id]', params: { id: creator.id } })}
                                                 style={({ pressed }) => [styles.personProfile, pressed && styles.pressed]}>
-                                                <View style={[styles.ring, { borderColor: creator.isFollowing ? c.line : ink }]}>
-                                                    <CreatorAvatar key={creator.avatarUrl} creator={creator} backgroundColor={ink + (c.isDark ? '2E' : '1F')} color={ink} />
+                                                <View style={styles.ring}>
+                                                    <CreatorAvatar key={creator.avatarUrl} creator={creator} backgroundColor={c.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(11,18,32,0.06)'} color={c.text} />
                                                 </View>
                                                 <Text numberOfLines={1} style={[styles.personName, { color: c.text }]}>{creator.displayName}</Text>
                                             </Pressable>
@@ -316,10 +306,10 @@ const styles = StyleSheet.create({
     people: { paddingHorizontal: 16, gap: 14 },
     person: { width: 82, alignItems: 'center' },
     personProfile: { alignItems: 'center', gap: 8, width: '100%' },
-    ring: { width: 76, height: 76, borderRadius: 38, borderWidth: 2, padding: 3 },
+    ring: { width: 72, height: 72 },
     avatar: { flex: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
     avatarImage: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
     avatarInitial: { fontFamily: 'Outfit_700Bold', fontSize: 28 },
     personName: { fontFamily: 'Inter_500Medium', fontSize: 12.5, lineHeight: 16, textAlign: 'center', alignSelf: 'stretch' },
-    followDot: { position: 'absolute', top: 52, right: 2, width: 28, height: 28, borderRadius: 14, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+    followDot: { position: 'absolute', top: 48, right: 3, width: 28, height: 28, borderRadius: 14, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
 });
