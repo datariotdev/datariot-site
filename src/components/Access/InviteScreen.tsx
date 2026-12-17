@@ -111,8 +111,8 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
                             <Pressable onPress={() => { void signOut(); }} style={s.link}><Text numberOfLines={1} style={[s.mono, s.small, { color: c.faint }]}>{user.email} · <Text style={{ color: c.text, fontWeight: '700' }}>LOG OUT</Text></Text></Pressable>
                             <Pressable onPress={() => { void refresh(); }} style={s.link}><Text style={[s.mono, s.small, { color: c.text, fontWeight: '700' }]}>CHECK AGAIN ↻</Text></Pressable>
                         </> : <>
-                            <Pressable onPress={() => { void Linking.openURL(DISCORD_URL); }} style={s.link}><Text style={[s.linkText, { color: c.sub }]}>No code yet? <Text style={{ color: c.text, fontFamily: 'Inter_500Medium' }}>Get one in Discord →</Text></Text></Pressable>
-                            <Pressable accessibilityRole="link" accessibilityLabel="About Datariot on info.datariot.xyz" onPress={() => { void Linking.openURL(INFO_URL); }} style={s.link}><Text style={[s.linkText, { color: c.sub }]}>info.datariot.xyz ↗</Text></Pressable>
+                            <Pressable onPress={() => { void Linking.openURL(DISCORD_URL); }} style={s.link}><Text numberOfLines={1} style={[s.linkText, { color: c.sub }]}>{width < 430 ? '' : 'No code yet? '}<Text style={{ color: c.text, fontFamily: 'Inter_500Medium' }}>{width < 430 ? 'Get a code in Discord →' : 'Get one in Discord →'}</Text></Text></Pressable>
+                            <Pressable accessibilityRole="link" accessibilityLabel="About Datariot on info.datariot.xyz" onPress={() => { void Linking.openURL(INFO_URL); }} style={s.link}><Text numberOfLines={1} style={[s.linkText, { color: c.sub }]}>info.datariot.xyz ↗</Text></Pressable>
                         </>}
                     </View>
                 </View>
