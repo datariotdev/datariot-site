@@ -1,42 +1,49 @@
 import React, { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Insight, InsightFigure } from '@lib/insights';
-import { CATEGORY_INK, useInsightColors } from './insightTheme';
+import { useInsightColors } from './insightTheme';
 
 /**
- * A poster made of the article's own evidence: its lead number and its figure, in white on a
- * solid field of the category's ink. No decoration that the article doesn't back up.
+ * A poster made of the article's own evidence: its lead number and its figure, in the
+ * platform's two colours: the logo's ice and ink. No decoration the article doesn't back up.
+ * `ice` is the everyday cover; `ink` is the inverted one the featured story wears.
  */
-const PAPER = '#FFFFFF';
-const PAPER_SOFT = 'rgba(255,255,255,0.4)';
-const PAPER_MUTED = 'rgba(255,255,255,0.8)';
+type Tone = 'ice' | 'ink';
+const ICE = '#D9E4FF';
+const INK = '#07080C';
 
-export const InsightDataCover = memo(({ insight, size = 'card' }: { insight: Insight; size?: 'card' | 'hero' | 'mini' }) => {
+export function posterColors(tone: Tone, isDark: boolean) {
+    // The featured poster is the loud one: ink on a light page, ice on a dark one.
+    if (tone === 'ink') return { bg: isDark ? ICE : INK, fg: isDark ? INK : ICE, soft: isDark ? 'rgba(7,8,12,0.28)' : 'rgba(217,228,255,0.32)', muted: isDark ? 'rgba(7,8,12,0.66)' : 'rgba(217,228,255,0.72)' };
+    return { bg: isDark ? '#171A23' : '#DAE6F7', fg: isDark ? ICE : INK, soft: isDark ? 'rgba(217,228,255,0.26)' : 'rgba(7,8,12,0.2)', muted: isDark ? 'rgba(217,228,255,0.62)' : 'rgba(7,8,12,0.6)' };
+}
+
+export const InsightDataCover = memo(({ insight, size = 'card', tone = 'ice' }: { insight: Insight; size?: 'card' | 'hero' | 'mini'; tone?: Tone }) => {
     const c = useInsightColors();
-    const fill = CATEGORY_INK[insight.category][0];
+    const p = posterColors(tone, c.isDark);
     const lead = insight.stats[0];
     const hero = size === 'hero';
     if (size === 'mini') {
         const value = fitMini(lead.value);
         return (
-            <View style={[StyleSheet.absoluteFill, styles.fieldMini, { backgroundColor: fill, opacity: c.isDark ? 0.92 : 1 }]}>
-                <Text numberOfLines={2} style={[styles.valueCard, styles.valueMini, { color: PAPER, fontSize: value, lineHeight: value * 1.05 }]}>{lead.value}</Text>
+            <View style={[StyleSheet.absoluteFill, styles.fieldMini, { backgroundColor: p.bg }]}>
+                <Text numberOfLines={2} style={[styles.valueCard, styles.valueMini, { color: p.fg, fontSize: value, lineHeight: value * 1.05 }]}>{lead.value}</Text>
                 <View style={styles.chartMini} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                    <Figure figure={insight.figure} hero={false} mini />
+                    <Figure figure={insight.figure} hero={false} mini colors={p} />
                 </View>
             </View>
         );
     }
     return (
-        <View style={[StyleSheet.absoluteFill, styles.field, hero ? styles.fieldHero : styles.fieldCard, { backgroundColor: fill, opacity: c.isDark ? 0.92 : 1 }]}>
+        <View style={[StyleSheet.absoluteFill, styles.field, hero ? styles.fieldHero : styles.fieldCard, { backgroundColor: p.bg }]}>
             <View style={styles.lead}>
-                <Text numberOfLines={1} style={[hero ? styles.valueHero : styles.valueCard, { color: PAPER, fontSize: fit(lead.value, hero), lineHeight: fit(lead.value, hero) * 1.08 }]}>{lead.value}</Text>
-                <Text numberOfLines={hero ? 3 : 2} style={[hero ? styles.labelHero : styles.labelCard, { color: PAPER_MUTED }]}>{lead.label}</Text>
+                <Text numberOfLines={1} style={[hero ? styles.valueHero : styles.valueCard, { color: p.fg, fontSize: fit(lead.value, hero), lineHeight: fit(lead.value, hero) * 1.08 }]}>{lead.value}</Text>
+                <Text numberOfLines={hero ? 3 : 2} style={[hero ? styles.labelHero : styles.labelCard, { color: p.muted }]}>{lead.label}</Text>
             </View>
             <View style={[styles.chart, hero ? styles.chartHero : styles.chartCard]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <Figure figure={insight.figure} hero={hero} />
+                <Figure figure={insight.figure} hero={hero} colors={p} />
             </View>
-            {hero && <Text numberOfLines={1} style={[styles.source, { color: PAPER_MUTED }]}>{insight.figure.title}</Text>}
+            {hero && <Text numberOfLines={1} style={[styles.source, { color: p.muted }]}>{insight.figure.title}</Text>}
         </View>
     );
 });
@@ -51,10 +58,10 @@ const fit = (value: string, hero: boolean) => {
     return n <= 5 ? 38 : n <= 8 ? 27 : 22;
 };
 
-function Figure({ figure, hero, mini = false }: { figure: InsightFigure; hero: boolean; mini?: boolean }) {
-    const ink = PAPER;
-    const soft = PAPER_SOFT;
-    const c = { muted: PAPER_MUTED };
+function Figure({ figure, hero, mini = false, colors }: { figure: InsightFigure; hero: boolean; mini?: boolean; colors: ReturnType<typeof posterColors> }) {
+    const ink = colors.fg;
+    const soft = colors.soft;
+    const c = { muted: colors.muted };
     if (figure.type === 'signal') {
         // A schematic trace per situation: baseline, then a spike, a flat stretch or a dip.
         return <View style={styles.traces}>

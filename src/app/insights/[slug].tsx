@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ResponsiveLayout } from '@components/Layout/ResponsiveLayout';
 import { EvidenceBadge } from '@components/Insights/EvidenceBadge';
 import { InsightFigureView } from '@components/Insights/InsightFigureView';
-import { CATEGORY_INK, useInsightColors } from '@components/Insights/insightTheme';
+import { useInsightColors } from '@components/Insights/insightTheme';
 import { PosterArt } from '@components/UI/PosterArt';
 import {
     CATEGORY_LABELS, EVIDENCE_LABELS, INSIGHTS, citationOrder, evidenceCounts, getInsight, insightUrl, readMinutes,
@@ -55,7 +55,7 @@ function NotFound() {
 
 function Article({ insight }: { insight: Insight }) {
     const c = useInsightColors();
-    const ink = CATEGORY_INK[insight.category][c.isDark ? 1 : 0];
+    const ink = c.isDark ? '#D9E4FF' : '#07080C';
     const router = useRouter();
     const { width } = useLayoutViewport();
     const desktop = Platform.OS === 'web' && width > 768;

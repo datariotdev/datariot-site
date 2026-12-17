@@ -4,8 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { OrvelisMark } from '@components/UI/OrvelisMark';
 import { CATEGORY_LABELS, readMinutes, type Insight } from '@lib/insights';
-import { InsightDataCover } from './InsightDataCover';
-import { CATEGORY_INK, useInsightColors } from './insightTheme';
+import { InsightDataCover, posterColors } from './InsightDataCover';
+import { useInsightColors } from './insightTheme';
 
 const ORVELIS_INK = '#587EB5';
 
@@ -24,9 +24,9 @@ export function InsightCard({ insight, columns }: { insight: Insight; columns: n
             >
                 <View style={styles.cover}>
                     <InsightDataCover insight={insight} />
-                    <View style={styles.readTag}>
-                        <Ionicons name="time-outline" size={12} color="#FFFFFF" />
-                        <Text style={styles.readTagText}>{readMinutes(insight)} min read</Text>
+                    <View style={[styles.readTag, { backgroundColor: c.isDark ? 'rgba(217,228,255,0.1)' : 'rgba(7,8,12,0.07)' }]}>
+                        <Ionicons name="time-outline" size={12} color={posterColors('ice', c.isDark).fg} />
+                        <Text style={[styles.readTagText, { color: posterColors('ice', c.isDark).fg }]}>{readMinutes(insight)} min read</Text>
                     </View>
                 </View>
                 <View style={styles.details}>
@@ -53,8 +53,8 @@ const styles = StyleSheet.create({
     pressed: { opacity: 0.8 },
     cover: { aspectRatio: 16 / 9, borderRadius: 18, overflow: 'hidden' },
     readTag: { position: 'absolute', left: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 5,
-        borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: 'rgba(0,0,0,0.22)' },
-    readTagText: { fontFamily: 'Inter_500Medium', fontSize: 11, color: '#FFFFFF' },
+        borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+    readTagText: { fontFamily: 'Inter_500Medium', fontSize: 11 },
     details: { paddingTop: 11, paddingHorizontal: 1, gap: 5 },
     title: { fontFamily: 'Outfit_600SemiBold', fontSize: 18, lineHeight: 23, letterSpacing: -0.25 },
     meta: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
@@ -67,7 +67,6 @@ const styles = StyleSheet.create({
 export function InsightRow({ insight }: { insight: Insight }) {
     const c = useInsightColors();
     const router = useRouter();
-    const ink = CATEGORY_INK[insight.category][c.isDark ? 1 : 0];
     return (
         <Pressable
             accessibilityRole="link"
@@ -79,7 +78,7 @@ export function InsightRow({ insight }: { insight: Insight }) {
                 <InsightDataCover insight={insight} size="mini" />
             </View>
             <View style={rowStyles.text}>
-                <Text style={[rowStyles.kicker, { color: ink }]}>{CATEGORY_LABELS[insight.category]}</Text>
+                <Text style={[rowStyles.kicker, { color: c.sub }]}>{CATEGORY_LABELS[insight.category]}</Text>
                 <Text numberOfLines={3} style={[rowStyles.title, { color: c.text }]}>{insight.title}</Text>
                 <Text style={[rowStyles.meta, { color: c.muted }]}>{readMinutes(insight)} min read · {insight.sources.length} sources</Text>
             </View>

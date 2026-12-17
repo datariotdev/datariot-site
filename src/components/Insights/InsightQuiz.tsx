@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { EVIDENCE_LABELS, INSIGHTS, type EvidenceLevel, type Insight, type InsightSource } from '@lib/insights';
-import { EVIDENCE_INK, useInsightColors } from './insightTheme';
+import { useInsightColors } from './insightTheme';
 
 const LEVELS: EvidenceLevel[] = ['established', 'hypothesis', 'opinion'];
 const ANSWER: Record<EvidenceLevel, string> = { established: 'Fact', hypothesis: 'Hypothesis', opinion: 'Opinion' };
@@ -39,7 +39,7 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
     if (!round) return null;
 
     // The band is always dark, so it reads as a different kind of block on a light page.
-    const ink = (level: EvidenceLevel) => EVIDENCE_INK[level][1];
+    const ice = '#D9E4FF';
     const onInk = '#07080C';
     const t = { text: '#F4F7FB', muted: 'rgba(244,247,251,0.62)', chip: 'rgba(255,255,255,0.08)', chipHover: 'rgba(255,255,255,0.16)' };
     const answered = picked !== null;
@@ -56,7 +56,7 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
     };
 
     return (
-        <View style={[styles.band, wide && styles.bandWide, { backgroundColor: c.isDark ? '#151D2A' : '#0E1521' }]}>
+        <View style={[styles.band, wide && styles.bandWide, { backgroundColor: c.isDark ? '#171A23' : '#07080C' }]}>
             <View style={[styles.intro, wide && styles.introWide]}>
                 <Text accessibilityRole="header" aria-level={2} style={[styles.title, wide && styles.titleWide, { color: t.text }]}>
                     Fact, hypothesis{'\n'}or opinion?
@@ -73,9 +73,9 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
 
             <View style={[styles.play, wide && styles.playWide]}>
                 <Text style={[styles.quote, wide && styles.quoteWide, { color: t.text }]} accessibilityLiveRegion="polite">
-                    <Text style={{ color: answered ? ink(round.level) : t.muted }}>“</Text>
-                    <Text style={answered ? { backgroundColor: ink(round.level) + '4D' } : undefined}>{round.text}</Text>
-                    <Text style={{ color: answered ? ink(round.level) : t.muted }}>”</Text>
+                    <Text style={{ color: answered ? ice : t.muted }}>“</Text>
+                    <Text style={answered ? { backgroundColor: 'rgba(217,228,255,0.2)' } : undefined}>{round.text}</Text>
+                    <Text style={{ color: answered ? ice : t.muted }}>”</Text>
                 </Text>
                 <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/insights/[slug]', params: { slug: round.insight.slug } })}
                     style={({ pressed }) => [styles.fromRow, pressed && styles.pressed]}>
@@ -94,7 +94,7 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
                                 style={({ hovered, pressed }: any) => [
                                     styles.answer,
                                     { backgroundColor: !answered && (hovered || pressed) ? t.chipHover : t.chip },
-                                    isAnswer && { backgroundColor: ink(level) },
+                                    isAnswer && { backgroundColor: ice },
                                     answered && !isAnswer && !isWrongPick && styles.faded,
                                 ]}>
                                 {isAnswer && <Ionicons name="checkmark" size={16} color={onInk} />}
@@ -113,7 +113,7 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
                     <View style={styles.reveal}>
                         <Text style={[styles.verdict, { color: t.text }]}>
                             {right ? 'Right. ' : 'Not quite. '}
-                            <Text style={{ color: ink(round.level) }}>{EVIDENCE_LABELS[round.level].label}</Text>
+                            <Text style={{ color: ice }}>{EVIDENCE_LABELS[round.level].label}</Text>
                             <Text style={{ color: t.muted }}> — {EVIDENCE_LABELS[round.level].description}</Text>
                         </Text>
                         {round.source && (

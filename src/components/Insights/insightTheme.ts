@@ -1,5 +1,4 @@
 import { usePalette } from '@design-system/palette';
-import type { InsightCategoryId } from '@lib/insights';
 
 /** Colours shared by the Insights hub and article pages; one accent, recessive lines. */
 export function useInsightColors() {
@@ -19,32 +18,3 @@ export function useInsightColors() {
         track: dark ? '#18212E' : '#EEF3F9',
     };
 }
-
-/** Covers stay dark in both themes, like the hub's hero, with a faint tint per field. */
-export const COVER_GRADIENTS: Record<InsightCategoryId, [string, string]> = {
-    health: ['#173A42', '#0A1519'],
-    neuroscience: ['#2B2752', '#0E0C1C'],
-    sport: ['#3B2E21', '#140F0A'],
-    psychology: ['#1E3452', '#0A121E'],
-    economics: ['#22352C', '#0B130F'],
-    technology: ['#25303F', '#0B0F15'],
-    science: ['#2A2F45', '#0C0E17'],
-};
-
-/** One ink per evidence level: [light theme, dark theme]. Always paired with the confidence bars, never colour alone. */
-export const EVIDENCE_INK: Record<'established' | 'hypothesis' | 'opinion', [string, string]> = {
-    established: ['#2E5683', '#A8CBF5'],
-    hypothesis: ['#B8701A', '#EAAE5E'],
-    opinion: ['#5F4FC0', '#A99AF2'],
-};
-
-/** One ink per field for data covers: [light theme, dark theme]. Muted, print-like, never neon. */
-export const CATEGORY_INK: Record<InsightCategoryId, [string, string]> = {
-    health: ['#C4513A', '#F0927A'],
-    neuroscience: ['#5F4FC0', '#A99AF2'],
-    sport: ['#B8701A', '#EAAE5E'],
-    psychology: ['#2D5FA8', '#8CB3EC'],
-    economics: ['#2D7A55', '#78C7A0'],
-    technology: ['#46566C', '#AFBDD0'],
-    science: ['#1E7090', '#71C2DE'],
-};

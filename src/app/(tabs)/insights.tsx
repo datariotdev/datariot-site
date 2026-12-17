@@ -9,7 +9,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { InsightCard, InsightRow } from '@components/Insights/InsightCard';
 import { InsightDataCover } from '@components/Insights/InsightDataCover';
 import { InsightQuiz } from '@components/Insights/InsightQuiz';
-import { CATEGORY_INK, useInsightColors } from '@components/Insights/insightTheme';
+import { useInsightColors } from '@components/Insights/insightTheme';
 import { ClipSearchResults } from '@components/Discovery/ClipSearchResults';
 import { UserSearchResults } from '@components/Discovery/UserSearchResults';
 import { SafeAreaView } from '@components/UI/SafeAreaView';
@@ -70,7 +70,6 @@ export default function InsightsScreen() {
     const browsing = !query && !category;
     const userSearch = useUserSearch(query, user?.id);
     const featured = INSIGHTS[0];
-    const featuredInk = CATEGORY_INK[featured.category][c.isDark ? 1 : 0];
     const categories = activeCategories();
 
     // A search submitted from the feed header arrives as ?q=; adopt it once per new value.
@@ -142,7 +141,7 @@ export default function InsightsScreen() {
                                 style={({ pressed }) => [styles.hero, wide && styles.heroWide, pressed && styles.pressed]}>
                                 <View style={[styles.heroText, wide && styles.heroTextWide]}>
                                     <View style={styles.heroCopy}>
-                                        <Text style={[styles.heroLabel, { color: featuredInk }]}>Featured · {CATEGORY_LABELS[featured.category]}</Text>
+                                        <Text style={[styles.heroLabel, { color: c.sub }]}>Featured · {CATEGORY_LABELS[featured.category]}</Text>
                                         <Text accessibilityRole="header" aria-level={2} style={[styles.heroTitle, wide && styles.heroTitleWide, { color: c.text }]}>{featured.title}</Text>
                                         <Text numberOfLines={3} style={[styles.heroDek, { color: c.muted }]}>{featured.dek}</Text>
                                     </View>
@@ -155,7 +154,7 @@ export default function InsightsScreen() {
                                     </View>
                                 </View>
                                 <View style={[styles.heroArt, wide && styles.heroArtWide]}>
-                                    <InsightDataCover insight={featured} size="hero" />
+                                    <InsightDataCover insight={featured} size="hero" tone="ink" />
                                 </View>
                             </Pressable>
                         </View>
