@@ -126,13 +126,14 @@ function FullScreenVideoItem({
         p.loop = true;
         p.muted = muted;
         p.playbackRate = rate;
-        p.timeUpdateEventInterval = 0.2;
         if (isActive && !isPaused) {
             p.play();
         }
     });
 
     useEffect(() => {
+        // Only the foreground player needs a progress timer.
+        player.timeUpdateEventInterval = isActive && !isPaused ? 0.2 : 0;
         if (isActive && !isPaused) {
             player.play();
         } else {
@@ -209,7 +210,7 @@ function FullScreenVideoItem({
             )}
 
             <View style={styles.stage}>
-                <GestureDetector gesture={doubleTap}>
+                <GestureDetector gesture={doubleTap} touchAction="pan-y">
                     <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={isPaused ? 'Play video' : 'Pause video'}
@@ -455,7 +456,7 @@ function FullScreenVideoSession({
         setDeepDiveVideo(video);
     };
 
-    const viewabilityConfig = useMemo(() => ({ itemVisiblePercentThreshold: 60 }), []);
+    const viewabilityConfig = useMemo(() => ({ itemVisiblePercentThreshold: 51 }), []);
     const isFocused = useIsFocused();
 
     const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: any[] }) => {
@@ -520,14 +521,16 @@ function FullScreenVideoSession({
 
                 {viewportHeight > 0 && <FlatList
                     key={listStart?.version ?? 0}
-                    scrollEnabled={!expanded}
+                    scrollEnabled={!expanded && playerIsVisible}
+                    style={styles.pager}
+                    scrollEventThrottle={16}
                     initialScrollIndex={listStart?.index ?? initialIndex}
                     data={videos}
                     keyExtractor={item => item.id}
                     pagingEnabled
                     onEndReached={onEndReached}
-                    onEndReachedThreshold={0.5}
-                    initialNumToRender={1}
+                    onEndReachedThreshold={2}
+                    initialNumToRender={2}
                     maxToRenderPerBatch={2}
                     windowSize={3}
                     showsVerticalScrollIndicator={false}
@@ -538,7 +541,9 @@ function FullScreenVideoSession({
                     })}
                     viewabilityConfig={viewabilityConfig}
                     onViewableItemsChanged={onViewableItemsChanged}
-                    renderItem={({ item, index }) => (
+                    renderItem={({ item, index }) => Math.abs(index - activeIndex) > 1 ? (
+                        <View style={[styles.page, { height: viewportHeight }]} />
+                    ) : (
                         <FullScreenVideoItem
                             item={item}
                             videoRef={index === activeIndex ? activeVideo : undefined}
@@ -612,7 +617,9 @@ const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#08090D' },
     frame: { minHeight: 0, position: 'relative', overflow: 'hidden', backgroundColor: '#08090D' },
     mobileFrame: { flex: 1, width: '100%' },
-    page: { width: '100%', backgroundColor: '#08090D', overflow: 'hidden' },
+    pager: { flex: 1, ...Platform.select({ web: { overscrollBehaviorY: 'contain' } }) },
+    page: { width: '100%', backgroundColor: '#08090D', overflow: 'hidden',
+        ...Platform.select({ web: { scrollSnapStop: 'always', scrollSnapAlign: 'start' } }) },
     ambientPoster: { ...StyleSheet.absoluteFill, opacity: 0.54 },
     header: {
         position: 'absolute', left: 10, right: 10, zIndex: 200,

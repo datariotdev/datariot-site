@@ -49,11 +49,8 @@ export const VideoThumbnail = memo(({
         const element = host.current as unknown as Element;
         if (!element || typeof IntersectionObserver === 'undefined') return;
         const observer = new IntersectionObserver(entries => {
-            if (entries.some(entry => entry.isIntersecting)) {
-                setNear(true);
-                observer.disconnect();
-            }
-        }, { rootMargin: '300px' });
+            setNear(entries[entries.length - 1].isIntersecting);
+        }, { rootMargin: '180px 0px' });
         observer.observe(element);
         return () => observer.disconnect();
     }, []);
@@ -91,6 +88,7 @@ export const VideoThumbnail = memo(({
             )}
             {near && videoSrc && !failedVideo && (!showImage || preview || onDuration) && (
                 React.createElement('video', {
+                    key: videoSrc,
                     ref: player,
                     src: videoSrc,
                     loop: preview,
@@ -117,11 +115,8 @@ export const VideoThumbnail = memo(({
                         const video = event.currentTarget;
                         if (Number.isFinite(video.duration) && video.duration > 0) {
                             onDuration?.(video.duration);
-                            if (preview || showImage) return;
-                            const target = typeof keyTimeSeconds === 'number'
-                                ? Math.min(Math.max(0.1, keyTimeSeconds), Math.max(0.1, video.duration - 0.1))
-                                : Math.min(Math.max(1.0, video.duration * 0.15), Math.max(0.1, video.duration - 0.2));
-                            video.currentTime = target;
+                            // The media fragment already requests a frame. Avoid a second range request.
+                            if (!preview && !showImage && defaultTime >= video.duration) video.currentTime = 0;
                         }
                     },
                     onLoadedData: () => setReady(true),

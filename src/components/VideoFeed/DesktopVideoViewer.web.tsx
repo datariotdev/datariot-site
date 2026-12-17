@@ -19,6 +19,7 @@ import { defaults, matchClip, modelFor, type LabId } from '../WhatIf/model';
 
 type PlayerHandle = { videoElement: () => HTMLVideoElement | null; toggle: () => void; restart: () => void; seek: (seconds: number) => void };
 type PlayerProps = {
+    current: boolean; preload: 'auto' | 'none'; onStarted: () => void;
     video: Video; active: boolean; muted: boolean; rate: number; clear: boolean;
     onFullscreen: () => void; onToggleMute: () => void; onTime: (seconds: number) => void;
 };
@@ -32,7 +33,7 @@ function Icon({ name, size = 20 }: { name: React.ComponentProps<typeof Feather>[
 }
 
 const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlayer({
-    video, active, muted, rate, clear, onFullscreen, onToggleMute, onTime,
+    video, current, preload, onStarted, active, muted, rate, clear, onFullscreen, onToggleMute, onTime,
 }, ref) {
     const media = useRef<HTMLVideoElement>(null);
     const [paused, setPaused] = useState(false);
@@ -63,31 +64,38 @@ const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlay
         if (!element) return;
         let cancelled = false;
         if (active) { void element.play().catch(() => { if (!cancelled) setPaused(true); }); }
-        else element.pause();
+        else {
+            element.pause();
+            if (!current && element.currentTime > 0) element.currentTime = 0;
+        }
         return () => { cancelled = true; };
-    }, [active]);
+    }, [active, current]);
     useEffect(() => { if (media.current) media.current.playbackRate = rate; }, [rate]);
     useEffect(() => {
         const element = media.current;
         return () => {
             if (!element) return;
             element.pause();
+            if (!element.isConnected) {
+                element.removeAttribute('src');
+                element.load();
+            }
         };
     }, []);
     const readDuration = () => {
         const value = media.current?.duration ?? 0;
         setDuration(Number.isFinite(value) && value > 0 ? value : 0);
     };
-    return <div className="dv-player">
+    return <div className="dv-player" style={current ? undefined : { display: 'none' }}>
         <div className="dv-canvas" aria-busy={!failed && (!loaded || buffering)}>
             <video ref={media} src={encodeVideoUrl(video.videoUrl) || undefined}
-                poster={video.thumbnailUrl || undefined} autoPlay={active} muted={muted} loop playsInline preload="auto"
+                poster={video.thumbnailUrl || undefined} autoPlay={active} muted={!current || muted} loop playsInline preload={preload}
                 aria-label={video.title} onClick={() => { if (!isVideoFullscreen()) toggle(); }}
                 onLoadedMetadata={readDuration} onDurationChange={readDuration}
                 onCanPlay={() => { setLoaded(true); setBuffering(false); }}
-                onPlaying={() => { setLoaded(true); setBuffering(false); setPaused(false); }}
+                onPlaying={() => { setLoaded(true); setBuffering(false); setPaused(false); if (active) onStarted(); }}
                 onWaiting={() => setBuffering(true)} onPlay={() => setPaused(false)} onPause={() => setPaused(true)}
-                onTimeUpdate={() => { const seconds = media.current?.currentTime ?? 0; setPosition(seconds); onTime(seconds); }}
+                onTimeUpdate={() => { const seconds = media.current?.currentTime ?? 0; setPosition(seconds); if (current) onTime(seconds); }}
                 onError={() => { setFailed(true); setBuffering(false); }} />
             {failed ? <div className="dv-message" role="status">
                 <Icon name="alert-circle" size={25} /><strong>This clip couldn’t load.</strong>
@@ -96,7 +104,7 @@ const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlay
             </div> : !loaded || buffering ? <div className="dv-loading" role="status"><span className="dv-spinner" />Loading clip…</div>
                 : paused && <button className="dv-play-overlay" aria-label="Play video" onClick={play}><Icon name="play" size={32} /></button>}
         </div>
-        {!clear && <div className="dv-player-controls">
+        {current && !clear && <div className="dv-player-controls">
             <button className="dv-control" aria-label={paused ? 'Play video' : 'Pause video'} onClick={toggle}>
                 <Icon name={paused ? 'play' : 'pause'} size={19} />
             </button>
@@ -122,6 +130,7 @@ export function DesktopVideoViewer({
     const focused = useIsFocused();
     const router = useRouter();
     const [selectedId, setSelectedId] = useState(initialVideoId ?? videos[0]?.id ?? '');
+    const [startedId, setStartedId] = useState('');
     const [muted, setMuted] = useState(true);
     const [rate, setRate] = useState(1);
     const [clear, setClear] = useState(false);
@@ -136,6 +145,9 @@ export function DesktopVideoViewer({
     const requestedLength = useRef(-1);
     const index = Math.max(0, videos.findIndex(item => item.id === selectedId));
     const video = videos[index];
+    const connection = typeof navigator === 'undefined' ? undefined :
+        (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const canWarm = !connection?.saveData && !connection?.effectiveType?.includes('2g');
     const videosRef = useRef(videos);
     const selectedRef = useRef(selectedId);
     const loadMoreRef = useRef(onEndReached);
@@ -251,8 +263,15 @@ export function DesktopVideoViewer({
             </header> : <button className="dv-restore" aria-label="Restore video controls" onClick={() => setClear(false)}><Icon name="minimize" /></button>}
             {video ? <div className="dv-layout">
                 <div className="dv-media" ref={canvas}>
-                    <DesktopPlayer key={video.id} ref={player} video={video} onFullscreen={openFullscreen} active={!locked} muted={muted} rate={rate} clear={clear}
-                        onToggleMute={() => setMuted(value => !value)} onTime={seconds => { playback.current = seconds; }} />
+                    {/* Preserve the video node and its buffer across a step in either direction. */}
+                    {videos.slice(Math.max(0, index - 1), index + 2).map(clip => {
+                        const current = clip.id === video.id;
+                        const warm = canWarm && !locked && startedId === video.id && clip === videos[index + 1];
+                        return <DesktopPlayer key={clip.id} ref={current ? player : undefined} video={clip}
+                            current={current} preload={current || warm ? 'auto' : 'none'} onStarted={() => setStartedId(clip.id)}
+                            onFullscreen={openFullscreen} active={current && !locked} muted={muted} rate={rate} clear={clear}
+                            onToggleMute={() => setMuted(value => !value)} onTime={seconds => { playback.current = seconds; }} />;
+                    })}
                 </div>
                 {!clear && <aside className="dv-details">
                     <div className="dv-author-row">

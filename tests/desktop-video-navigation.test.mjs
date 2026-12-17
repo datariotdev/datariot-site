@@ -50,3 +50,15 @@ test('navigation follows video identity when the feed changes', () => {
     assert.equal(adjacentDesktopVideoId(['a'], 'missing', 1), 'a');
     assert.equal(adjacentDesktopVideoId([], 'missing', 1), null);
 });
+test('quick distinct wheel ticks work without waiting for momentum to expire', () => {
+    const wheel = createDesktopWheelGesture();
+    assert.equal(wheel(100, 0, 0), 1);
+    assert.equal(wheel(100, 0, 90), 1);
+    assert.equal(wheel(100, 0, 180), 1);
+});
+test('deliberate reversals work while minor bounce stays on the current clip', () => {
+    const wheel = createDesktopWheelGesture();
+    assert.equal(wheel(40, 0, 0), 1);
+    assert.equal(wheel(-3, 0, 15), 0);
+    assert.equal(wheel(-45, 0, 40), -1);
+});
