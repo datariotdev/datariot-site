@@ -32,6 +32,8 @@ export default function AIScreen() {
   const { width, height } = useLayoutViewport();
   const input = useRef<React.ElementRef<typeof TextInput>>(null);
   const [inputFocused, setInputFocused] = useState(false);
+  // The docked composer starts one line tall and grows with what is typed.
+  const [inputHeight, setInputHeight] = useState(26);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const dark = mode === 'dark';
   const { bg, ink, muted, faint, surface, border, primary, onPrimary, accent, wash, field } = orvelisPalette(dark);
@@ -155,7 +157,8 @@ export default function AIScreen() {
       </View>}
       <TextInput ref={input} testID="orvelis-composer-input" accessibilityLabel="Message Orvelis" onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)}
         multiline value={draft} onChangeText={setDraft} placeholder={clip ? 'Ask about this video…' : article ? 'Ask about this article…' : isWelcome ? 'Message Orvelis…' : 'Ask a follow-up…'}
-        placeholderTextColor={faint} style={[styles.input, !composerInline && styles.inputDocked, { color: ink }]} textAlignVertical="top" />
+        placeholderTextColor={faint} style={[styles.input, !composerInline && styles.inputDocked, !composerInline && { height: inputHeight }, { color: ink }]} textAlignVertical="top"
+        numberOfLines={1} onContentSizeChange={e => setInputHeight(Math.min(120, Math.max(26, Math.ceil(e.nativeEvent.contentSize.height))))} />
       <View style={styles.composerActions}>
         {isWelcome && !article && !clip && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a clip" onPress={() => { Keyboard.dismiss(); setChoosingVideo(true); }}
           style={styles.tool}>
@@ -218,7 +221,7 @@ export default function AIScreen() {
           ) : isWelcome ? (
             <ScrollView ref={welcomeScroll} style={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
               contentContainerStyle={[styles.welcomeContent, { paddingTop: compact ? 8 : wide ? Math.max(18, Math.min(126, height * .13)) : 10, paddingBottom: composerInline ? bottomComposerMargin + 18 : 18 }]}>
-              <OrvelisWelcome dark={dark} compact={compact} composer={composerInline ? composer : null} context={clip ? 'video' : article ? 'article' : null}
+              <OrvelisWelcome dark={dark} compact={compact} short={!wide && height < 800} composer={composerInline ? composer : null} context={clip ? 'video' : article ? 'article' : null}
                 onChoosePrompt={(prompt, now) => now ? send(prompt) : choosePrompt(prompt)}
                 onBrowseVideos={() => { Keyboard.dismiss(); setChoosingVideo(true); }} />
             </ScrollView>
@@ -266,7 +269,7 @@ export default function AIScreen() {
   );
 }
 const styles = StyleSheet.create({
-  header: { height: 60, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 18 },
+  header: { height: 54, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 18 },
   headerButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40 },
   navLabel: { fontSize: 14, fontFamily: 'SpaceGrotesk_500Medium' },
   headerEnd: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 14 },
@@ -293,8 +296,8 @@ const styles = StyleSheet.create({
   message: { marginBottom: 6 },
   composer: { borderWidth: 1, borderRadius: 24, paddingHorizontal: 12, paddingTop: 15, paddingBottom: 9 },
   input: { minHeight: 50, maxHeight: 125, fontFamily: 'Inter_400Regular', fontSize: 16, lineHeight: 23, padding: 0, marginHorizontal: 4, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}) },
-  inputDocked: { minHeight: 30 },
-  composerDocked: { paddingTop: 12, paddingBottom: 9 },
+  inputDocked: { minHeight: 26 },
+  composerDocked: { paddingTop: 13, paddingBottom: 8 },
   composerActions: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 8, flexWrap: 'wrap' },
   tool: { minHeight: 37, borderRadius: 19, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 5 },
   toolLabel: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 13 },

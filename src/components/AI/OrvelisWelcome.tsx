@@ -113,6 +113,8 @@ function Glyph({ kind, c }: { kind: 'full' | 'half' | 'none'; c: ReturnType<type
 
 type Props = {
   dark: boolean; compact: boolean;
+  /** Short viewports (a phone browser with its toolbars) get tighter type and spacing so everything fits. */
+  short?: boolean;
   /** Rendered under the message on wide screens; on phones the composer sits at the bottom instead. */
   composer: ReactNode | null;
   context: 'video' | 'article' | null;
@@ -120,13 +122,13 @@ type Props = {
   onBrowseVideos: () => void;
 };
 
-export function OrvelisWelcome({ dark, compact, composer, context, onChoosePrompt, onBrowseVideos }: Props) {
+export function OrvelisWelcome({ dark, compact, short = false, composer, context, onChoosePrompt, onBrowseVideos }: Props) {
   const c = orvelisPalette(dark);
   const day = today();
   const replies = context === 'video' ? VIDEO : context === 'article' ? ARTICLE : START;
   const token = (kind: 'full' | 'half' | 'none', text: string) => <Text style={[styles.token, { color: c.ink }]}>{' '}<Glyph kind={kind} c={c} /> {text}</Text>;
   return (
-    <View style={[styles.container, composer ? styles.containerWide : null]}>
+    <View style={[styles.container, composer ? styles.containerWide : null, short && styles.containerShort]}>
       <View>
         <View style={styles.who}>
           <OrvelisMark size={20} color={c.ink} coreColor="#81A8D6" />
@@ -134,22 +136,22 @@ export function OrvelisWelcome({ dark, compact, composer, context, onChoosePromp
           <View style={styles.live} />
           <Text style={[styles.whoState, MONO_REGULAR, { color: c.faint }]}>online</Text>
         </View>
-        {context ? <Text accessibilityRole="header" style={[styles.message, { color: c.ink }]}>
+        {context ? <Text accessibilityRole="header" style={[styles.message, short && styles.messageShort, { color: c.ink }]}>
           Got it. What do you want to know about this {context === 'video' ? 'clip' : 'article'}?
         </Text> : <View accessibilityRole="header">
-          <Text style={[styles.message, { color: c.ink }]}>Hey. Saw something{'\n'}in a clip and</Text>
+          <Text style={[styles.message, short && styles.messageShort, { color: c.ink }]}>Hey. Saw something{'\n'}in a clip and</Text>
           <View style={styles.highlight}>
-            <Text style={[styles.message, styles.messageTight, { color: c.accent }]}>not sure it’s true?</Text>
+            <Text style={[styles.message, short && styles.messageShort, styles.messageTight, { color: c.accent }]}>not sure it’s true?</Text>
             <Squiggle color="#81A8D6" />
           </View>
         </View>}
-        {!compact && <Text style={[styles.body, { color: c.muted }]}>
+        {!compact && <Text style={[styles.body, short && styles.bodyShort, { color: c.muted }]}>
           {context ? 'I’ll sort it into what' : 'Send it over. I’ll sort it into what'}{token('full', 'holds up')},
           {' '}what{token('half', 'is a guess')} and what{token('none', 'is just opinion')}.
         </Text>}
         {!compact && !context && <Pressable accessibilityRole="button" accessibilityLabel={'Question of the day: ' + day.question}
           onPress={() => onChoosePrompt(day.question, true)}
-          style={({ pressed }) => [styles.ticket, { backgroundColor: c.wash, opacity: pressed ? .75 : 1 }]}>
+          style={({ pressed }) => [styles.ticket, short && styles.ticketShort, { backgroundColor: c.wash, opacity: pressed ? .75 : 1 }]}>
           <View style={styles.stub}>
             <Text style={[styles.stubSmall, MONO, { color: c.faint }]}>{day.month}</Text>
             <Text style={[styles.stubDay, MONO, { color: c.ink }]}>{day.day}</Text>
@@ -160,22 +162,22 @@ export function OrvelisWelcome({ dark, compact, composer, context, onChoosePromp
           </View>
           <View style={[styles.notch, styles.notchTop, { backgroundColor: c.bg }]} />
           <View style={[styles.notch, styles.notchBottom, { backgroundColor: c.bg }]} />
-          <View style={styles.ticketCopy}>
+          <View style={[styles.ticketCopy, short && styles.ticketCopyShort]}>
             <Text style={[styles.ticketLabel, MONO_REGULAR, { color: c.faint }]}>Question of the day</Text>
-            <Text style={[styles.ticketQuestion, { color: c.ink }]}>{day.question}</Text>
+            <Text style={[styles.ticketQuestion, short && styles.ticketQuestionShort, { color: c.ink }]}>{day.question}</Text>
           </View>
           <View style={styles.ticketGo}><TechIcon name="go" size={22} color={c.accent} /></View>
         </Pressable>}
         {composer && <View style={styles.inlineComposer}>{composer}</View>}
       </View>
-      {!compact && <View style={styles.replies}>
+      {!compact && <View style={[styles.replies, short && styles.repliesShort]}>
         {!context && <StartHere color={c.accent} />}
         {replies.map((reply, index) => {
           const main = index === 0 && !context;
           const fg = main ? c.onPrimary : c.ink;
           return <Pressable key={reply.label} accessibilityRole="button" accessibilityLabel={reply.label}
             onPress={() => reply.action === 'clip' ? onBrowseVideos() : onChoosePrompt(reply.prompt ?? reply.label, !!context || index > 0)}
-            style={({ pressed }) => [styles.reply, { backgroundColor: main ? c.primary : c.wash, opacity: pressed ? .78 : 1 }]}>
+            style={({ pressed }) => [styles.reply, short && styles.replyShort, { backgroundColor: main ? c.primary : c.wash, opacity: pressed ? .78 : 1 }]}>
             <TechIcon name={reply.icon} size={18} color={fg} />
             <Text style={[styles.replyText, { color: fg }]}>{reply.label}</Text>
             {reply.note && <Text style={[styles.replyNote, MONO_REGULAR, { color: fg }]}>{reply.note}</Text>}
@@ -189,6 +191,14 @@ export function OrvelisWelcome({ dark, compact, composer, context, onChoosePromp
 const styles = StyleSheet.create({
   container: { flexGrow: 1, width: '100%', maxWidth: 620, alignSelf: 'center', justifyContent: 'space-between', gap: 24 },
   containerWide: { justifyContent: 'flex-start' },
+  containerShort: { gap: 16 },
+  messageShort: { fontSize: 26, lineHeight: 30, letterSpacing: -.8, marginTop: 8 },
+  bodyShort: { fontSize: 14.5, lineHeight: 22, marginTop: 10 },
+  ticketShort: { marginTop: 14, minHeight: 72 },
+  ticketCopyShort: { paddingVertical: 9 },
+  ticketQuestionShort: { fontSize: 14, lineHeight: 19 },
+  repliesShort: { gap: 6 },
+  replyShort: { minHeight: 40, paddingVertical: 8 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   whoName: { fontSize: 13.5 },
   whoState: { fontSize: 13 },
