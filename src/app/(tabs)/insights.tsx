@@ -8,7 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { InsightCard } from '@components/Insights/InsightCard';
 import { InsightDataCover } from '@components/Insights/InsightDataCover';
-import { InsightLedger } from '@components/Insights/InsightLedger';
+import { InsightQuiz } from '@components/Insights/InsightQuiz';
 import { CATEGORY_INK, useInsightColors } from '@components/Insights/insightTheme';
 import { ClipSearchResults } from '@components/Discovery/ClipSearchResults';
 import { UserSearchResults } from '@components/Discovery/UserSearchResults';
@@ -44,10 +44,10 @@ const CATEGORY_ICONS: Record<InsightCategoryId, IconName> = {
     science: 'flask-outline',
 };
 
-function CreatorAvatar({ creator, backgroundColor, color, borderColor }: { creator: RecommendedUser; backgroundColor: string; color: string; borderColor: string }) {
+function CreatorAvatar({ creator, backgroundColor, color }: { creator: RecommendedUser; backgroundColor: string; color: string }) {
     const [imageFailed, setImageFailed] = useState(false);
     return (
-        <View style={[styles.avatar, { backgroundColor, borderColor }]}>
+        <View style={[styles.avatar, { backgroundColor }]}>
             {creator.avatarUrl && !imageFailed ? (
                 <Image source={{ uri: creator.avatarUrl }} style={styles.avatarImage} onError={() => setImageFailed(true)} />
             ) : (
@@ -207,50 +207,35 @@ export default function InsightsScreen() {
                         </View>
                     )}
 
-                    {browsing && <InsightLedger wide={wide} featured={featured} />}
+                    {browsing && <InsightQuiz wide={wide} />}
 
                     {browsing && !showCompanion && creators.length > 0 && (
                         <View style={styles.section}>
-                            <View style={[styles.peopleHead, { borderColor: c.line }]}>
-                                <Text accessibilityRole="header" aria-level={2} style={[styles.sectionTitle, { color: c.text }]}>People to discover</Text>
-                                <Text style={[styles.monoKey, { color: c.muted }]}>{String(Math.min(creators.length, 6)).padStart(2, '0')} PROFILES</Text>
-                            </View>
-                            <ScrollView horizontal={!wide} scrollEnabled={!wide} showsHorizontalScrollIndicator={false}
-                                contentContainerStyle={[styles.people, wide && styles.peopleWide]}>
-                                {creators.slice(0, wide ? 4 : 6).map(creator => {
+                            <Text accessibilityRole="header" aria-level={2} style={[styles.sectionTitle, styles.peopleTitle, { color: c.text }]}>People to discover</Text>
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
+                                {creators.slice(0, 8).map(creator => {
                                     const ink = PEOPLE_INKS[hashId(creator.id) % PEOPLE_INKS.length][c.isDark ? 1 : 0];
                                     return (
-                                        <View key={creator.id} style={[styles.person, wide && styles.flex, { backgroundColor: c.surface, borderColor: c.line }]}>
-                                            <View style={[styles.personBand, { backgroundColor: ink + (c.isDark ? '24' : '14') }]}>
-                                                <Text numberOfLines={1} style={[styles.personGhost, { color: ink + (c.isDark ? '3D' : '33') }]}>
-                                                    {creator.displayName.charAt(0).toUpperCase()}
-                                                </Text>
-                                            </View>
+                                        <View key={creator.id} style={styles.person}>
                                             <Pressable accessibilityRole="button" accessibilityLabel={`View @${creator.username} profile`}
                                                 onPress={() => router.push({ pathname: '/user/[id]', params: { id: creator.id } })}
                                                 style={({ pressed }) => [styles.personProfile, pressed && styles.pressed]}>
-                                                <CreatorAvatar key={creator.avatarUrl} creator={creator} backgroundColor={c.surface} color={ink} borderColor={ink} />
+                                                <View style={[styles.ring, { borderColor: creator.isFollowing ? c.line : ink }]}>
+                                                    <CreatorAvatar key={creator.avatarUrl} creator={creator} backgroundColor={ink + (c.isDark ? '2E' : '1F')} color={ink} />
+                                                </View>
                                                 <Text numberOfLines={1} style={[styles.personName, { color: c.text }]}>{creator.displayName}</Text>
-                                                <Text numberOfLines={1} style={[styles.personHandle, { color: c.muted }]}>@{creator.username}</Text>
                                             </Pressable>
-                                            {user ? (
-                                                <Pressable accessibilityRole="button"
+                                            {user && (
+                                                <Pressable accessibilityRole="button" hitSlop={6}
                                                     accessibilityLabel={`${creator.isFollowing ? 'Unfollow' : 'Follow'} @${creator.username}`}
                                                     onPress={() => toggleFollowUser(creator.id)}
                                                     style={({ pressed }) => [
-                                                        styles.followPill,
-                                                        creator.isFollowing ? { borderColor: c.line } : { backgroundColor: c.text, borderColor: c.text },
+                                                        styles.followDot,
+                                                        { borderColor: c.isDark ? '#080D14' : '#F7F9FC', backgroundColor: creator.isFollowing ? c.line : c.text },
                                                         pressed && styles.pressed,
                                                     ]}>
-                                                    <Ionicons name={creator.isFollowing ? 'checkmark' : 'add'} size={15} color={creator.isFollowing ? c.text : c.isDark ? '#07080C' : '#FFFFFF'} />
-                                                    <Text style={[styles.followLabel, { color: creator.isFollowing ? c.text : c.isDark ? '#07080C' : '#FFFFFF' }]}>
-                                                        {creator.isFollowing ? 'Following' : 'Follow'}
-                                                    </Text>
-                                                </Pressable>
-                                            ) : (
-                                                <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/user/[id]', params: { id: creator.id } })}
-                                                    style={({ pressed }) => [styles.followPill, { borderColor: c.line }, pressed && styles.pressed]}>
-                                                    <Text style={[styles.followLabel, { color: c.text }]}>View profile</Text>
+                                                    <Ionicons name={creator.isFollowing ? 'checkmark' : 'add'} size={15}
+                                                        color={creator.isFollowing ? c.text : c.isDark ? '#07080C' : '#FFFFFF'} />
                                                 </Pressable>
                                             )}
                                         </View>
@@ -327,19 +312,14 @@ const styles = StyleSheet.create({
     pillLabel: { fontFamily: 'Inter_500Medium', fontSize: 13 },
     grid: { marginHorizontal: 7, flexDirection: 'row', flexWrap: 'wrap' },
     empty: { alignItems: 'center', marginHorizontal: 16, paddingVertical: 26, paddingHorizontal: 12, borderWidth: 1, borderRadius: 17 },
-    peopleHead: { marginHorizontal: 16, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, borderTopWidth: 1, paddingTop: 16 },
-    monoKey: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 10.5, letterSpacing: 1.3 },
-    people: { paddingHorizontal: 16, gap: 10 },
-    peopleWide: { flexDirection: 'row', gap: 12 },
-    person: { width: 168, borderWidth: 1, borderRadius: 18, overflow: 'hidden', paddingBottom: 14 },
-    personBand: { height: 72, overflow: 'hidden', alignItems: 'flex-end', justifyContent: 'flex-start', paddingRight: 12 },
-    personGhost: { fontFamily: 'Outfit_700Bold', fontSize: 112, lineHeight: 112, letterSpacing: -4, marginTop: -12 },
-    personProfile: { alignItems: 'flex-start', paddingHorizontal: 14, marginTop: -26, gap: 2 },
-    personName: { fontFamily: 'Inter_600SemiBold', fontSize: 14, lineHeight: 19, marginTop: 9, alignSelf: 'stretch' },
-    personHandle: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 11.5, lineHeight: 15, alignSelf: 'stretch' },
-    avatar: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    peopleTitle: { marginHorizontal: 16 },
+    people: { paddingHorizontal: 16, gap: 14 },
+    person: { width: 82, alignItems: 'center' },
+    personProfile: { alignItems: 'center', gap: 8, width: '100%' },
+    ring: { width: 76, height: 76, borderRadius: 38, borderWidth: 2, padding: 3 },
+    avatar: { flex: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
     avatarImage: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
-    avatarInitial: { fontFamily: 'Outfit_600SemiBold', fontSize: 21 },
-    followPill: { marginHorizontal: 14, marginTop: 14, minHeight: 36, borderRadius: 999, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-    followLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 12.5 },
+    avatarInitial: { fontFamily: 'Outfit_700Bold', fontSize: 28 },
+    personName: { fontFamily: 'Inter_500Medium', fontSize: 12.5, lineHeight: 16, textAlign: 'center', alignSelf: 'stretch' },
+    followDot: { position: 'absolute', top: 52, right: 2, width: 28, height: 28, borderRadius: 14, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
 });
