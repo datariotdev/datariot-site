@@ -4,7 +4,7 @@ import { View, Text, TextInput, TouchableOpacity, FlatList, Modal, Pressable, Sc
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { OrvelisGuide, OrvelisWelcome, orvelisPalette } from '../../components/AI/OrvelisWelcome';
+import { ORVELIS_PLACEHOLDERS, OrvelisGuide, OrvelisWelcome, orvelisPalette } from '../../components/AI/OrvelisWelcome';
 import { OrvelisVideoPicker, type Clip } from '../../components/AI/OrvelisVideoPicker';
 import { OrvelisMark } from '../../components/UI/OrvelisMark';
 import { useTheme } from '../../components/Theme/ThemeProvider';
@@ -135,6 +135,14 @@ export default function AIScreen() {
     welcomeScroll.current?.scrollTo({ y: 0, animated: true });
   };
   const compact = keyboardOpen;
+  // An empty welcome composer cycles through example questions as its placeholder.
+  const [hint, setHint] = useState(0);
+  const cycling = isWelcome && !clip && !article && !draft && !inputFocused;
+  useEffect(() => {
+    if (!cycling) return;
+    const timer = setInterval(() => setHint(i => (i + 1) % ORVELIS_PLACEHOLDERS.length), 3200);
+    return () => clearInterval(timer);
+  }, [cycling]);
   const canSend = !!draft.trim() && !loading;
   const composer = (
     <View style={[styles.composer, { backgroundColor: surface, borderColor: inputFocused ? accent : border, marginHorizontal: composerInline ? 0 : 16 }, !composerInline && styles.composerDocked]}>
@@ -153,7 +161,7 @@ export default function AIScreen() {
         </TouchableOpacity>
       </View>}
       <TextInput ref={input} testID="orvelis-composer-input" accessibilityLabel="Message Orvelis" onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)}
-        multiline value={draft} onChangeText={setDraft} placeholder={clip ? 'Ask about this video…' : article ? 'Ask about this article…' : isWelcome ? 'Ask anything…' : 'Ask a follow-up…'}
+        multiline value={draft} onChangeText={setDraft} placeholder={clip ? 'Ask about this video…' : article ? 'Ask about this article…' : isWelcome ? (cycling ? ORVELIS_PLACEHOLDERS[hint] : ORVELIS_PLACEHOLDERS[0]) : 'Ask a follow-up…'}
         placeholderTextColor={muted} style={[styles.input, !composerInline && styles.inputDocked, { color: ink }]} textAlignVertical="top" />
       <View style={styles.composerActions}>
         {isWelcome && !article && !clip && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add video" onPress={() => { Keyboard.dismiss(); setChoosingVideo(true); }}
@@ -218,7 +226,7 @@ export default function AIScreen() {
             <ScrollView ref={welcomeScroll} style={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
               contentContainerStyle={[styles.welcomeContent, { paddingTop: compact ? 8 : wide ? Math.max(18, Math.min(126, height * .13)) : 10, paddingBottom: composerInline ? bottomComposerMargin + 18 : 18 }]}>
               <OrvelisWelcome dark={dark} compact={compact} composer={composerInline ? composer : null} context={clip ? 'video' : article ? 'article' : null}
-                onChoosePrompt={choosePrompt} onChooseClip={selected => { setClip(selected); welcomeScroll.current?.scrollTo({ y: 0 }); }}
+                onChoosePrompt={choosePrompt} onChooseClip={(selected, prompt) => { setClip(selected); if (prompt) setDraft(prompt); welcomeScroll.current?.scrollTo({ y: 0 }); }}
                 onBrowseVideos={() => { Keyboard.dismiss(); setChoosingVideo(true); }} />
             </ScrollView>
           ) : (
