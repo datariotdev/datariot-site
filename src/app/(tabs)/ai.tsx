@@ -4,7 +4,8 @@ import { View, Text, TextInput, TouchableOpacity, FlatList, Modal, Pressable, Sc
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { ORVELIS_PLACEHOLDERS, OrvelisGuide, OrvelisWelcome, orvelisPalette } from '../../components/AI/OrvelisWelcome';
+import { OrvelisGuide, OrvelisWelcome, orvelisPalette } from '../../components/AI/OrvelisWelcome';
+import { TechIcon } from '../../components/UI/TechIcon';
 import { OrvelisVideoPicker, type Clip } from '../../components/AI/OrvelisVideoPicker';
 import { OrvelisMark } from '../../components/UI/OrvelisMark';
 import { useTheme } from '../../components/Theme/ThemeProvider';
@@ -33,7 +34,7 @@ export default function AIScreen() {
   const [inputFocused, setInputFocused] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const dark = mode === 'dark';
-  const { bg, ink, muted, surface, border, primary, onPrimary, accent, wash } = orvelisPalette(dark);
+  const { bg, ink, muted, faint, surface, border, primary, onPrimary, accent, wash, field } = orvelisPalette(dark);
   const [clip, setClip] = useState<Clip | null>(null);
   const [choosingVideo, setChoosingVideo] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -135,22 +136,14 @@ export default function AIScreen() {
     welcomeScroll.current?.scrollTo({ y: 0, animated: true });
   };
   const compact = keyboardOpen;
-  // An empty welcome composer cycles through example questions as its placeholder.
-  const [hint, setHint] = useState(0);
-  const cycling = isWelcome && !clip && !article && !draft && !inputFocused;
-  useEffect(() => {
-    if (!cycling) return;
-    const timer = setInterval(() => setHint(i => (i + 1) % ORVELIS_PLACEHOLDERS.length), 3200);
-    return () => clearInterval(timer);
-  }, [cycling]);
   const canSend = !!draft.trim() && !loading;
   const composer = (
-    <View style={[styles.composer, { backgroundColor: surface, borderColor: inputFocused ? accent : border, marginHorizontal: composerInline ? 0 : 16 }, !composerInline && styles.composerDocked]}>
+    <View style={[styles.composer, { backgroundColor: field, borderColor: inputFocused ? accent : 'transparent', marginHorizontal: composerInline ? 0 : 14 }, !composerInline && styles.composerDocked]}>
       {clip && <View style={[styles.context, { backgroundColor: wash }]}>
-        <Feather name="film" size={15} color={accent} />
+        <TechIcon name="clip" size={16} color={accent} />
         <Text numberOfLines={1} style={[styles.contextText, { color: ink }]}>{clip.title}</Text>
         {isWelcome && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove video" hitSlop={10} onPress={() => setClip(null)}>
-          <Feather name="x" size={16} color={muted} />
+          <TechIcon name="close" size={15} color={muted} />
         </TouchableOpacity>}
       </View>}
       {article && <View style={[styles.context, { backgroundColor: dark ? '#202A38' : '#EEF4FB' }]}>
@@ -161,23 +154,23 @@ export default function AIScreen() {
         </TouchableOpacity>
       </View>}
       <TextInput ref={input} testID="orvelis-composer-input" accessibilityLabel="Message Orvelis" onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)}
-        multiline value={draft} onChangeText={setDraft} placeholder={clip ? 'Ask about this video…' : article ? 'Ask about this article…' : isWelcome ? (cycling ? ORVELIS_PLACEHOLDERS[hint] : ORVELIS_PLACEHOLDERS[0]) : 'Ask a follow-up…'}
-        placeholderTextColor={muted} style={[styles.input, !composerInline && styles.inputDocked, { color: ink }]} textAlignVertical="top" />
+        multiline value={draft} onChangeText={setDraft} placeholder={clip ? 'Ask about this video…' : article ? 'Ask about this article…' : isWelcome ? 'Message Orvelis…' : 'Ask a follow-up…'}
+        placeholderTextColor={faint} style={[styles.input, !composerInline && styles.inputDocked, { color: ink }]} textAlignVertical="top" />
       <View style={styles.composerActions}>
-        {isWelcome && !article && !clip && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add video" onPress={() => { Keyboard.dismiss(); setChoosingVideo(true); }}
-          style={[styles.tool, { backgroundColor: wash }]}>
-          <Feather name="plus" size={16} color={accent} />
-          <Text style={[styles.toolLabel, { color: accent }]}>Add video</Text>
+        {isWelcome && !article && !clip && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a clip" onPress={() => { Keyboard.dismiss(); setChoosingVideo(true); }}
+          style={styles.tool}>
+          <TechIcon name="clip" size={17} color={muted} />
+          <Text style={[styles.toolLabel, { color: muted }]}>Clip</Text>
         </TouchableOpacity>}
         <TouchableOpacity accessibilityRole="switch" accessibilityLabel="Deep Think" accessibilityHint="Examine reasoning and trade-offs more carefully"
           aria-checked={deepThink} accessibilityState={{ checked: deepThink }} onPress={() => setDeepThink(v => !v)}
           style={[styles.tool, { backgroundColor: deepThink ? primary : 'transparent' }]}>
-          <Feather name="zap" size={15} color={deepThink ? onPrimary : muted} />
+          <TechIcon name="deep" size={17} color={deepThink ? onPrimary : muted} />
           <Text style={[styles.toolLabel, { color: deepThink ? onPrimary : muted }]}>Deep Think</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: !canSend }}
           disabled={!canSend} onPress={() => send()} style={[styles.send, { backgroundColor: canSend ? primary : wash }]}>
-          <Feather name="arrow-up" size={20} color={canSend ? onPrimary : muted} />
+          <TechIcon name="send" size={20} color={canSend ? onPrimary : faint} />
         </TouchableOpacity>
       </View>
       {deepThink && <Text style={[styles.composerHint, { color: muted }]}>Orvelis will examine the reasoning and trade-offs.</Text>}
@@ -189,17 +182,17 @@ export default function AIScreen() {
         <View style={styles.header}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={showHistory ? 'Back to chat' : 'Chat history'} disabled={loading}
             onPress={() => setShowHistory(v => !v)} style={[styles.headerButton, { opacity: loading ? .45 : 1 }]}>
-            <Feather name={showHistory ? 'arrow-left' : 'clock'} size={17} color={ink} />
-            <Text style={[styles.navLabel, { color: ink }]}>{showHistory ? 'Back' : 'History'}</Text>
+            {showHistory ? <Feather name="arrow-left" size={17} color={muted} /> : <TechIcon name="history" size={18} color={muted} />}
+            <Text style={[styles.navLabel, { color: muted }]}>{showHistory ? 'Back' : 'History'}</Text>
           </TouchableOpacity>
           <View style={styles.headerEnd}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="How to use Orvelis" onPress={() => setShowGuide(true)}
-              style={[styles.iconButton, { borderColor: border }]}>
-              <Feather name="help-circle" size={18} color={ink} />
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="How to use Orvelis" onPress={() => setShowGuide(true)} style={styles.headerButton}>
+              <TechIcon name="guide" size={17} color={muted} />
+              <Text style={[styles.navLabel, { color: muted }]}>Guide</Text>
             </TouchableOpacity>
             {(!isWelcome || !!clip || !!article) && <TouchableOpacity accessibilityRole="button" accessibilityLabel="New chat" disabled={loading} onPress={newChat}
-              style={[styles.iconButton, { backgroundColor: primary, borderColor: primary, opacity: loading ? .45 : 1 }]}>
-              <Feather name="edit-3" size={16} color={onPrimary} />
+              style={[styles.iconButton, { backgroundColor: primary, opacity: loading ? .45 : 1 }]}>
+              <TechIcon name="new" size={17} color={onPrimary} />
             </TouchableOpacity>}
           </View>
         </View>
@@ -226,7 +219,7 @@ export default function AIScreen() {
             <ScrollView ref={welcomeScroll} style={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
               contentContainerStyle={[styles.welcomeContent, { paddingTop: compact ? 8 : wide ? Math.max(18, Math.min(126, height * .13)) : 10, paddingBottom: composerInline ? bottomComposerMargin + 18 : 18 }]}>
               <OrvelisWelcome dark={dark} compact={compact} composer={composerInline ? composer : null} context={clip ? 'video' : article ? 'article' : null}
-                onChoosePrompt={choosePrompt} onChooseClip={(selected, prompt) => { setClip(selected); if (prompt) setDraft(prompt); welcomeScroll.current?.scrollTo({ y: 0 }); }}
+                onChoosePrompt={(prompt, now) => now ? send(prompt) : choosePrompt(prompt)}
                 onBrowseVideos={() => { Keyboard.dismiss(); setChoosingVideo(true); }} />
             </ScrollView>
           ) : (
@@ -275,12 +268,12 @@ export default function AIScreen() {
 const styles = StyleSheet.create({
   header: { height: 60, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 18 },
   headerButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40 },
-  navLabel: { fontSize: 13, fontFamily: 'Inter_500Medium', letterSpacing: -.25 },
-  headerEnd: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 8 },
-  iconButton: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  navLabel: { fontSize: 14, fontFamily: 'SpaceGrotesk_500Medium' },
+  headerEnd: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 14 },
+  iconButton: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   roundButton: { width: 41, height: 41, borderRadius: 21, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, minHeight: 0 },
-  welcomeContent: { paddingHorizontal: 16 },
+  welcomeContent: { paddingHorizontal: 22, flexGrow: 1 },
   composerHint: { fontSize: 12, lineHeight: 17, marginTop: 8 },
   context: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 10 },
   contextText: { flexShrink: 1, fontSize: 12, fontWeight: '600' },
@@ -298,13 +291,12 @@ const styles = StyleSheet.create({
   historyRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 1 },
   chatList: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20, gap: 14 },
   message: { marginBottom: 6 },
-  composer: { borderWidth: 1, borderRadius: 21, paddingHorizontal: 12, paddingTop: 16, paddingBottom: 11,
-    shadowColor: '#172F4B', shadowOffset: { width: 0, height: 3 }, shadowRadius: 10, shadowOpacity: .055 },
+  composer: { borderWidth: 1, borderRadius: 24, paddingHorizontal: 12, paddingTop: 15, paddingBottom: 9 },
   input: { minHeight: 50, maxHeight: 125, fontFamily: 'Inter_400Regular', fontSize: 16, lineHeight: 23, padding: 0, marginHorizontal: 4, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}) },
   inputDocked: { minHeight: 30 },
   composerDocked: { paddingTop: 12, paddingBottom: 9 },
   composerActions: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 8, flexWrap: 'wrap' },
   tool: { minHeight: 37, borderRadius: 19, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  toolLabel: { fontFamily: 'Inter_500Medium', fontSize: 12, letterSpacing: -.2 },
+  toolLabel: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 13 },
   send: { marginLeft: 'auto', width: 38, height: 38, borderRadius: 19, justifyContent: 'center', alignItems: 'center' }
 });

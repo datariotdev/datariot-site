@@ -1,71 +1,78 @@
 import React, { type ReactNode } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import { Feather } from '@expo/vector-icons';
-import { CATEGORY_LABELS, INSIGHTS } from '../../lib/insights';
+import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { OrvelisMark } from '../UI/OrvelisMark';
-import { VideoThumbnail } from '../VideoFeed/VideoThumbnail';
-import { useVideos, type Video } from '../../lib/supabase/hooks/useVideos';
-import type { Clip } from './OrvelisVideoPicker';
-import { LOGO_INK } from '../Navigation/navigationColors';
+import { TechIcon, type TechIconName } from '../UI/TechIcon';
+import { LOGO_ICE, LOGO_INK } from '../Navigation/navigationColors';
 
 export function orvelisPalette(dark: boolean) {
   return {
-    bg: dark ? '#14191F' : '#F9FAFB',
-    ink: dark ? '#F3F6F9' : '#1D2938',
-    muted: dark ? '#ADB8C7' : '#5F6D7E',
-    surface: dark ? '#1E252E' : '#FFFFFF',
-    border: dark ? '#3B4655' : '#D7DFE7',
-    line: dark ? '#303945' : '#E4E9EE',
-    wash: dark ? '#293647' : '#EAF1F9',
-    accent: dark ? '#AACAF1' : '#365F8D',
-    primary: dark ? '#BCD6F7' : LOGO_INK,
+    bg: dark ? '#121821' : '#F6F8FB',
+    ink: dark ? '#EEF3FA' : '#1A2638',
+    muted: dark ? '#A3B2C6' : '#56677F',
+    faint: dark ? '#7D8DA3' : '#8A9AB0',
+    surface: dark ? '#1A2330' : '#FFFFFF',
+    border: dark ? '#334052' : '#D7DFE7',
+    line: dark ? '#283344' : '#E4E9EE',
+    wash: dark ? '#1F2A38' : '#E7EEF7',
+    field: dark ? '#1A2330' : '#EEF3F9',
+    accent: dark ? '#AACAF1' : '#4C6A93',
+    primary: dark ? LOGO_ICE : LOGO_INK,
     onPrimary: dark ? '#17283F' : '#FFFFFF',
   };
 }
 
-const questions = [
-  'How are microchips made?',
-  'Does more data always make AI better?',
+const MONO = { fontFamily: 'SpaceGrotesk_500Medium' } as const;
+const MONO_REGULAR = { fontFamily: 'SpaceGrotesk_400Regular' } as const;
+
+/** One question a day, the same for everyone on that date. */
+const DAILY = [
+  'Why do we remember songs better than facts?',
+  'Is coffee actually bad for sleep?',
+  'Why does time feel faster as we get older?',
+  'How do microchips get so small?',
+  'Do we really use only 10% of our brain?',
   'Why do high jumpers run in a curve?',
-  'Is coffee really bad for sleep?',
-  'Why does time speed up as we age?',
-] as const;
-/** What a clip card offers to ask: the short label on the card, and the question it fills in. */
-const clipAsks = [
-  ['Is this true?', 'Which claims in this video hold up, and which need more evidence?'],
-  ['Explain simply', 'Explain the main idea of this video simply, with an everyday example.'],
-  ['What’s missing?', 'What important context or counterpoint does this video leave out?'],
-  ['Sum it up', 'What are the main points of this video?'],
-] as const;
-const videoQuestions = [
-  ['align-left', 'Summarize', 'What are the main points of this video?'],
-  ['check-circle', 'Check the evidence', 'Which claims need more evidence?'],
-  ['film', 'Write a response', 'Help me script a 30-second video reply.'],
-] as const;
-const articleQuestions = [
-  ['align-left', 'Summarize', 'What is the article’s main argument?'],
-  ['book-open', 'Explore the sources', 'Which studies support the main idea?'],
-  ['git-branch', 'Compare views', 'What is the strongest counterargument?'],
-] as const;
-/** Cycled as the composer placeholder on the welcome screen. */
-export const ORVELIS_PLACEHOLDERS = ['Ask anything…', 'Is this claim actually true?', 'Explain it like I’m new to it…', 'What does the research say?'] as const;
+  'Does more data always make AI better?',
+];
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+function today() {
+  const now = new Date();
+  const dayOfYear = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 86400000);
+  return { month: MONTHS[now.getMonth()], day: now.getDate(), dayOfYear, question: DAILY[dayOfYear % DAILY.length] };
+}
+
+type Reply = { icon: TechIconName; label: string; note?: string; prompt?: string; action?: 'clip' };
+const START: Reply[] = [
+  { icon: 'clip', label: 'Check a clip I watched', action: 'clip' },
+  { icon: 'simple', label: 'Explain something simply', prompt: 'Explain something to me simply. Ask me what topic first.' },
+  { icon: 'quiz', label: 'Quiz me', note: '3 questions', prompt: 'Quiz me with 3 questions on an interesting topic. Ask one question at a time and wait for my answer before explaining.' },
+];
+const VIDEO: Reply[] = [
+  { icon: 'simple', label: 'Sum it up', prompt: 'What are the main points of this video?' },
+  { icon: 'deep', label: 'What holds up?', prompt: 'Which claims in this video hold up, which are guesses, and which are just opinion?' },
+  { icon: 'go', label: 'What’s missing?', prompt: 'What important context or counterpoint does this video leave out?' },
+];
+const ARTICLE: Reply[] = [
+  { icon: 'simple', label: 'Sum it up', prompt: 'What is the article’s main argument?' },
+  { icon: 'deep', label: 'Strongest evidence', prompt: 'Which studies support the main idea, and how strong are they?' },
+  { icon: 'go', label: 'Best counterargument', prompt: 'What is the strongest counterargument?' },
+];
 
 export function OrvelisGuide({ dark }: { dark: boolean }) {
   const c = orvelisPalette(dark);
   const steps = [
-    ['Ask a question', 'Type your own question or tap an example to edit it. Tap the up arrow to send.'],
-    ['Ask about a video', 'Tap Add video and pick a clip from Datariot. You can ask for a summary or check a claim.'],
+    ['Ask a question', 'Type your own question, tap a reply, or open the question of the day. Tap the arrow to send.'],
+    ['Check a clip', 'Tap Clip and pick a video from Datariot. Orvelis sorts what holds up, what is a guess and what is opinion.'],
     ['Go deeper', 'Turn on Deep Think to examine the reasoning. Ask a follow-up to explore another angle.'],
     ['Return to a chat', 'New chat starts a fresh conversation. Open History to revisit earlier chats from this session.'],
   ];
   return <View>
     {steps.map(([title, description], index) => (
       <View key={title} style={styles.step}>
-        <View style={[styles.number, { backgroundColor: c.wash }]}><Text style={[styles.label, { color: c.accent }]}>{index + 1}</Text></View>
+        <View style={[styles.number, { backgroundColor: c.wash }]}><Text style={[styles.stepNumber, MONO, { color: c.accent }]}>{index + 1}</Text></View>
         <View style={styles.copy}>
-          <Text style={[styles.label, { color: c.ink }]}>{title}</Text>
+          <Text style={[styles.stepTitle, { color: c.ink }]}>{title}</Text>
           <Text style={[styles.detail, { color: c.muted }]}>{description}</Text>
         </View>
       </View>
@@ -73,157 +80,155 @@ export function OrvelisGuide({ dark }: { dark: boolean }) {
   </View>;
 }
 
+/** A hand-drawn stroke under the highlighted phrase (web only; native keeps the colour alone). */
+function Squiggle({ color }: { color: string }) {
+  if (Platform.OS !== 'web') return null;
+  return <View pointerEvents="none" style={styles.squiggle}>
+    <svg viewBox="0 0 200 14" preserveAspectRatio="none" width="100%" height="14" style={{ display: 'block' }}>
+      <path d="M3 9 C 40 3, 80 12, 120 6 S 180 4, 197 8" fill="none" stroke={color} strokeWidth="3.2" strokeLinecap="round" />
+    </svg>
+  </View>;
+}
+
+function StartHere({ color }: { color: string }) {
+  if (Platform.OS !== 'web') return null;
+  return <View pointerEvents="none" style={styles.note}>
+    <Text style={[styles.noteText, MONO_REGULAR, { color }]}>start here</Text>
+    <View style={styles.noteArrow}>
+      <svg viewBox="0 0 88 40" width="88" height="40" fill="none" style={{ display: 'block' }}>
+        <path d="M4 4 C 10 26, 40 34, 78 26" stroke={color} strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M70 20 L 79 26 L 70 32" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </View>
+  </View>;
+}
+
+/** Evidence glyphs shared with Insights: full = holds up, half = a guess, empty = opinion. */
+function Glyph({ kind, c }: { kind: 'full' | 'half' | 'none'; c: ReturnType<typeof orvelisPalette> }) {
+  return <View style={[styles.glyph, kind === 'none' ? { borderWidth: 2, borderColor: c.faint } : { backgroundColor: c.wash }]}>
+    {kind === 'full' && <View style={[StyleSheet.absoluteFill, { backgroundColor: c.ink }]} />}
+    {kind === 'half' && <View style={[styles.glyphHalf, { backgroundColor: c.ink }]} />}
+  </View>;
+}
+
 type Props = {
   dark: boolean; compact: boolean;
-  /** Rendered under the hero on wide screens; on phones the composer sits at the bottom instead. */
+  /** Rendered under the message on wide screens; on phones the composer sits at the bottom instead. */
   composer: ReactNode | null;
   context: 'video' | 'article' | null;
-  onChoosePrompt: (prompt: string) => void;
-  onChooseClip: (clip: Clip, prompt?: string) => void;
+  onChoosePrompt: (prompt: string, send?: boolean) => void;
   onBrowseVideos: () => void;
 };
 
-function Section({ title, action, onAction, color, actionColor }: { title: string; action?: string; onAction?: () => void; color: string; actionColor: string }) {
-  return <View style={styles.sectionRow}>
-    <Text accessibilityRole="header" style={[styles.section, { color }]}>{title}</Text>
-    {action && <Pressable accessibilityRole="button" hitSlop={8} onPress={onAction} style={styles.sectionLink}>
-      <Text style={[styles.sectionAction, { color: actionColor }]}>{action}</Text>
-      <Feather name="arrow-right" size={13} color={actionColor} />
-    </Pressable>}
-  </View>;
-}
-
-/** Popular clips, each with a question ready to ask: tapping attaches the clip and fills it in. */
-function ClipShelf({ dark, clips, onChooseClip, onBrowseVideos }: { dark: boolean; clips: Video[]; onChooseClip: Props['onChooseClip']; onBrowseVideos: () => void }) {
+export function OrvelisWelcome({ dark, compact, composer, context, onChoosePrompt, onBrowseVideos }: Props) {
   const c = orvelisPalette(dark);
-  return <View style={styles.block}>
-    <Section title="Start from a clip" action="All videos" onAction={onBrowseVideos} color={c.muted} actionColor={c.accent} />
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelf} style={styles.bleed}>
-      {clips.map((video, index) => {
-        const [label, prompt] = clipAsks[index % clipAsks.length];
-        return <Pressable key={video.id} accessibilityRole="button" accessibilityLabel={label + ' — ' + video.title}
-          onPress={() => onChooseClip({ id: video.id, title: video.title }, prompt)}
-          style={({ pressed }) => [styles.clip, { backgroundColor: c.wash, transform: [{ scale: pressed ? .97 : 1 }] }]}>
-          <VideoThumbnail title={video.title} thumbnailUrl={video.thumbnailUrl} videoUrl={video.videoUrl} />
-          <LinearGradient pointerEvents="none" colors={['rgba(8,14,24,0.35)', 'rgba(8,14,24,0)', 'rgba(8,14,24,0.88)']} locations={[0, .3, 1]} style={StyleSheet.absoluteFill} />
-          <Text pointerEvents="none" numberOfLines={1} style={styles.clipKicker}>{video.category || 'Trending'}</Text>
-          <View pointerEvents="none" style={styles.clipCopy}>
-            <Text numberOfLines={3} style={styles.clipTitle}>{video.title}</Text>
-            <View style={styles.clipAsk}>
-              <OrvelisMark size={13} color="#FFFFFF" coreColor="#9CC0EA" mode="static" />
-              <Text numberOfLines={1} style={styles.clipAskText}>{label}</Text>
-            </View>
-          </View>
-        </Pressable>;
-      })}
-    </ScrollView>
-  </View>;
-}
-
-export function OrvelisWelcome({ dark, compact, composer, context, onChoosePrompt, onChooseClip, onBrowseVideos }: Props) {
-  const router = useRouter();
-  const c = orvelisPalette(dark);
-  const { videos } = useVideos({ type: 'trending' });
-  const clips = context ? [] : videos.filter(v => v.thumbnailUrl || v.videoUrl).slice(0, 8);
-  const wide = !!composer;
-  const examples = context === 'video' ? videoQuestions : articleQuestions;
+  const day = today();
+  const replies = context === 'video' ? VIDEO : context === 'article' ? ARTICLE : START;
+  const token = (kind: 'full' | 'half' | 'none', text: string) => <Text style={[styles.token, { color: c.ink }]}>{' '}<Glyph kind={kind} c={c} /> {text}</Text>;
   return (
-    <View style={styles.container}>
-      {!compact && <View style={[styles.hero, wide && styles.heroWide]}>
-        <View style={[styles.wordmark, wide && { alignSelf: 'center' }]} accessibilityRole="header" accessibilityLabel="Orvelis">
-          <OrvelisMark size={wide ? 30 : 22} color={c.ink} coreColor="#81A8D6" />
-          <Text style={[styles.brand, wide && styles.brandWide, { color: c.ink }]}>orvelis</Text>
+    <View style={[styles.container, composer ? styles.containerWide : null]}>
+      <View>
+        <View style={styles.who}>
+          <OrvelisMark size={20} color={c.ink} coreColor="#81A8D6" />
+          <Text style={[styles.whoName, MONO, { color: c.ink }]}>Orvelis</Text>
+          <View style={styles.live} />
+          <Text style={[styles.whoState, MONO_REGULAR, { color: c.faint }]}>online</Text>
         </View>
-        <Text style={[styles.headline, wide && styles.headlineWide, { color: c.ink }]}>
-          {context === 'video' ? <>What do you want to know <Text style={{ color: c.accent }}>about this clip?</Text></> :
-            context === 'article' ? <>What do you want to know <Text style={{ color: c.accent }}>about this article?</Text></> :
-              <>Ask about{'\n'}<Text style={{ color: c.accent }}>anything you watch.</Text></>}
-        </Text>
+        {context ? <Text accessibilityRole="header" style={[styles.message, { color: c.ink }]}>
+          Got it. What do you want to know about this {context === 'video' ? 'clip' : 'article'}?
+        </Text> : <View accessibilityRole="header">
+          <Text style={[styles.message, { color: c.ink }]}>Hey. Saw something{'\n'}in a clip and</Text>
+          <View style={styles.highlight}>
+            <Text style={[styles.message, styles.messageTight, { color: c.accent }]}>not sure it’s true?</Text>
+            <Squiggle color="#81A8D6" />
+          </View>
+        </View>}
+        {!compact && <Text style={[styles.body, { color: c.muted }]}>
+          {context ? 'I’ll sort it into what' : 'Send it over. I’ll sort it into what'}{token('full', 'holds up')},
+          {' '}what{token('half', 'is a guess')} and what{token('none', 'is just opinion')}.
+        </Text>}
+        {!compact && !context && <Pressable accessibilityRole="button" accessibilityLabel={'Question of the day: ' + day.question}
+          onPress={() => onChoosePrompt(day.question, true)}
+          style={({ pressed }) => [styles.ticket, { backgroundColor: c.wash, opacity: pressed ? .75 : 1 }]}>
+          <View style={styles.stub}>
+            <Text style={[styles.stubSmall, MONO, { color: c.faint }]}>{day.month}</Text>
+            <Text style={[styles.stubDay, MONO, { color: c.ink }]}>{day.day}</Text>
+            <Text style={[styles.stubNo, MONO_REGULAR, { color: c.faint }]}>Nº{day.dayOfYear}</Text>
+          </View>
+          <View style={styles.perforation}>
+            {Array.from({ length: 9 }, (_, i) => <View key={i} style={[styles.dash, { backgroundColor: c.faint }]} />)}
+          </View>
+          <View style={[styles.notch, styles.notchTop, { backgroundColor: c.bg }]} />
+          <View style={[styles.notch, styles.notchBottom, { backgroundColor: c.bg }]} />
+          <View style={styles.ticketCopy}>
+            <Text style={[styles.ticketLabel, MONO_REGULAR, { color: c.faint }]}>Question of the day</Text>
+            <Text style={[styles.ticketQuestion, { color: c.ink }]}>{day.question}</Text>
+          </View>
+          <View style={styles.ticketGo}><TechIcon name="go" size={22} color={c.accent} /></View>
+        </Pressable>}
+        {composer && <View style={styles.inlineComposer}>{composer}</View>}
+      </View>
+      {!compact && <View style={styles.replies}>
+        {!context && <StartHere color={c.accent} />}
+        {replies.map((reply, index) => {
+          const main = index === 0 && !context;
+          const fg = main ? c.onPrimary : c.ink;
+          return <Pressable key={reply.label} accessibilityRole="button" accessibilityLabel={reply.label}
+            onPress={() => reply.action === 'clip' ? onBrowseVideos() : onChoosePrompt(reply.prompt ?? reply.label, !!context || index > 0)}
+            style={({ pressed }) => [styles.reply, { backgroundColor: main ? c.primary : c.wash, opacity: pressed ? .78 : 1 }]}>
+            <TechIcon name={reply.icon} size={18} color={fg} />
+            <Text style={[styles.replyText, { color: fg }]}>{reply.label}</Text>
+            {reply.note && <Text style={[styles.replyNote, MONO_REGULAR, { color: fg }]}>{reply.note}</Text>}
+          </Pressable>;
+        })}
       </View>}
-      {composer}
-      {!compact && <>
-        {clips.length > 0 && <ClipShelf dark={dark} clips={clips} onChooseClip={onChooseClip} onBrowseVideos={onBrowseVideos} />}
-        {context ? <View style={styles.block}>
-          <Section title="Try asking" color={c.muted} actionColor={c.accent} />
-          <View style={[styles.prompts, { borderColor: c.line, backgroundColor: c.surface }]}>
-            {examples.map(([icon, title, question], index) => (
-              <Pressable key={title} accessibilityRole="button" accessibilityLabel={title + '. ' + question}
-                accessibilityHint="Fills in the question for you to edit" onPress={() => onChoosePrompt(question)}
-                style={({ pressed }) => [styles.row, { borderTopWidth: index ? 1 : 0, borderColor: c.line, backgroundColor: pressed ? c.wash : 'transparent' }]}>
-                <View style={[styles.icon, { backgroundColor: c.wash }]}><Feather name={icon} size={15} color={c.accent} /></View>
-                <View style={styles.copy}>
-                  <Text style={[styles.detail, { color: c.muted }]}>{title}</Text>
-                  <Text style={[styles.label, { color: c.ink }]}>{question}</Text>
-                </View>
-              </Pressable>
-            ))}
-          </View>
-        </View> : <View style={styles.block}>
-          <Section title={clips.length ? 'Or just ask' : 'Try asking'} color={c.muted} actionColor={c.accent} />
-          <View style={styles.cloud}>
-            {questions.map(question => (
-              <Pressable key={question} accessibilityRole="button" accessibilityHint="Fills in the question for you to edit"
-                onPress={() => onChoosePrompt(question)}
-                style={({ pressed }) => [styles.chip, { borderColor: c.border, backgroundColor: pressed ? c.wash : c.surface }]}>
-                <Text style={[styles.chipText, { color: c.ink }]}>{question}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>}
-        {!context && INSIGHTS.length > 0 && <View style={styles.block}>
-          <Section title="Discuss an article" action="Insights" onAction={() => router.push('/insights')} color={c.muted} actionColor={c.accent} />
-          {INSIGHTS.slice(0, 4).map((item, index) => (
-            <Pressable key={item.slug} accessibilityRole="button" accessibilityLabel={'Discuss ' + item.title}
-              onPress={() => router.push({ pathname: '/ai', params: { insight: item.slug } })}
-              style={({ pressed }) => [styles.article, { borderTopWidth: index ? 1 : 0, borderColor: c.line, opacity: pressed ? .6 : 1 }]}>
-              <Text style={[styles.articleNumber, { color: c.accent }]}>{String(index + 1).padStart(2, '0')}</Text>
-              <View style={styles.copy}>
-                <Text numberOfLines={2} style={[styles.articleTitle, { color: c.ink }]}>{item.title}</Text>
-                <Text style={[styles.detail, { color: c.muted }]}>{CATEGORY_LABELS[item.category]} · {item.sources.length} sources</Text>
-              </View>
-            </Pressable>
-          ))}
-        </View>}
-      </>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { width: '100%', maxWidth: 660, alignSelf: 'center' },
-  hero: { paddingTop: 4, paddingBottom: 2 },
-  heroWide: { alignItems: 'center', paddingBottom: 26 },
-  wordmark: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  brand: { fontSize: 21, fontFamily: 'Outfit_500Medium', letterSpacing: -.7 },
-  brandWide: { fontSize: 28, letterSpacing: -1 },
-  headline: { fontFamily: 'Outfit_500Medium', fontSize: 37, lineHeight: 40, letterSpacing: -1.6, marginTop: 14 },
-  headlineWide: { fontSize: 44, lineHeight: 48, letterSpacing: -2, textAlign: 'center', maxWidth: 560 },
-  block: { marginTop: 28 },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  section: { fontSize: 11, fontFamily: 'Inter_600SemiBold', letterSpacing: 1.3, textTransform: 'uppercase' },
-  sectionLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  sectionAction: { fontSize: 13, fontFamily: 'Inter_500Medium' },
-  bleed: { marginHorizontal: -16 },
-  shelf: { gap: 10, paddingHorizontal: 16 },
-  clip: { width: 150, height: 216, borderRadius: 18, overflow: 'hidden' },
-  clipKicker: { position: 'absolute', top: 11, left: 12, right: 12, color: 'rgba(255,255,255,0.86)', fontSize: 10, letterSpacing: 1, fontFamily: 'Inter_600SemiBold', textTransform: 'uppercase' },
-  clipCopy: { position: 'absolute', left: 10, right: 10, bottom: 10, gap: 9 },
-  clipTitle: { color: '#FFFFFF', fontSize: 13.5, lineHeight: 17, fontFamily: 'Inter_600SemiBold', letterSpacing: -.2, paddingHorizontal: 2 },
-  clipAsk: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 9, height: 28, borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
-  clipAskText: { color: '#FFFFFF', fontSize: 12, fontFamily: 'Inter_500Medium', flexShrink: 1 },
-  cloud: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9 },
-  chipText: { fontSize: 14, lineHeight: 19, fontFamily: 'Inter_500Medium', letterSpacing: -.2 },
-  prompts: { borderWidth: 1, borderRadius: 18, overflow: 'hidden' },
-  row: { flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 11, paddingHorizontal: 14, minHeight: 60 },
-  icon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  container: { flexGrow: 1, width: '100%', maxWidth: 620, alignSelf: 'center', justifyContent: 'space-between', gap: 24 },
+  containerWide: { justifyContent: 'flex-start' },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  whoName: { fontSize: 13.5 },
+  whoState: { fontSize: 13 },
+  live: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#5FBF8F', marginLeft: 2,
+    ...(Platform.OS === 'web' ? { boxShadow: '0 0 0 3px rgba(95,191,143,.18)' } : {}) },
+  message: { fontFamily: 'Outfit_500Medium', fontSize: 31, lineHeight: 36, letterSpacing: -1, marginTop: 12 },
+  messageTight: { marginTop: 0 },
+  highlight: { alignSelf: 'flex-start', paddingBottom: 6 },
+  squiggle: { position: 'absolute', left: -4, right: -4, bottom: -3, height: 14 },
+  body: { fontFamily: 'Inter_400Regular', fontSize: 15.5, lineHeight: 25, marginTop: 16 },
+  token: { fontFamily: 'Inter_500Medium' },
+  glyph: { width: 11, height: 11, borderRadius: 6, overflow: 'hidden', transform: [{ translateY: 1 }] },
+  glyphHalf: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '50%' },
+  ticket: { marginTop: 22, minHeight: 86, borderRadius: 14, flexDirection: 'row', alignItems: 'stretch' },
+  stub: { width: 72, alignItems: 'center', justifyContent: 'center' },
+  stubSmall: { fontSize: 11, letterSpacing: 1.4 },
+  stubDay: { fontSize: 27, lineHeight: 30, letterSpacing: -1 },
+  stubNo: { fontSize: 10.5 },
+  perforation: { width: 2, paddingVertical: 12, justifyContent: 'space-between' },
+  dash: { width: 2, height: 4, borderRadius: 1, opacity: .45 },
+  notch: { position: 'absolute', left: 65, width: 16, height: 16, borderRadius: 8 },
+  notchTop: { top: -8 },
+  notchBottom: { bottom: -8 },
+  ticketCopy: { flex: 1, justifyContent: 'center', paddingVertical: 13, paddingLeft: 14, paddingRight: 4 },
+  ticketLabel: { fontSize: 12 },
+  ticketQuestion: { fontFamily: 'Inter_500Medium', fontSize: 15, lineHeight: 20, marginTop: 3 },
+  ticketGo: { width: 46, alignItems: 'center', justifyContent: 'center' },
+  inlineComposer: { marginTop: 26 },
+  replies: { alignItems: 'flex-end', gap: 8 },
+  reply: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 44, paddingVertical: 10, paddingHorizontal: 16,
+    borderTopLeftRadius: 20, borderTopRightRadius: 20, borderBottomLeftRadius: 20, borderBottomRightRadius: 6 },
+  replyText: { fontFamily: 'Inter_500Medium', fontSize: 15, letterSpacing: -.15 },
+  replyNote: { fontSize: 12.5, opacity: .65 },
+  note: { position: 'absolute', left: 0, top: -8, width: 120 },
+  noteText: { fontSize: 13, letterSpacing: .2 },
+  noteArrow: { marginLeft: 30, marginTop: 2 },
   copy: { flex: 1, gap: 2 },
-  label: { fontSize: 14, lineHeight: 20, fontFamily: 'Inter_500Medium', letterSpacing: -.18 },
-  detail: { fontSize: 12, lineHeight: 17, fontFamily: 'Inter_400Regular', letterSpacing: -.1 },
-  article: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingVertical: 13 },
-  articleNumber: { fontFamily: 'Outfit_500Medium', fontSize: 22, lineHeight: 24, letterSpacing: -.8, width: 30 },
-  articleTitle: { fontSize: 15.5, lineHeight: 21, fontFamily: 'Outfit_500Medium', letterSpacing: -.3 },
+  detail: { fontSize: 13, lineHeight: 19, fontFamily: 'Inter_400Regular' },
   step: { flexDirection: 'row', gap: 14, paddingVertical: 10 },
+  stepTitle: { fontSize: 14, lineHeight: 20, fontFamily: 'Inter_500Medium' },
+  stepNumber: { fontSize: 13 },
   number: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
 });

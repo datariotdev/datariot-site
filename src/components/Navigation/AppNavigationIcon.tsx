@@ -5,6 +5,7 @@ import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LOGO_ICE, navigationColors } from './navigationColors';
 import { useTheme } from '../Theme/ThemeProvider';
 import { OrvelisMark } from '../UI/OrvelisMark';
+import { TechIcon } from '../UI/TechIcon';
 import { NotificationBellIcon } from '../Notifications/NotificationBell';
 
 export type NavigationDestination =
@@ -37,31 +38,13 @@ export function AppNavigationIcon({
 
     switch (name) {
         case 'feed':
-            return (
-                <MaterialCommunityIcons
-                    name={selected ? 'home-variant' : 'home-variant-outline'}
-                    size={size}
-                    color={ink}
-                />
-            );
+            return <TechIcon name="home" size={size} color={ink} strokeWidth={selected ? 1.9 : 1.6} />;
         case 'insights':
-            return (
-                <Ionicons
-                    name={selected ? 'reader' : 'reader-outline'}
-                    size={size}
-                    color={ink}
-                />
-            );
+            return <TechIcon name="insights" size={size} color={ink} strokeWidth={selected ? 1.9 : 1.6} />;
         case 'ai':
             return <OrvelisMark size={size} color={ink} coreColor={selected ? navigationColors(mode === 'dark').orbitActive : LOGO_ICE} />;
         case 'inbox':
-            return (
-                <Ionicons
-                    name={selected ? 'chatbubble-ellipses' : 'chatbubble-ellipses-outline'}
-                    size={size}
-                    color={ink}
-                />
-            );
+            return <TechIcon name="chat" size={size} color={ink} strokeWidth={selected ? 1.9 : 1.6} />;
         case 'profile':
             return <Feather name="user" size={size} color={ink} />;
         case 'notifications':
@@ -90,7 +73,7 @@ export function AppNavigationIcon({
                     height: size,
                     backgroundColor: selected ? colors.createActive : colors.create,
                 }]}>
-                    <Feather name="plus" size={Math.round(size * 0.55)} color={colors.createInk} />
+                    <TechIcon name="plus" size={Math.round(size * 0.6)} color={colors.createInk} strokeWidth={1.8} />
                 </View>
             );
         }
