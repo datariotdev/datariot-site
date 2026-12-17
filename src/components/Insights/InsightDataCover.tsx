@@ -11,11 +11,22 @@ const PAPER = '#FFFFFF';
 const PAPER_SOFT = 'rgba(255,255,255,0.4)';
 const PAPER_MUTED = 'rgba(255,255,255,0.8)';
 
-export const InsightDataCover = memo(({ insight, size = 'card' }: { insight: Insight; size?: 'card' | 'hero' }) => {
+export const InsightDataCover = memo(({ insight, size = 'card' }: { insight: Insight; size?: 'card' | 'hero' | 'mini' }) => {
     const c = useInsightColors();
     const fill = CATEGORY_INK[insight.category][0];
     const lead = insight.stats[0];
     const hero = size === 'hero';
+    if (size === 'mini') {
+        const value = fitMini(lead.value);
+        return (
+            <View style={[StyleSheet.absoluteFill, styles.fieldMini, { backgroundColor: fill, opacity: c.isDark ? 0.92 : 1 }]}>
+                <Text numberOfLines={2} style={[styles.valueCard, styles.valueMini, { color: PAPER, fontSize: value, lineHeight: value * 1.05 }]}>{lead.value}</Text>
+                <View style={styles.chartMini} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    <Figure figure={insight.figure} hero={false} mini />
+                </View>
+            </View>
+        );
+    }
     return (
         <View style={[StyleSheet.absoluteFill, styles.field, hero ? styles.fieldHero : styles.fieldCard, { backgroundColor: fill, opacity: c.isDark ? 0.92 : 1 }]}>
             <View style={styles.lead}>
@@ -31,6 +42,8 @@ export const InsightDataCover = memo(({ insight, size = 'card' }: { insight: Ins
 });
 InsightDataCover.displayName = 'InsightDataCover';
 
+const fitMini = (value: string) => (value.length <= 4 ? 30 : value.length <= 6 ? 24 : value.length <= 8 ? 19 : 17);
+
 /** Long figures ("Up to 2 nights") step down a size instead of being cut off. */
 const fit = (value: string, hero: boolean) => {
     const n = value.length;
@@ -38,14 +51,14 @@ const fit = (value: string, hero: boolean) => {
     return n <= 5 ? 38 : n <= 8 ? 27 : 22;
 };
 
-function Figure({ figure, hero }: { figure: InsightFigure; hero: boolean }) {
+function Figure({ figure, hero, mini = false }: { figure: InsightFigure; hero: boolean; mini?: boolean }) {
     const ink = PAPER;
     const soft = PAPER_SOFT;
     const c = { muted: PAPER_MUTED };
     if (figure.type === 'signal') {
         // A schematic trace per situation: baseline, then a spike, a flat stretch or a dip.
         return <View style={styles.traces}>
-            {figure.rows.map(row => {
+            {(mini ? figure.rows.filter(row => row.direction !== 'flat').slice(0, 1) : figure.rows).map(row => {
                 const strong = row.direction !== 'flat';
                 const color = strong ? ink : soft;
                 const offset = row.direction === 'up' ? -12 : row.direction === 'down' ? 9 : 0;
@@ -76,7 +89,7 @@ function Figure({ figure, hero }: { figure: InsightFigure; hero: boolean }) {
         </View>;
     }
     // Columns always grow from zero so heights stay honest.
-    return <View style={[styles.columns, { height: hero ? 132 : 64 }]}>
+    return <View style={[styles.columns, { height: hero ? 132 : mini ? 30 : 64, gap: mini ? 3 : 6 }]}>
         {figure.bars.map(bar => <View key={bar.label} style={styles.column}>
             {hero && <Text style={[styles.colValue, { color: bar.highlight ? ink : c.muted }]}>{bar.display}</Text>}
             <View style={[styles.col, { height: `${(bar.value / max) * (hero ? 72 : 100)}%`, backgroundColor: bar.highlight ? ink : soft, borderRadius: hero ? 6 : 3 }]} />
@@ -88,6 +101,9 @@ function Figure({ figure, hero }: { figure: InsightFigure; hero: boolean }) {
 const styles = StyleSheet.create({
     field: { justifyContent: 'space-between' },
     fieldCard: { padding: 14 },
+    fieldMini: { padding: 10, justifyContent: 'space-between' },
+    valueMini: { maxWidth: '100%', letterSpacing: -0.6 },
+    chartMini: { height: 30, justifyContent: 'flex-end' },
     fieldHero: { padding: 22, gap: 18 },
     lead: { gap: 4, maxWidth: '100%' },
     valueHero: { fontFamily: 'Outfit_800ExtraBold', fontSize: 58, lineHeight: 62, letterSpacing: -2.4 },

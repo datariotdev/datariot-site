@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { InsightCard } from '@components/Insights/InsightCard';
+import { InsightCard, InsightRow } from '@components/Insights/InsightCard';
 import { InsightDataCover } from '@components/Insights/InsightDataCover';
 import { InsightQuiz } from '@components/Insights/InsightQuiz';
 import { CATEGORY_INK, useInsightColors } from '@components/Insights/insightTheme';
@@ -72,7 +72,6 @@ export default function InsightsScreen() {
     const featured = INSIGHTS[0];
     const featuredInk = CATEGORY_INK[featured.category][c.isDark ? 1 : 0];
     const categories = activeCategories();
-    const columns = width >= 1400 ? 3 : wide ? 2 : 1;
 
     // A search submitted from the feed header arrives as ?q=; adopt it once per new value.
     if (routeQuery !== appliedRouteQuery) {
@@ -93,6 +92,8 @@ export default function InsightsScreen() {
 
     const filtered = isUserSearch ? [] : searchInsights(query, category ? INSIGHTS.filter(item => item.category === category) : INSIGHTS);
     const grid = browsing ? filtered.filter(item => item !== featured) : filtered;
+    // Never leave one card alone on the last row: four articles read better as 2 × 2 than 3 + 1.
+    const columns = width >= 1400 && grid.length % 3 !== 1 ? 3 : wide ? 2 : 1;
     const openFeatured = () => router.push({ pathname: '/insights/[slug]', params: { slug: featured.slug } });
     const panelTopics = categories.map(id => ({
         title: CATEGORY_LABELS[id],
@@ -146,7 +147,7 @@ export default function InsightsScreen() {
                                         <Text numberOfLines={3} style={[styles.heroDek, { color: c.muted }]}>{featured.dek}</Text>
                                     </View>
                                     <View style={styles.heroFooter}>
-                                        <Text style={[styles.heroMeta, { color: c.muted }]}>Datariot Editorial · {readMinutes(featured)} min read · {featured.sources.length} sources</Text>
+                                        <Text style={[styles.heroMeta, { color: c.muted }]}>{readMinutes(featured)} min read · {featured.sources.length} sources</Text>
                                         <View style={[styles.heroAction, { backgroundColor: c.text }]}>
                                             <Text style={[styles.heroActionLabel, { color: c.isDark ? '#07080C' : '#FFFFFF' }]}>Read</Text>
                                             <Ionicons name="arrow-forward" size={15} color={c.isDark ? '#07080C' : '#FFFFFF'} />
@@ -187,9 +188,15 @@ export default function InsightsScreen() {
                                 </ScrollView>
                             </View>
                             {grid.length ? (
-                                <View style={styles.grid}>
-                                    {grid.map(item => <InsightCard key={item.slug} insight={item} columns={columns} />)}
-                                </View>
+                                columns === 1 ? (
+                                    <View style={styles.list}>
+                                        {grid.map(item => <InsightRow key={item.slug} insight={item} />)}
+                                    </View>
+                                ) : (
+                                    <View style={styles.grid}>
+                                        {grid.map(item => <InsightCard key={item.slug} insight={item} columns={columns} />)}
+                                    </View>
+                                )
                             ) : (
                                 <View style={styles.empty}>
                                     <Text style={[styles.rowDetail, { color: c.muted }]}>No articles match yet. New pieces are on the way.</Text>
@@ -300,6 +307,7 @@ const styles = StyleSheet.create({
     pills: { gap: 8 },
     pill: { minHeight: 36, paddingHorizontal: 15, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
     pillLabel: { fontFamily: 'Inter_500Medium', fontSize: 13 },
+    list: { marginHorizontal: 16 },
     grid: { marginHorizontal: 7, flexDirection: 'row', flexWrap: 'wrap' },
     empty: { alignItems: 'center', marginHorizontal: 16, paddingVertical: 26, paddingHorizontal: 12 },
     peopleTitle: { marginHorizontal: 16 },

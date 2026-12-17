@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { OrvelisMark } from '@components/UI/OrvelisMark';
 import { CATEGORY_LABELS, readMinutes, type Insight } from '@lib/insights';
 import { InsightDataCover } from './InsightDataCover';
-import { useInsightColors } from './insightTheme';
+import { CATEGORY_INK, useInsightColors } from './insightTheme';
 
 const ORVELIS_INK = '#587EB5';
 
@@ -32,7 +32,7 @@ export function InsightCard({ insight, columns }: { insight: Insight; columns: n
                 <View style={styles.details}>
                     <Text style={[styles.title, { color: c.text }]}>{insight.title}</Text>
                     <Text numberOfLines={1} style={[styles.meta, { color: c.muted }]}>
-                        Datariot Editorial · {CATEGORY_LABELS[insight.category]} · {insight.sources.length} sources
+                        {CATEGORY_LABELS[insight.category]} · {insight.sources.length} sources
                     </Text>
                     <Text numberOfLines={2} style={[styles.dek, { color: c.muted }]}>{insight.dek}</Text>
                 </View>
@@ -61,4 +61,37 @@ const styles = StyleSheet.create({
     dek: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19 },
     orvelis: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 10, paddingHorizontal: 1 },
     orvelisLabel: { flex: 1, fontSize: 11, color: ORVELIS_INK },
+});
+
+/** The phone layout: a small poster beside the headline, so the list reads like a contents page. */
+export function InsightRow({ insight }: { insight: Insight }) {
+    const c = useInsightColors();
+    const router = useRouter();
+    const ink = CATEGORY_INK[insight.category][c.isDark ? 1 : 0];
+    return (
+        <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={`${insight.title}. ${CATEGORY_LABELS[insight.category]}, ${readMinutes(insight)} minute read`}
+            onPress={() => router.push({ pathname: '/insights/[slug]', params: { slug: insight.slug } })}
+            style={({ pressed }) => [rowStyles.row, pressed && styles.pressed]}
+        >
+            <View style={rowStyles.thumb}>
+                <InsightDataCover insight={insight} size="mini" />
+            </View>
+            <View style={rowStyles.text}>
+                <Text style={[rowStyles.kicker, { color: ink }]}>{CATEGORY_LABELS[insight.category]}</Text>
+                <Text numberOfLines={3} style={[rowStyles.title, { color: c.text }]}>{insight.title}</Text>
+                <Text style={[rowStyles.meta, { color: c.muted }]}>{readMinutes(insight)} min read · {insight.sources.length} sources</Text>
+            </View>
+        </Pressable>
+    );
+}
+
+const rowStyles = StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 9 },
+    thumb: { width: 108, height: 108, borderRadius: 16, overflow: 'hidden' },
+    text: { flex: 1, minWidth: 0, gap: 4 },
+    kicker: { fontFamily: 'Inter_600SemiBold', fontSize: 11.5, letterSpacing: 0.2 },
+    title: { fontFamily: 'Outfit_600SemiBold', fontSize: 18, lineHeight: 22, letterSpacing: -0.3 },
+    meta: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 16, marginTop: 2 },
 });
