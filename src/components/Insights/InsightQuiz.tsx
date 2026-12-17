@@ -38,8 +38,10 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
     const round = ROUNDS[index % ROUNDS.length];
     if (!round) return null;
 
-    const ink = (level: EvidenceLevel) => EVIDENCE_INK[level][c.isDark ? 1 : 0];
-    const onInk = c.isDark ? '#07080C' : '#FFFFFF';
+    // The band is always dark, so it reads as a different kind of block on a light page.
+    const ink = (level: EvidenceLevel) => EVIDENCE_INK[level][1];
+    const onInk = '#07080C';
+    const t = { text: '#F4F7FB', muted: 'rgba(244,247,251,0.62)', chip: 'rgba(255,255,255,0.08)', chipHover: 'rgba(255,255,255,0.16)' };
     const answered = picked !== null;
     const right = picked === round.level;
 
@@ -54,31 +56,31 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
     };
 
     return (
-        <View style={[styles.band, wide && styles.bandWide, { backgroundColor: c.quiet }]}>
+        <View style={[styles.band, wide && styles.bandWide, { backgroundColor: c.isDark ? '#151D2A' : '#0E1521' }]}>
             <View style={[styles.intro, wide && styles.introWide]}>
-                <Text accessibilityRole="header" aria-level={2} style={[styles.title, wide && styles.titleWide, { color: c.text }]}>
+                <Text accessibilityRole="header" aria-level={2} style={[styles.title, wide && styles.titleWide, { color: t.text }]}>
                     Fact, hypothesis{'\n'}or opinion?
                 </Text>
-                <Text style={[styles.lede, { color: c.muted }]}>
+                <Text style={[styles.lede, { color: t.muted }]}>
                     Every sentence in Insights is labelled by how sure the science is. Here’s one from our articles — guess its label.
                 </Text>
                 {score.played > 0 && (
-                    <Text style={[styles.score, { color: c.text }]}>
+                    <Text style={[styles.score, { color: t.text }]}>
                         {score.right} of {score.played} right
                     </Text>
                 )}
             </View>
 
             <View style={[styles.play, wide && styles.playWide]}>
-                <Text style={[styles.quote, wide && styles.quoteWide, { color: c.text }]} accessibilityLiveRegion="polite">
-                    <Text style={{ color: answered ? ink(round.level) : c.muted }}>“</Text>
-                    <Text style={answered ? { backgroundColor: ink(round.level) + (c.isDark ? '55' : '2B') } : undefined}>{round.text}</Text>
-                    <Text style={{ color: answered ? ink(round.level) : c.muted }}>”</Text>
+                <Text style={[styles.quote, wide && styles.quoteWide, { color: t.text }]} accessibilityLiveRegion="polite">
+                    <Text style={{ color: answered ? ink(round.level) : t.muted }}>“</Text>
+                    <Text style={answered ? { backgroundColor: ink(round.level) + '4D' } : undefined}>{round.text}</Text>
+                    <Text style={{ color: answered ? ink(round.level) : t.muted }}>”</Text>
                 </Text>
                 <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/insights/[slug]', params: { slug: round.insight.slug } })}
                     style={({ pressed }) => [styles.fromRow, pressed && styles.pressed]}>
-                    <Text numberOfLines={1} style={[styles.from, { color: c.muted }]}>
-                        from <Text style={[styles.fromTitle, { color: c.text }]}>{round.insight.title}</Text>
+                    <Text numberOfLines={1} style={[styles.from, { color: t.muted }]}>
+                        from <Text style={[styles.fromTitle, { color: t.text }]}>{round.insight.title}</Text>
                     </Text>
                 </Pressable>
 
@@ -91,17 +93,16 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
                                 onPress={() => pick(level)}
                                 style={({ hovered, pressed }: any) => [
                                     styles.answer,
-                                    { borderColor: c.line, backgroundColor: c.surface },
-                                    !answered && (hovered || pressed) && { borderColor: c.text },
-                                    isAnswer && { backgroundColor: ink(level), borderColor: ink(level) },
+                                    { backgroundColor: !answered && (hovered || pressed) ? t.chipHover : t.chip },
+                                    isAnswer && { backgroundColor: ink(level) },
                                     answered && !isAnswer && !isWrongPick && styles.faded,
                                 ]}>
                                 {isAnswer && <Ionicons name="checkmark" size={16} color={onInk} />}
-                                {isWrongPick && <Ionicons name="close" size={16} color={c.muted} />}
+                                {isWrongPick && <Ionicons name="close" size={16} color={t.muted} />}
                                 <Text style={[
                                     styles.answerLabel,
-                                    { color: isAnswer ? onInk : c.text },
-                                    isWrongPick && { color: c.muted, textDecorationLine: 'line-through' },
+                                    { color: isAnswer ? onInk : t.text },
+                                    isWrongPick && { color: t.muted, textDecorationLine: 'line-through' },
                                 ]}>{ANSWER[level]}</Text>
                             </Pressable>
                         );
@@ -110,18 +111,18 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
 
                 {answered && (
                     <View style={styles.reveal}>
-                        <Text style={[styles.verdict, { color: c.text }]}>
+                        <Text style={[styles.verdict, { color: t.text }]}>
                             {right ? 'Right. ' : 'Not quite. '}
                             <Text style={{ color: ink(round.level) }}>{EVIDENCE_LABELS[round.level].label}</Text>
-                            <Text style={{ color: c.muted }}> — {EVIDENCE_LABELS[round.level].description}</Text>
+                            <Text style={{ color: t.muted }}> — {EVIDENCE_LABELS[round.level].description}</Text>
                         </Text>
                         {round.source && (
-                            <Text style={[styles.cite, { color: c.muted }]}>
+                            <Text style={[styles.cite, { color: t.muted }]}>
                                 {round.source.authors.split(',')[0]}{round.source.authors.includes(',') ? ' et al.' : ''}, {round.source.year} · {round.source.venue.replace(/\s[\d(].*$/, '')}
                             </Text>
                         )}
                         <Pressable accessibilityRole="button" onPress={next}
-                            style={({ pressed }) => [styles.next, { backgroundColor: c.text }, pressed && styles.pressed]}>
+                            style={({ pressed }) => [styles.next, { backgroundColor: t.text }, pressed && styles.pressed]}>
                             <Text style={[styles.nextLabel, { color: onInk }]}>Next sentence</Text>
                             <Ionicons name="arrow-forward" size={15} color={onInk} />
                         </Pressable>
@@ -134,7 +135,7 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
 
 const styles = StyleSheet.create({
     pressed: { opacity: 0.8 },
-    faded: { opacity: 0.45 },
+    faded: { opacity: 0.35 },
     band: { paddingHorizontal: 20, paddingTop: 30, paddingBottom: 28, gap: 26 },
     bandWide: { marginHorizontal: 16, borderRadius: 28, flexDirection: 'row', paddingHorizontal: 36, paddingVertical: 38, gap: 44 },
     intro: { gap: 10 },
@@ -151,7 +152,7 @@ const styles = StyleSheet.create({
     from: { fontFamily: 'Inter_400Regular', fontSize: 13 },
     fromTitle: { fontFamily: 'Inter_500Medium', textDecorationLine: 'underline' },
     answers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-    answer: { flexGrow: 1, flexBasis: 90, minHeight: 48, borderRadius: 999, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14 },
+    answer: { flexGrow: 1, flexBasis: 90, minHeight: 50, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14 },
     answerLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
     reveal: { gap: 10, marginTop: 4 },
     verdict: { fontFamily: 'Inter_600SemiBold', fontSize: 14, lineHeight: 21 },

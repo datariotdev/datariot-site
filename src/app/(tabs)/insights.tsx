@@ -120,8 +120,8 @@ export default function InsightsScreen() {
                             <Text accessibilityRole="header" aria-level={1} style={[styles.title, desktop && styles.titleDesktop, { color: c.text }]}>Insights</Text>
                             <Text style={[styles.tagline, { color: c.muted }]}>{INSIGHTS_TAGLINE}</Text>
                         </View>
-                        <View style={[styles.search, desktop && styles.searchDesktop, { backgroundColor: c.card, borderColor: searchFocused ? c.accent : c.line }]}>
-                            <Ionicons name="search-outline" size={19} color={c.accent} />
+                        <View style={[styles.search, desktop && styles.searchDesktop, { backgroundColor: c.isDark ? 'rgba(255,255,255,0.07)' : 'rgba(11,18,32,0.05)', borderColor: searchFocused ? c.text : 'transparent' }]}>
+                            <Ionicons name="search-outline" size={19} color={c.muted} />
                             <TextInput
                                 testID="insights-search-input"
                                 style={[styles.searchInput, { color: c.text }]}
@@ -147,14 +147,14 @@ export default function InsightsScreen() {
                     {browsing && (
                         <View style={[styles.spotlight, wide && styles.spotlightWide]}>
                             <Pressable accessibilityRole="link" accessibilityLabel={`Featured: ${featured.title}`} onPress={openFeatured}
-                                style={({ pressed }) => [styles.hero, wide && styles.heroWide, { backgroundColor: c.surface, borderColor: c.line }, pressed && styles.pressed]}>
+                                style={({ pressed }) => [styles.hero, wide && styles.heroWide, pressed && styles.pressed]}>
                                 <View style={[styles.heroText, wide && styles.heroTextWide]}>
                                     <View style={styles.heroCopy}>
                                         <Text style={[styles.heroLabel, { color: featuredInk }]}>Featured · {CATEGORY_LABELS[featured.category]}</Text>
                                         <Text accessibilityRole="header" aria-level={2} style={[styles.heroTitle, wide && styles.heroTitleWide, { color: c.text }]}>{featured.title}</Text>
                                         <Text numberOfLines={3} style={[styles.heroDek, { color: c.muted }]}>{featured.dek}</Text>
                                     </View>
-                                    <View style={[styles.heroFooter, { borderTopColor: c.line }]}>
+                                    <View style={styles.heroFooter}>
                                         <Text style={[styles.heroMeta, { color: c.muted }]}>Datariot Editorial · {readMinutes(featured)} min read · {featured.sources.length} sources</Text>
                                         <View style={[styles.heroAction, { backgroundColor: c.text }]}>
                                             <Text style={[styles.heroActionLabel, { color: c.isDark ? '#07080C' : '#FFFFFF' }]}>Read</Text>
@@ -162,7 +162,7 @@ export default function InsightsScreen() {
                                         </View>
                                     </View>
                                 </View>
-                                <View style={[styles.heroArt, wide && styles.heroArtWide, { borderColor: c.line }]}>
+                                <View style={[styles.heroArt, wide && styles.heroArtWide]}>
                                     <InsightDataCover insight={featured} size="hero" />
                                 </View>
                             </Pressable>
@@ -174,7 +174,7 @@ export default function InsightsScreen() {
 
                     {!isUserSearch && (
                         <View style={styles.section}>
-                            <View style={[styles.sectionHead, { borderColor: c.line }]}>
+                            <View style={styles.sectionHead}>
                                 <Text accessibilityRole="header" aria-level={2} style={[styles.sectionTitle, { color: c.text }]}>
                                     {query ? 'Insights' : category ? CATEGORY_LABELS[category] : 'Latest'}
                                 </Text>
@@ -186,10 +186,10 @@ export default function InsightsScreen() {
                                                 onPress={() => setCategory(id)}
                                                 style={({ pressed }) => [
                                                     styles.pill,
-                                                    { borderColor: active ? c.accent : c.line, backgroundColor: active ? c.iconFill : c.card },
+                                                    { backgroundColor: active ? c.text : c.isDark ? 'rgba(255,255,255,0.07)' : 'rgba(11,18,32,0.05)' },
                                                     pressed && styles.pressed,
                                                 ]}>
-                                                <Text style={[styles.pillLabel, { color: active ? c.accent : c.text }]}>{id ? CATEGORY_LABELS[id] : 'All'}</Text>
+                                                <Text style={[styles.pillLabel, { color: active ? (c.isDark ? '#07080C' : '#FFFFFF') : c.text }]}>{id ? CATEGORY_LABELS[id] : 'All'}</Text>
                                             </Pressable>
                                         );
                                     })}
@@ -200,7 +200,7 @@ export default function InsightsScreen() {
                                     {grid.map(item => <InsightCard key={item.slug} insight={item} columns={columns} />)}
                                 </View>
                             ) : (
-                                <View style={[styles.empty, { backgroundColor: c.card, borderColor: c.line }]}>
+                                <View style={styles.empty}>
                                     <Text style={[styles.rowDetail, { color: c.muted }]}>No articles match yet. New pieces are on the way.</Text>
                                 </View>
                             )}
@@ -283,35 +283,35 @@ const styles = StyleSheet.create({
     title: { fontFamily: 'Outfit_700Bold', fontSize: 35, lineHeight: 42, letterSpacing: -1.5 },
     titleDesktop: { fontSize: 48, lineHeight: 54, letterSpacing: -2.4 },
     tagline: { fontFamily: 'Inter_500Medium', fontSize: 14, lineHeight: 20 },
-    search: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 15, borderRadius: 15, borderWidth: 1 },
+    search: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1 },
     searchDesktop: { flex: 1, maxWidth: 380, marginBottom: 4 },
     searchInput: { flex: 1, minWidth: 0, minHeight: 46, padding: 0, fontFamily: 'Inter_400Regular', fontSize: 14, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}) },
     spotlight: { marginHorizontal: 16, gap: 12 },
     spotlightWide: { flexDirection: 'row', alignItems: 'stretch', gap: 14 },
-    hero: { borderRadius: 20, borderWidth: 1, overflow: 'hidden', flexDirection: 'column-reverse' },
-    heroWide: { flex: 2.2, minWidth: 0, minHeight: 340, flexDirection: 'row' },
-    heroText: { padding: 20, gap: 18, justifyContent: 'space-between' },
-    heroTextWide: { flex: 1.1, minWidth: 0, paddingHorizontal: 26, paddingVertical: 24 },
-    heroArt: { position: 'relative', height: 340, borderBottomWidth: 1 },
-    heroArtWide: { flex: 1, minWidth: 0, height: '100%', borderBottomWidth: 0, borderLeftWidth: 1 },
+    hero: { flexDirection: 'column-reverse', gap: 16 },
+    heroWide: { flex: 1, minWidth: 0, flexDirection: 'row-reverse', alignItems: 'center', gap: 36 },
+    heroText: { paddingHorizontal: 2, gap: 16, justifyContent: 'space-between' },
+    heroTextWide: { flex: 1, minWidth: 0, paddingVertical: 6 },
+    heroArt: { height: 320, borderRadius: 24, overflow: 'hidden' },
+    heroArtWide: { flex: 1.2, minWidth: 0, height: 400 },
     heroLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 11.5, lineHeight: 16, letterSpacing: 0.9, textTransform: 'uppercase' },
     heroCopy: { gap: 10, maxWidth: 560 },
     heroTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 30, lineHeight: 33, letterSpacing: -0.9 },
     heroTitleWide: { fontSize: 38, lineHeight: 41, letterSpacing: -1.4 },
     heroDek: { fontFamily: 'Inter_400Regular', fontSize: 14.5, lineHeight: 22 },
-    heroFooter: { borderTopWidth: 1, paddingTop: 13, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+    heroFooter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
     heroMeta: { fontFamily: 'Inter_500Medium', fontSize: 12, flexShrink: 1 },
     heroAction: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 999, paddingHorizontal: 16, minHeight: 40 },
     heroActionLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
     rowDetail: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
     section: { gap: 14 },
-    sectionHead: { marginHorizontal: 16, gap: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, paddingTop: 16 },
+    sectionHead: { marginHorizontal: 16, gap: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10 },
     sectionTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 26, lineHeight: 31, letterSpacing: -0.6 },
     pills: { gap: 8 },
-    pill: { minHeight: 34, paddingHorizontal: 13, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+    pill: { minHeight: 36, paddingHorizontal: 15, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
     pillLabel: { fontFamily: 'Inter_500Medium', fontSize: 13 },
     grid: { marginHorizontal: 7, flexDirection: 'row', flexWrap: 'wrap' },
-    empty: { alignItems: 'center', marginHorizontal: 16, paddingVertical: 26, paddingHorizontal: 12, borderWidth: 1, borderRadius: 17 },
+    empty: { alignItems: 'center', marginHorizontal: 16, paddingVertical: 26, paddingHorizontal: 12 },
     peopleTitle: { marginHorizontal: 16 },
     people: { paddingHorizontal: 16, gap: 14 },
     person: { width: 82, alignItems: 'center' },

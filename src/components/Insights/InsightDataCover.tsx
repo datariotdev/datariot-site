@@ -4,24 +4,28 @@ import type { Insight, InsightFigure } from '@lib/insights';
 import { CATEGORY_INK, useInsightColors } from './insightTheme';
 
 /**
- * A cover made of the article's own evidence: its lead number and its figure, drawn in the
- * field's ink on a light tint. No decoration that the article doesn't back up.
+ * A poster made of the article's own evidence: its lead number and its figure, in white on a
+ * solid field of the category's ink. No decoration that the article doesn't back up.
  */
+const PAPER = '#FFFFFF';
+const PAPER_SOFT = 'rgba(255,255,255,0.4)';
+const PAPER_MUTED = 'rgba(255,255,255,0.8)';
+
 export const InsightDataCover = memo(({ insight, size = 'card' }: { insight: Insight; size?: 'card' | 'hero' }) => {
     const c = useInsightColors();
-    const ink = CATEGORY_INK[insight.category][c.isDark ? 1 : 0];
+    const fill = CATEGORY_INK[insight.category][0];
     const lead = insight.stats[0];
     const hero = size === 'hero';
     return (
-        <View style={[StyleSheet.absoluteFill, styles.field, hero ? styles.fieldHero : styles.fieldCard, { backgroundColor: c.isDark ? ink + '14' : ink + '0F' }]}>
+        <View style={[StyleSheet.absoluteFill, styles.field, hero ? styles.fieldHero : styles.fieldCard, { backgroundColor: fill, opacity: c.isDark ? 0.92 : 1 }]}>
             <View style={styles.lead}>
-                <Text numberOfLines={1} style={[hero ? styles.valueHero : styles.valueCard, { color: ink, fontSize: fit(lead.value, hero), lineHeight: fit(lead.value, hero) * 1.08 }]}>{lead.value}</Text>
-                <Text numberOfLines={hero ? 3 : 2} style={[hero ? styles.labelHero : styles.labelCard, { color: c.muted }]}>{lead.label}</Text>
+                <Text numberOfLines={1} style={[hero ? styles.valueHero : styles.valueCard, { color: PAPER, fontSize: fit(lead.value, hero), lineHeight: fit(lead.value, hero) * 1.08 }]}>{lead.value}</Text>
+                <Text numberOfLines={hero ? 3 : 2} style={[hero ? styles.labelHero : styles.labelCard, { color: PAPER_MUTED }]}>{lead.label}</Text>
             </View>
             <View style={[styles.chart, hero ? styles.chartHero : styles.chartCard]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <Figure figure={insight.figure} ink={ink} hero={hero} />
+                <Figure figure={insight.figure} hero={hero} />
             </View>
-            {hero && <Text numberOfLines={1} style={[styles.source, { color: c.muted }]}>{insight.figure.title}</Text>}
+            {hero && <Text numberOfLines={1} style={[styles.source, { color: PAPER_MUTED }]}>{insight.figure.title}</Text>}
         </View>
     );
 });
@@ -30,13 +34,14 @@ InsightDataCover.displayName = 'InsightDataCover';
 /** Long figures ("Up to 2 nights") step down a size instead of being cut off. */
 const fit = (value: string, hero: boolean) => {
     const n = value.length;
-    if (hero) return n <= 6 ? 58 : n <= 10 ? 44 : 34;
-    return n <= 5 ? 30 : n <= 8 ? 24 : 19;
+    if (hero) return n <= 6 ? 76 : n <= 10 ? 54 : 40;
+    return n <= 5 ? 38 : n <= 8 ? 27 : 22;
 };
 
-function Figure({ figure, ink, hero }: { figure: InsightFigure; ink: string; hero: boolean }) {
-    const c = useInsightColors();
-    const soft = ink + (c.isDark ? '55' : '40');
+function Figure({ figure, hero }: { figure: InsightFigure; hero: boolean }) {
+    const ink = PAPER;
+    const soft = PAPER_SOFT;
+    const c = { muted: PAPER_MUTED };
     if (figure.type === 'signal') {
         // A schematic trace per situation: baseline, then a spike, a flat stretch or a dip.
         return <View style={styles.traces}>
@@ -85,10 +90,10 @@ const styles = StyleSheet.create({
     fieldCard: { padding: 14 },
     fieldHero: { padding: 22, gap: 18 },
     lead: { gap: 4, maxWidth: '100%' },
-    valueHero: { fontFamily: 'Outfit_600SemiBold', fontSize: 58, lineHeight: 62, letterSpacing: -2.4 },
-    valueCard: { fontFamily: 'Outfit_600SemiBold', fontSize: 30, lineHeight: 34, letterSpacing: -1.1, maxWidth: '62%' },
+    valueHero: { fontFamily: 'Outfit_800ExtraBold', fontSize: 58, lineHeight: 62, letterSpacing: -2.4 },
+    valueCard: { fontFamily: 'Outfit_800ExtraBold', fontSize: 30, lineHeight: 34, letterSpacing: -1.1, maxWidth: '62%' },
     labelHero: { fontFamily: 'Inter_500Medium', fontSize: 12.5, lineHeight: 18, maxWidth: 300 },
-    labelCard: { fontFamily: 'Inter_500Medium', fontSize: 11, lineHeight: 15, maxWidth: '58%' },
+    labelCard: { fontFamily: 'Inter_500Medium', fontSize: 11.5, lineHeight: 15, maxWidth: '58%' },
     chart: { justifyContent: 'flex-end' },
     chartHero: { flex: 1, minHeight: 120 },
     chartCard: { position: 'absolute', right: 14, bottom: 14, width: '34%', height: '52%' },

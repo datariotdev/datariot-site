@@ -22,11 +22,11 @@ export function InsightCard({ insight, columns }: { insight: Insight; columns: n
                 onPress={open}
                 style={({ pressed }) => pressed && styles.pressed}
             >
-                <View style={[styles.cover, { backgroundColor: c.surface, borderColor: c.line }]}>
+                <View style={styles.cover}>
                     <InsightDataCover insight={insight} />
-                    <View style={[styles.readTag, { backgroundColor: c.isDark ? 'rgba(14,16,23,0.86)' : 'rgba(255,255,255,0.9)', borderColor: c.line }]}>
-                        <Ionicons name="time-outline" size={12} color={c.muted} />
-                        <Text style={[styles.readTagText, { color: c.text }]}>{readMinutes(insight)} min read</Text>
+                    <View style={styles.readTag}>
+                        <Ionicons name="time-outline" size={12} color="#FFFFFF" />
+                        <Text style={styles.readTagText}>{readMinutes(insight)} min read</Text>
                     </View>
                 </View>
                 <View style={styles.details}>
@@ -51,10 +51,10 @@ export function InsightCard({ insight, columns }: { insight: Insight; columns: n
 const styles = StyleSheet.create({
     cell: { paddingHorizontal: 9, marginBottom: 18 },
     pressed: { opacity: 0.8 },
-    cover: { aspectRatio: 16 / 9, borderRadius: 15, borderWidth: 1, overflow: 'hidden' },
+    cover: { aspectRatio: 16 / 9, borderRadius: 18, overflow: 'hidden' },
     readTag: { position: 'absolute', left: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 5,
-        borderWidth: 1, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
-    readTagText: { fontFamily: 'Inter_500Medium', fontSize: 11 },
+        borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: 'rgba(0,0,0,0.22)' },
+    readTagText: { fontFamily: 'Inter_500Medium', fontSize: 11, color: '#FFFFFF' },
     details: { paddingTop: 11, paddingHorizontal: 1, gap: 5 },
     title: { fontFamily: 'Outfit_600SemiBold', fontSize: 18, lineHeight: 23, letterSpacing: -0.25 },
     meta: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
