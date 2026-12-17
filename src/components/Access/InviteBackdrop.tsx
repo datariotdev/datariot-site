@@ -36,8 +36,8 @@ export function InviteBackdrop({ wide, stageEnd, height }: { wide: boolean; stag
             layout: () => {
                 const { end, height: h, wide: w } = stage.current;
                 if (w || !h) return { center: [0.7, 0.5], fill: 0.95 };
-                const top = TOP / h, room = Math.max(0.22, Math.min(end / h, 0.7) - top - 0.06);
-                return { center: [0.5, top + room * 0.52], fill: room * 1.88 };   // bigger than the room: the fade and the brand row trim it
+                const top = TOP / h, room = Math.max(0.22, Math.min(end / h, 0.78) - top - 0.03);
+                return { center: [0.5, top + room * 0.46], fill: room * 1.6 };   // bigger than the room: the fade and the brand row trim it
             },
         });
         return stopFeed;
@@ -52,7 +52,7 @@ export function InviteBackdrop({ wide, stageEnd, height }: { wide: boolean; stag
     return <View pointerEvents="none" style={StyleSheet.absoluteFill} importantForAccessibility="no-hide-descendants" aria-hidden>
         {React.createElement('canvas', { ref: feed, style: fill })}
         {/* phones melt away under the brand row and above the caption */}
-        {!wide && <LinearGradient colors={[solid, clear, clear, solid]} locations={[TOP / Math.max(1, height), (TOP + 36) / Math.max(1, height), Math.max(0.2, end - 0.12), Math.max(0.21, end - 0.045)]} style={StyleSheet.absoluteFill} />}
+        {!wide && <LinearGradient colors={[solid, clear, clear, solid]} locations={[TOP / Math.max(1, height), (TOP + 36) / Math.max(1, height), Math.max(0.2, end - 0.07), Math.max(0.21, end - 0.015)]} style={StyleSheet.absoluteFill} />}
         <View style={[s.playing, wide ? s.playingWide : { top: Math.max(TOP + 40, stageEnd - 74) }]}>
             <Text style={[s.mono, { color: faint }]}>CLIP PREVIEW · {String(focus + 1).padStart(2, '0')}/{String(TITLES.length).padStart(2, '0')}</Text>
             <Decode text={TITLES[focus]} style={[s.mono, s.title, { color: text }]} />

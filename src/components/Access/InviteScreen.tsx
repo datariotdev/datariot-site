@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,9 +8,9 @@ import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { CODE_LENGTH, normalizeCode, previewInvite, savePendingCode, useAccess, type CodeResult, type InvitePreview } from '../../lib/access/AccessProvider';
 import { InviteBackdrop, INVITE_BG } from './InviteBackdrop';
 import { PixelDecode } from './PixelDecode';
-import { OrvelisMark } from '../UI/OrvelisMark';
 
 const DISCORD_URL = 'https://discord.gg/V3DWFyddt';
+const INFO_URL = 'https://info.datariot.xyz';
 /** What can go in a code: letters and digits only, upper case, six at most. */
 const cleanCode = (t: string) => normalizeCode(t).replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
 const MESSAGES: Record<Exclude<CodeResult, 'ok'>, string> = {
@@ -31,7 +31,6 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
     const [message, setMessage] = useState('');
     const [done, setDone] = useState(false);
     const [inviter, setInviter] = useState<NonNullable<InvitePreview['inviter']> | null>(null);
-    const [demo, setDemo] = useState(false);
     const submitting = useRef(false);
     useEffect(() => { if (!embedded && status === 'granted') router.replace(justJoined ? '/welcome' : '/(tabs)'); }, [embedded, status, router, justJoined]);
     useEffect(() => {
@@ -91,12 +90,7 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
                     <Text style={[s.title, wide && s.titleWide, { color: c.text }]}>{user ? 'One step left.' : inviter ? 'You’re invited.' : 'Short videos.'}</Text>
                     <PixelDecode text={user ? 'Your code.' : inviter ? 'Welcome in.' : 'Sharper minds.'} style={[s.title, wide && s.titleWide]}
                         plate={c.plate} ink={c.onPlate} noise={p.isDark ? '#365A80' : '#9DB7E3'} glint={p.isDark ? 1 : 0.45} notch={c.bg} />
-                    <Text style={[s.sub, { color: c.sub }]}>Discover ideas worth your attention. Explore beyond the clip with Orvelis.</Text>
-                    <Pressable accessibilityRole="button" onPress={() => setDemo(true)} style={[s.demo, { borderColor: c.line }]}>
-                        <OrvelisMark size={18} mode="ambient" />
-                        <Text style={[s.demoText, { color: c.text }]}>Meet Orvelis <Text style={{ color: c.sub }}>· See an example</Text></Text>
-                        <Ionicons name="arrow-up-outline" color={c.sub} size={15} style={{ transform: [{ rotate: '45deg' }] }} />
-                    </Pressable>
+                    <Text style={[s.sub, { color: c.sub }]}>Discover ideas worth your attention.</Text>
                     <View style={s.labelRow}><Text style={[s.mono, { color: c.faint }]}>6-CHARACTER INVITE CODE</Text><Ionicons name="lock-closed-outline" size={13} color={c.faint} /></View>
                     <CodeCells value={code} error={!!message} done={done} locked={loading || done} c={c} danger={p.danger} plate={c.plate} onPlate={c.onPlate}
                         onChange={t => { if (submitting.current || done) return; const v = cleanCode(t); if (v !== code) setInviter(null); setCode(v); setMessage(''); if (v.length === CODE_LENGTH && v !== code) void submit(v); }}
@@ -118,23 +112,12 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
                             <Pressable onPress={() => { void refresh(); }} style={s.link}><Text style={[s.mono, s.small, { color: c.text, fontWeight: '700' }]}>CHECK AGAIN ↻</Text></Pressable>
                         </> : <>
                             <Pressable onPress={() => { void Linking.openURL(DISCORD_URL); }} style={s.link}><Text style={[s.linkText, { color: c.sub }]}>No code yet? <Text style={{ color: c.text, fontFamily: 'Inter_500Medium' }}>Get one in Discord →</Text></Text></Pressable>
+                            <Pressable accessibilityRole="link" accessibilityLabel="About Datariot on info.datariot.xyz" onPress={() => { void Linking.openURL(INFO_URL); }} style={s.link}><Text style={[s.linkText, { color: c.sub }]}>info.datariot.xyz ↗</Text></Pressable>
                         </>}
                     </View>
                 </View>
             </KeyboardAvoidingView>
         </SafeAreaView>
-        <Modal visible={demo} transparent animationType="fade" onRequestClose={() => setDemo(false)}>
-            <View style={s.modalOverlay}>
-                <View style={[s.modalCard, { backgroundColor: c.bg, borderColor: c.line }]}>
-                    <View style={s.labelRow}><Text style={[s.mono, { color: c.mark }]}>ORVELIS · EXAMPLE</Text><Pressable accessibilityLabel="Close example" accessibilityRole="button" onPress={() => setDemo(false)} hitSlop={12}><Ionicons name="close" size={23} color={c.text}/></Pressable></View>
-                    <Text style={[s.demoTitle, { color: c.text }]}>Go beyond the video.</Text>
-                    <Text style={[s.question, { color: c.text }]}>How does a 3D-printed rocket engine work?</Text>
-                    <Text style={[s.demoAnswer, { color: c.sub }]}>Metal additive manufacturing can build complex cooling channels directly into engine parts. Fuel flowing through these channels helps protect the combustion chamber from extreme heat.</Text>
-                    <Text style={[s.mono, { color: c.faint, marginTop: 14 }]}>ILLUSTRATIVE ANSWER · NOT A LIVE AI RESPONSE</Text>
-                    <Pressable accessibilityRole="button" onPress={() => setDemo(false)} style={[s.button, { backgroundColor: c.plate }]}><Text style={[s.buttonText, { color: c.onPlate }]}>Back to Datariot</Text></Pressable>
-                </View>
-            </View>
-        </Modal>
     </View>;
 }
 
@@ -224,14 +207,7 @@ const s = StyleSheet.create({
     from: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', borderWidth: 1, borderRadius: 24, padding: 5, paddingRight: 12, marginBottom: 12 },
     avatar: { width: 30, height: 30, borderRadius: 15 },
     fromText: { fontFamily: 'Inter_500Medium', fontSize: 13, flexShrink: 1 },
-    demo: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, minHeight: 34, marginBottom: 12, alignSelf: 'flex-start' },
-    demoText: { fontFamily: 'Inter_500Medium', fontSize: 12 },
     labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(7,8,12,0.55)', padding: 24, alignItems: 'center', justifyContent: 'center' },
-    modalCard: { width: '100%', maxWidth: 430, borderWidth: 1, borderRadius: 16, padding: 22 },
-    demoTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 25, letterSpacing: -0.8, marginVertical: 12 },
-    question: { fontFamily: 'Inter_600SemiBold', fontSize: 16, lineHeight: 23 },
-    demoAnswer: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21, marginTop: 12 },
     kicker: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 12 },
     title: { fontFamily: 'Inter_600SemiBold', fontSize: 32, lineHeight: 35, letterSpacing: -1.4 },
     titleWide: { fontSize: 54, lineHeight: 57, letterSpacing: -2.6 },
