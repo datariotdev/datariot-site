@@ -7,6 +7,7 @@ import { usePalette } from '../../design-system/palette';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { CODE_LENGTH, normalizeCode, previewInvite, savePendingCode, useAccess, type CodeResult, type InvitePreview } from '../../lib/access/AccessProvider';
 import { OrvelisMark } from '../UI/OrvelisMark';
+import { LOGO_ICE, LOGO_INK } from '../Navigation/navigationColors';
 
 const DISCORD_URL = 'https://discord.gg/V3DWFyddt';
 const INFO_URL = 'https://info.datariot.xyz';
@@ -71,8 +72,9 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
     const ready = code.length === CODE_LENGTH;
     const loading = busy || status === 'loading';
     // The landing is always dark: one calm stage, like a product page.
-    const c = { bg: '#08090B', text: '#F5F6F8', sub: 'rgba(245,246,248,0.62)', faint: 'rgba(245,246,248,0.38)', line: 'rgba(255,255,255,0.10)',
-        box: 'rgba(255,255,255,0.04)', cell: 'rgba(255,255,255,0.07)', plate: '#F5F6F8', onPlate: '#08090B', mark: '#9DB7E3', card: '#111317' };
+    // The stage is the Datariot logo itself: its ink navy as the ground, its ice for the button.
+    const c = { bg: LOGO_INK, text: '#F5F8FD', sub: 'rgba(245,248,253,0.7)', faint: 'rgba(245,248,253,0.45)', line: 'rgba(219,232,248,0.16)',
+        box: 'rgba(219,232,248,0.06)', cell: 'rgba(219,232,248,0.10)', plate: LOGO_ICE, onPlate: LOGO_INK, mark: LOGO_ICE, card: '#1F2B3E' };
     const title = user ? 'one step left.' : inviter ? 'you’re invited.' : 'short videos.\nsharper minds.';
     const showcase = <Showcase wide={wide} card={c.card} line={c.line} />;
     const form = <View style={[s.form, wide && s.formWide]}>
@@ -260,7 +262,7 @@ const NOTCH = [{ top: 0, left: 0 }, { top: 0, right: 0 }, { bottom: 0, left: 0 }
 
 const s = StyleSheet.create({
     root: { flex: 1 },
-    glow: { position: 'absolute', top: -220, alignSelf: 'center', width: 620, height: 420, borderRadius: 310, backgroundColor: 'rgba(125,165,217,0.10)',
+    glow: { position: 'absolute', top: -220, alignSelf: 'center', width: 620, height: 420, borderRadius: 310, backgroundColor: 'rgba(219,232,248,0.10)',
         ...(Platform.OS === 'web' ? ({ filter: 'blur(60px)' } as object) : {}) },
     scroll: { flexGrow: 1, paddingHorizontal: 22, paddingBottom: 20 },
     scrollWide: { paddingHorizontal: '6%' },
@@ -287,7 +289,7 @@ const s = StyleSheet.create({
     showcaseWide: { flex: 1, height: 560, marginTop: 0, borderRadius: 40 },
     showGlow: { position: 'absolute', bottom: -120, width: 360, height: 240, borderRadius: 180, backgroundColor: 'rgba(125,165,217,0.16)',
         ...(Platform.OS === 'web' ? ({ filter: 'blur(50px)' } as object) : {}) },
-    phone: { backgroundColor: '#1B1D22', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 24, shadowOffset: { width: 0, height: 14 } },
+    phone: { backgroundColor: '#141C29', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 24, shadowOffset: { width: 0, height: 14 } },
     island: { position: 'absolute', alignSelf: 'center', height: 9, borderRadius: 5, backgroundColor: '#000' },
     form: { width: '100%', maxWidth: 400, marginTop: 30 },
     formWide: { marginTop: 34 },
