@@ -71,10 +71,9 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
     const wide = width >= 900;
     const ready = code.length === CODE_LENGTH;
     const loading = busy || status === 'loading';
-    // The landing is always dark: one calm stage, like a product page.
-    // The stage is the Datariot logo itself: its ink navy as the ground, its ice for the button.
-    const c = { bg: LOGO_INK, text: '#F5F8FD', sub: 'rgba(245,248,253,0.7)', faint: 'rgba(245,248,253,0.45)', line: 'rgba(219,232,248,0.16)',
-        box: 'rgba(219,232,248,0.06)', cell: 'rgba(219,232,248,0.10)', plate: LOGO_ICE, onPlate: LOGO_INK, mark: LOGO_ICE, card: '#1F2B3E' };
+    // The stage is the Datariot logo itself: its ice as the ground, its ink navy for type and the button.
+    const c = { bg: LOGO_ICE, text: '#17233A', sub: 'rgba(23,35,58,0.66)', faint: 'rgba(23,35,58,0.46)', line: 'rgba(40,54,76,0.16)',
+        box: 'rgba(255,255,255,0.5)', cell: 'rgba(255,255,255,0.85)', plate: LOGO_INK, onPlate: LOGO_ICE, mark: LOGO_INK, card: 'rgba(255,255,255,0.42)' };
     const title = user ? 'one step left.' : inviter ? 'you’re invited.' : 'short videos.\nsharper minds.';
     const showcase = <Showcase wide={wide} card={c.card} line={c.line} />;
     const form = <View style={[s.form, wide && s.formWide]}>
@@ -103,7 +102,7 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.root}>
             <ScrollView contentContainerStyle={[s.scroll, wide && s.scrollWide]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <View style={[s.top, wide && s.topWide]}>
-                    <Image source={require('../../../assets/logo.png')} style={s.logo} resizeMode="contain" />
+                    <Image source={require('../../../assets/logo-dark.png')} style={s.logo} resizeMode="contain" />
                     <Text style={[s.brandText, { color: c.text }]}>datariot</Text>
                     <Pressable accessibilityRole="link" accessibilityLabel="About Datariot on info.datariot.xyz" onPress={() => { void Linking.openURL(INFO_URL); }}
                         style={({ pressed }) => [s.about, { borderColor: c.line, opacity: pressed ? 0.6 : 1 }]}>
@@ -118,11 +117,11 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
                             <Text numberOfLines={1} style={[s.fromText, { color: c.text }]}><Text style={{ fontWeight: '700' }}>{inviter.name}</Text> invited you</Text>
                         </View>}
                         <Text accessibilityRole="header" style={[s.title, wide && s.titleWide, { color: c.text }]}>{title}</Text>
-                        <Text style={[s.sub, wide && s.subWide, { color: c.sub }]}>Ideas worth your attention, in short videos — and Orvelis to take you beyond the clip.</Text>
-                        <Pressable accessibilityRole="button" onPress={() => setDemo(true)} style={({ pressed }) => [s.demo, wide && s.leftSelf, { backgroundColor: c.box, borderColor: c.line, opacity: pressed ? 0.7 : 1 }]}>
+                        <Text style={[s.sub, wide && s.subWide, { color: c.sub }]}>Ideas worth your attention — and Orvelis to take you beyond the clip.</Text>
+                        {wide && <Pressable accessibilityRole="button" onPress={() => setDemo(true)} style={({ pressed }) => [s.demo, s.leftSelf, { backgroundColor: c.box, borderColor: c.line, opacity: pressed ? 0.7 : 1 }]}>
                             <OrvelisMark size={16} mode="ambient" />
                             <Text style={[s.demoText, { color: c.text }]}>See Orvelis in action</Text>
-                        </Pressable>
+                        </Pressable>}
                         {!wide && showcase}
                         {form}
                     </View>
@@ -130,7 +129,10 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
                 </View>
                 <View style={[s.footer, wide && s.footerWide, { borderColor: c.line }]}>
                     {!user && <Pressable onPress={() => { void Linking.openURL(DISCORD_URL); }} style={s.link}>
-                        <Text style={[s.footText, { color: c.faint }]}>No code yet? <Text style={{ color: c.sub }}>Get one in Discord</Text></Text>
+                        <Text style={[s.footText, { color: c.faint }]}>{wide ? 'No code yet? ' : ''}<Text style={{ color: c.sub }}>{wide ? 'Get one in Discord' : 'Get a code'}</Text></Text>
+                    </Pressable>}
+                    {!wide && <Pressable accessibilityRole="button" onPress={() => setDemo(true)} style={s.link}>
+                        <Text style={[s.footText, { color: c.sub }]}>See Orvelis</Text>
                     </Pressable>}
                     <Pressable onPress={() => { void Linking.openURL(INFO_URL); }} style={s.link}>
                         <Text style={[s.footText, { color: c.faint }]}>info.datariot.xyz ↗</Text>
@@ -157,6 +159,7 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
 /** Three phones showing real clips; the middle one quietly cycles through the feed. */
 function Showcase({ wide, card, line }: { wide: boolean; card: string; line: string }) {
     const [index, setIndex] = useState(0);
+    const [boxH, setBoxH] = useState(0);
     const [fade] = useState(() => new Animated.Value(1));
     useEffect(() => {
         const id = setInterval(() => {
@@ -167,14 +170,18 @@ function Showcase({ wide, card, line }: { wide: boolean; card: string; line: str
         }, 3200);
         return () => clearInterval(id);
     }, [fade]);
-    const scale = wide ? 1.15 : 1;
+    // On phones the card takes whatever height is left, so the phones are sized from it.
+    const mid = wide ? 172 : Math.max(70, Math.min(150, (boxH - 26) / 2.05));
     const center = SHOWCASE[0] === index ? index : (SHOWCASE[1] + index) % CLIP_COUNT;
     return <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none"
+        onLayout={event => setBoxH(event.nativeEvent.layout.height)}
         style={[s.showcase, wide && s.showcaseWide, { backgroundColor: card, borderColor: line }]}>
         <View style={s.showGlow} />
-        <View style={{ zIndex: 1 }}><Phone clip={SHOWCASE[1] - 4} w={118 * scale} side="left" /></View>
-        <Animated.View style={{ opacity: fade, zIndex: 3 }}><Phone clip={center} w={150 * scale} /></Animated.View>
-        <View style={{ zIndex: 1 }}><Phone clip={SHOWCASE[2] + 1} w={118 * scale} side="right" /></View>
+        {(wide || boxH > 0) && <>
+            <View style={{ zIndex: 1 }}><Phone clip={SHOWCASE[1] - 4} w={mid * 0.79} side="left" /></View>
+            <Animated.View style={{ opacity: fade, zIndex: 3 }}><Phone clip={center} w={mid} /></Animated.View>
+            <View style={{ zIndex: 1 }}><Phone clip={SHOWCASE[2] + 1} w={mid * 0.79} side="right" /></View>
+        </>}
     </View>;
 }
 
@@ -184,7 +191,7 @@ function Phone({ clip, w, side }: { clip: number; w: number; side?: 'left' | 'ri
     const screenW = w - bezel * 2, screenH = h - bezel * 2;
     const offset = side === 'left' ? { marginRight: -w * 0.28, transform: [{ rotate: '-6deg' }, { translateY: 14 }] }
         : side === 'right' ? { marginLeft: -w * 0.28, transform: [{ rotate: '6deg' }, { translateY: 14 }] } : {};
-    return <View style={[s.phone, { width: w, height: h, borderRadius: w * 0.17, padding: bezel, opacity: side ? 0.55 : 1 }, offset]}>
+    return <View style={[s.phone, { width: w, height: h, borderRadius: w * 0.17, padding: bezel, opacity: side ? 0.8 : 1 }, offset]}>
         <View style={{ width: screenW, height: screenH, borderRadius: w * 0.14, overflow: 'hidden', backgroundColor: '#000' }}>
             <Image source={CLIPS} resizeMode="stretch" style={{ width: screenW * CLIP_COUNT, height: screenH, marginLeft: -screenW * ((clip % CLIP_COUNT + CLIP_COUNT) % CLIP_COUNT) }} />
             <View style={[s.island, { width: w * 0.3, top: bezel * 1.6 }]} />
@@ -262,57 +269,57 @@ const NOTCH = [{ top: 0, left: 0 }, { top: 0, right: 0 }, { bottom: 0, left: 0 }
 
 const s = StyleSheet.create({
     root: { flex: 1 },
-    glow: { position: 'absolute', top: -220, alignSelf: 'center', width: 620, height: 420, borderRadius: 310, backgroundColor: 'rgba(219,232,248,0.10)',
+    glow: { position: 'absolute', top: -220, alignSelf: 'center', width: 620, height: 420, borderRadius: 310, backgroundColor: 'rgba(255,255,255,0.55)',
         ...(Platform.OS === 'web' ? ({ filter: 'blur(60px)' } as object) : {}) },
-    scroll: { flexGrow: 1, paddingHorizontal: 22, paddingBottom: 20 },
+    scroll: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 10 },
     scrollWide: { paddingHorizontal: '6%' },
-    top: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingTop: 16, paddingBottom: 8 },
+    top: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingTop: 10, paddingBottom: 4 },
     topWide: { paddingTop: 26 },
     logo: { width: 24, height: 24 },
     brandText: { fontFamily: 'Inter_600SemiBold', fontSize: 18, letterSpacing: -0.5, flex: 1 },
     about: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 18, paddingHorizontal: 13, minHeight: 34 },
     aboutText: { fontFamily: 'Inter_500Medium', fontSize: 13 },
-    main: { flex: 1, justifyContent: 'center' },
+    main: { flex: 1 },
     mainWide: { flexDirection: 'row', alignItems: 'center', gap: 56, maxWidth: 1180, width: '100%', alignSelf: 'center' },
-    copy: { alignItems: 'center', paddingTop: 34 },
-    copyWide: { flex: 1, alignItems: 'flex-start', paddingTop: 0, maxWidth: 480 },
+    copy: { flex: 1, alignItems: 'center', paddingTop: 16 },
+    copyWide: { flex: 1, alignItems: 'flex-start', justifyContent: 'center', paddingTop: 0, maxWidth: 480 },
     from: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%', borderWidth: 1, borderRadius: 24, padding: 5, paddingRight: 13, marginBottom: 18 },
     avatar: { width: 28, height: 28, borderRadius: 14 },
     fromText: { fontFamily: 'Inter_500Medium', fontSize: 13, flexShrink: 1 },
-    title: { fontFamily: 'Inter_600SemiBold', fontSize: 40, lineHeight: 44, letterSpacing: -1.8, textAlign: 'center' },
+    title: { fontFamily: 'Inter_600SemiBold', fontSize: 34, lineHeight: 37, letterSpacing: -1.5, textAlign: 'center' },
     titleWide: { fontSize: 64, lineHeight: 66, letterSpacing: -3, textAlign: 'left' },
-    sub: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 22, marginTop: 14, textAlign: 'center', maxWidth: 330 },
+    sub: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20, marginTop: 8, textAlign: 'center', maxWidth: 320 },
     subWide: { textAlign: 'left', maxWidth: 420, fontSize: 16, lineHeight: 24 },
     demo: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, minHeight: 38, marginTop: 20 },
     demoText: { fontFamily: 'Inter_500Medium', fontSize: 13 },
-    showcase: { width: '100%', height: 340, borderRadius: 32, borderWidth: 1, marginTop: 30, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-    showcaseWide: { flex: 1, height: 560, marginTop: 0, borderRadius: 40 },
-    showGlow: { position: 'absolute', bottom: -120, width: 360, height: 240, borderRadius: 180, backgroundColor: 'rgba(125,165,217,0.16)',
+    showcase: { width: '100%', flex: 1, minHeight: 170, maxHeight: 360, borderRadius: 28, borderWidth: 1, marginTop: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+    showcaseWide: { flex: 1, height: 560, minHeight: 560, maxHeight: 560, marginTop: 0, borderRadius: 40 },
+    showGlow: { position: 'absolute', bottom: -120, width: 360, height: 240, borderRadius: 180, backgroundColor: 'rgba(125,165,217,0.28)',
         ...(Platform.OS === 'web' ? ({ filter: 'blur(50px)' } as object) : {}) },
-    phone: { backgroundColor: '#141C29', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 24, shadowOffset: { width: 0, height: 14 } },
+    phone: { backgroundColor: '#141C29', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', shadowColor: '#28364C', shadowOpacity: 0.28, shadowRadius: 22, shadowOffset: { width: 0, height: 12 } },
     island: { position: 'absolute', alignSelf: 'center', height: 9, borderRadius: 5, backgroundColor: '#000' },
-    form: { width: '100%', maxWidth: 400, marginTop: 30 },
+    form: { width: '100%', maxWidth: 400, marginTop: 14 },
     formWide: { marginTop: 34 },
-    label: { fontFamily: 'Inter_500Medium', fontSize: 12, textAlign: 'center', marginBottom: 10 },
+    label: { fontFamily: 'Inter_500Medium', fontSize: 12, textAlign: 'center', marginBottom: 8 },
     left: { textAlign: 'left' },
     leftSelf: { alignSelf: 'flex-start' },
     cellsWrap: { alignSelf: 'stretch' },
     cells: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-    cell: { flex: 1, maxWidth: 56, aspectRatio: 0.92, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
+    cell: { flex: 1, maxWidth: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
     cellText: { fontFamily: 'Inter_600SemiBold', fontSize: 24 },
     caret: { width: 2, height: 22, borderRadius: 1 },
     dot: { width: 4, height: 4, borderRadius: 2 },
     dash: { width: 8, height: 2, borderRadius: 1 },
     hidden: { opacity: 0.011, color: 'transparent', fontSize: 1 },
-    button: { height: 54, borderRadius: 27, marginTop: 14, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+    button: { height: 50, borderRadius: 25, marginTop: 12, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
     buttonText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, letterSpacing: -0.2 },
     error: { fontFamily: 'Inter_400Regular', fontSize: 12.5, lineHeight: 18, marginTop: 10, textAlign: 'center' },
     row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 10 },
     rowLeft: { justifyContent: 'flex-start' },
     link: { minHeight: 36, justifyContent: 'center', flexShrink: 1 },
-    signIn: { alignSelf: 'center', marginTop: 8 },
+    signIn: { alignSelf: 'center', marginTop: 4 },
     linkText: { fontFamily: 'Inter_400Regular', fontSize: 14 },
-    footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 22, marginTop: 28, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
+    footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 18, marginTop: 8, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth },
     footerWide: { maxWidth: 1180, width: '100%', alignSelf: 'center', justifyContent: 'space-between' },
     footText: { fontFamily: 'Inter_400Regular', fontSize: 13 },
     labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
