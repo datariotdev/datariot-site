@@ -4,6 +4,7 @@ import { CreateStudioDesktop } from './CreateStudioDesktop';
 
 interface CreateStudioProps {
     onVideo: () => void;
+    onVideoFile?: (uri: string) => void;
     onThesis: () => void;
     busy?: boolean;
     bottomInset?: number;

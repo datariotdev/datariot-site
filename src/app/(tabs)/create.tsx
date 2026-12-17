@@ -21,6 +21,17 @@ export default function CreateScreen() {
     const pickingRef = useRef(false);
     const background = p.isDark ? '#08090D' : '#F7F8FA';
 
+    const openEditor = (videoUri: string) => {
+        if (!user) { router.push('/auth/login'); return; }
+        // Carry the response context (an Insights article or a debate side) through the editor to publishing.
+        const context: Record<string, string> = {};
+        for (const key of ['insight', 'debateId', 'side', 'thesis'] as const) {
+            const value = params[key];
+            if (typeof value === 'string' && value) context[key] = value;
+        }
+        router.push({ pathname: '/editor', params: { ...context, videoUri } });
+    };
+
     const pickVideo = async () => {
         if (!user) { router.push('/auth/login'); return; }
         if (pickingRef.current) return;
@@ -35,15 +46,7 @@ export default function CreateScreen() {
                 }
             }
             const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], allowsEditing: true, quality: 1 });
-            if (!result.canceled && result.assets?.[0]) {
-                // Carry the response context (an Insights article or a debate side) through the editor to publishing.
-                const context: Record<string, string> = {};
-                for (const key of ['insight', 'debateId', 'side', 'thesis'] as const) {
-                    const value = params[key];
-                    if (typeof value === 'string' && value) context[key] = value;
-                }
-                router.push({ pathname: '/editor', params: { ...context, videoUri: result.assets[0].uri } });
-            }
+            if (!result.canceled && result.assets?.[0]) openEditor(result.assets[0].uri);
         } catch {
             Alert.alert('Couldn’t open your videos', 'Please try again.');
         } finally {
@@ -55,7 +58,7 @@ export default function CreateScreen() {
     return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: background }}>
         <StatusBar style={p.isDark ? 'light' : 'dark'} />
         {loading ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={p.accent} /></View>
-            : <CreateStudio onVideo={pickVideo} onThesis={() => router.push(user ? '/publish' : '/auth/login')}
+            : <CreateStudio onVideo={pickVideo} onVideoFile={openEditor} onThesis={() => router.push(user ? '/publish' : '/auth/login')}
                 busy={picking} bottomInset={insets.bottom} signedIn={!!user} respondingTo={article?.title} />}
     </SafeAreaView>;
 }

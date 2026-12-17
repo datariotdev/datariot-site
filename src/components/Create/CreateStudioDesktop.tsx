@@ -1,12 +1,13 @@
 /** @jsxImportSource react */
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { usePalette } from '../../design-system/palette';
+import { UploadStage } from './UploadStage';
 
 interface Props {
     onVideo: () => void;
+    onVideoFile?: (uri: string) => void;
     onThesis: () => void;
     busy?: boolean;
     bottomInset?: number;
@@ -26,7 +27,7 @@ const TIPS = [
     { number: '03', title: 'Leave a question open.', text: 'Give viewers a reason to join in, share a take or ask for more.' },
 ];
 
-export function CreateStudioDesktop({ onVideo, onThesis, busy = false, bottomInset = 0, signedIn = true, respondingTo }: Props) {
+export function CreateStudioDesktop({ onVideo, onVideoFile, onThesis, busy = false, bottomInset = 0, signedIn = true, respondingTo }: Props) {
     const p = usePalette();
     const { width } = useWindowDimensions();
     const isMobile = width < 768;
@@ -67,40 +68,9 @@ export function CreateStudioDesktop({ onVideo, onThesis, busy = false, bottomIns
 
                 <View style={[s.workspace, wide && s.workspaceWide]}>
                     <View style={s.publishColumn}>
-                        <View style={[s.upload, { backgroundColor: p.isDark ? '#15263D' : '#DFEAF9' }, isMobile && { padding: 18, minHeight: 360, borderRadius: 20 }]}>
-                            <LinearGradient colors={p.isDark ? ['#203856', '#142236'] : ['#E9F2FF', '#D4E2F5']}
-                                start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-                            <View style={s.uploadTop}>
-                                <Text style={[s.eyebrow, medium, { color: p.isDark ? '#BCD0EA' : '#48688F' }]}>YOUR NEXT GOOD IDEA</Text>
-                                <Feather name="arrow-up-right" size={21} color={p.isDark ? '#BCD0EA' : '#48688F'} />
-                            </View>
-                            <View style={s.uploadCenter}>
-                                <View style={s.uploadSymbol} accessible={false}>
-                                    <View style={[s.orbit, { borderColor: p.isDark ? '#385478' : '#C0D1E8' }]} />
-                                    <View style={[s.symbolTile, { backgroundColor: p.isDark ? '#D5E5FB' : '#F8FBFF' }]}>
-                                        <Feather name="upload" size={27} color="#2D4C74" />
-                                    </View>
-                                    <View style={[s.symbolSpark, { backgroundColor: p.isDark ? '#7599C6' : '#A2BDE0' }]} />
-                                </View>
-                                <Text accessibilityRole="header" aria-level={2} style={[s.uploadTitle, bold, { color: ink }]}>Start with a video.</Text>
-                                <Text style={[s.uploadDescription, font, { color: muted }]}>You bring the perspective.{`\n`}We’ll give it a place to go.</Text>
-                                <Pressable onPress={onVideo} disabled={busy} accessibilityRole="button"
-                                    accessibilityLabel={signedIn ? 'Choose a video to upload' : 'Sign in to upload a video'}
-                                    accessibilityState={{ disabled: busy, busy }}
-                                    style={({ hovered, pressed }) => [s.uploadButton, { backgroundColor: hovered ? '#263F60' : '#12243D', opacity: pressed || busy ? 0.75 : 1 }]}>
-                                    {busy ? <ActivityIndicator color="#E8F0FF" size="small" /> : <Feather name="plus" size={19} color="#E8F0FF" />}
-                                    <Text style={[s.uploadButtonLabel, medium]}>{busy ? 'Opening your videos…' : signedIn ? 'Choose a video' : 'Sign in to share'}</Text>
-                                    {!busy && <Feather name="arrow-right" size={17} color="#C0D5F2" />}
-                                </Pressable>
-                                <Text accessibilityLiveRegion="polite" style={[s.uploadFootnote, font, { color: muted }]}>{signedIn ? 'Preview and edit before you publish.' : 'You’ll choose your clip after signing in.'}</Text>
-                            </View>
-                            <View style={[s.uploadBottom, { borderTopColor: p.isDark ? '#30465E' : '#C4D5EB' }]}>
-                                <Feather name="film" size={14} color={muted} />
-                                <Text style={[s.uploadBottomText, font, { color: muted }]}>Explain something. Show a process. Share a discovery.</Text>
-                            </View>
-                        </View>
+                        <View style={isMobile && { marginHorizontal: -18 }}><UploadStage onVideo={onVideo} onVideoFile={onVideoFile} busy={busy} signedIn={signedIn} compact={isMobile} pageColor={p.isDark ? '#080D14' : '#F7F9FC'} /></View>
                         <Pressable onPress={onThesis} accessibilityRole="button" accessibilityLabel="Start a debate"
-                            style={({ hovered, pressed }) => [s.debate, { backgroundColor: hovered ? soft : 'transparent', opacity: pressed ? 0.7 : 1 }]}>
+                            style={({ hovered, pressed }: any) => [s.debate, { backgroundColor: hovered ? soft : 'transparent', opacity: pressed ? 0.7 : 1 }]}>
                             <View style={[s.debateIcon, { backgroundColor: soft }]}><Feather name="message-square" size={20} color={ink} /></View>
                             <View style={{ flex: 1 }}>
                                 <Text style={[s.debateTitle, bold, { color: ink }]}>An idea, without the camera?</Text>
@@ -177,21 +147,7 @@ const s = StyleSheet.create({
     workspace: { gap: 40 },
     workspaceWide: { flexDirection: 'row', alignItems: 'stretch', gap: 56 },
     publishColumn: { flex: 1.12, minWidth: 0 },
-    upload: { borderRadius: 26, overflow: 'hidden', padding: 24, minHeight: 408 },
-    uploadTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     eyebrow: { fontSize: 10, letterSpacing: 1.6 },
-    uploadCenter: { alignItems: 'center', paddingTop: 17, paddingBottom: 24 },
-    uploadSymbol: { width: 98, height: 94, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-    orbit: { width: 92, height: 92, borderRadius: 46, borderWidth: 1, position: 'absolute' },
-    symbolTile: { width: 61, height: 68, borderRadius: 18, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-8deg' }] },
-    symbolSpark: { width: 9, height: 9, borderRadius: 5, position: 'absolute', right: 0, top: 15 },
-    uploadTitle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.9, textAlign: 'center' },
-    uploadDescription: { fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 8 },
-    uploadButton: { marginTop: 23, minHeight: 50, paddingHorizontal: 22, paddingVertical: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: 14 },
-    uploadButtonLabel: { color: '#F3F7FF', fontSize: 14 },
-    uploadFootnote: { fontSize: 11, lineHeight: 17, marginTop: 10, textAlign: 'center' },
-    uploadBottom: { borderTopWidth: 1, paddingTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-    uploadBottomText: { fontSize: 11, lineHeight: 17, flexShrink: 1 },
     debate: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 8, paddingVertical: 18, marginTop: 7, borderRadius: 16 },
     debateIcon: { width: 42, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
     debateTitle: { fontSize: 16, letterSpacing: -0.3 },
