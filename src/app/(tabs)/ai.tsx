@@ -1,20 +1,19 @@
 import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, Modal, Pressable, ScrollView, KeyboardAvoidingView, Platform, StyleSheet, ActivityIndicator, Keyboard } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, FlatList, Modal, Pressable, ScrollView, KeyboardAvoidingView, Platform, StyleSheet, Keyboard } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import Animated, { cancelAnimation, Easing, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { OrvelisGuide, OrvelisWelcome } from '../../components/AI/OrvelisWelcome';
+import { OrvelisGuide, OrvelisWelcome, orvelisPalette } from '../../components/AI/OrvelisWelcome';
+import { OrvelisVideoPicker, type Clip } from '../../components/AI/OrvelisVideoPicker';
 import { OrvelisMark } from '../../components/UI/OrvelisMark';
 import { useTheme } from '../../components/Theme/ThemeProvider';
-import { chatWithAI, orvelisErrorMessage } from '../../lib/ai/client';
+import { askAboutClip, chatWithAI, orvelisErrorMessage } from '../../lib/ai/client';
 import { FEATURED_PROMPT } from '../../lib/ai/featuredPrompt';
-import { LOGO_ICE, LOGO_INK } from '../../components/Navigation/navigationColors';
 import { getInsight, orvelisContext, type Insight } from '../../lib/insights';
 
 /** `prompt` is what the model saw when it differs from what the reader typed (article context). */
-type Message = { id: string; role: 'user' | 'assistant'; content: string; prompt?: string; error?: boolean };
+type Message = { id: string; role: 'user' | 'assistant'; content: string; prompt?: string; clip?: Clip; error?: boolean };
 let counter = 0;
 const makeId = () => String(Date.now()) + '-' + ++counter;
 const ICE = '#7DA5D9';
@@ -29,17 +28,14 @@ export default function AIScreen() {
   const { starter, insight: insightParam, ask } = useLocalSearchParams<{ starter?: string; insight?: string; ask?: string }>();
   const { mode } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useLayoutViewport();
+  const { width, height } = useLayoutViewport();
   const input = useRef<React.ElementRef<typeof TextInput>>(null);
   const [inputFocused, setInputFocused] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const dark = mode === 'dark';
-  // The Orvelis screen sits on the Datariot logo colours: ice in light mode, ink in dark.
-  const bg = dark ? LOGO_INK : LOGO_ICE;
-  const ink = dark ? '#F2F5FA' : '#17202B';
-  const muted = dark ? '#B3C1D4' : '#5D6E85';
-  const surface = dark ? '#34465F' : '#FFFFFF';
-  const border = dark ? '#45597A' : '#C9D9EE';
+  const { bg, ink, muted, surface, border, primary, onPrimary, accent, wash } = orvelisPalette(dark);
+  const [clip, setClip] = useState<Clip | null>(null);
+  const [choosingVideo, setChoosingVideo] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);
@@ -54,14 +50,6 @@ export default function AIScreen() {
   const isWelcome = !showHistory && messages.length === 0;
   const list = useRef<FlatList<Message>>(null);
   const busy = useRef(false);
-  const arrival = useSharedValue(1);
-
-  useFocusEffect(useCallback(() => {
-    arrival.set(0);
-    arrival.set(withTiming(1, { duration: 720, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System }));
-    return () => cancelAnimation(arrival);
-  }, [arrival]));
-
   useFocusEffect(useCallback(() => {
     if (starter !== FEATURED_PROMPT.id) return;
     setDraft(FEATURED_PROMPT.question);
@@ -76,21 +64,14 @@ export default function AIScreen() {
     if (!opened) return;
     if (messagesRef.current.length) setHistory(prev => [messagesRef.current, ...prev]);
     setMessages([]);
+    setClip(null);
     setArticle(opened);
     setDraft(typeof ask === 'string' ? ask.slice(0, 500) : '');
     setShowHistory(false);
+    welcomeScroll.current?.scrollTo({ y: 0, animated: false });
     router.setParams({ insight: undefined, ask: undefined });
     input.current?.focus();
   }, [router, insightParam, ask]));
-
-  const welcomeMotion = useAnimatedStyle(() => ({
-    opacity: interpolate(arrival.value, [0, .45, 1], [0, 1, 1]),
-    transform: [{ translateY: interpolate(arrival.value, [0, 1], [18, 0]) }],
-  }));
-  const composerMotion = useAnimatedStyle(() => ({
-    opacity: interpolate(arrival.value, [0, .2, 1], [.4, .65, 1]),
-    transform: [{ translateY: interpolate(arrival.value, [0, 1], [24, 0]) }],
-  }));
 
   useEffect(() => {
     const showSub = Keyboard.addListener(
@@ -115,6 +96,9 @@ export default function AIScreen() {
     setMessages([]);
     setDraft('');
     setArticle(null);
+    setDeepThink(false);
+    welcomeScroll.current?.scrollTo({ y: 0, animated: false });
+    setClip(null);
     setShowHistory(false);
   }, [messages]);
 
@@ -125,11 +109,12 @@ export default function AIScreen() {
     setDraft('');
     const previous = messages.map(m => ({ role: m.role, content: m.prompt ?? m.content }));
     const withContext = article && !messages.some(m => m.prompt) ? `Reader's question: ${question}\n\n${orvelisContext(article)}` : undefined;
-    setMessages(prev => [...prev, { id: makeId(), role: 'user', content: question, prompt: withContext }]);
+    setMessages(prev => [...prev, { id: makeId(), role: 'user', content: question, prompt: withContext, clip: clip ?? undefined }]);
     setLoading(true);
     try {
       const prompt = withContext ?? question;
-      const answer = await chatWithAI(deepThink ? 'Think carefully and examine the reasoning. ' + prompt : prompt, previous);
+      const request = deepThink ? 'Think carefully and examine the reasoning. ' + prompt : prompt;
+      const answer = clip ? (await askAboutClip(clip.id, request, previous)).content : await chatWithAI(request, previous);
       setMessages(prev => [...prev, { id: makeId(), role: 'assistant', content: answer }]);
     } catch (error) {
       setDraft(question);
@@ -139,15 +124,24 @@ export default function AIScreen() {
       setLoading(false);
       setTimeout(() => list.current?.scrollToEnd({ animated: true }), 100);
     }
-  }, [draft, messages, deepThink, article]);
+  }, [draft, messages, deepThink, article, clip]);
 
   const choosePrompt = (prompt: string) => {
     setDraft(prompt);
     input.current?.focus();
     welcomeScroll.current?.scrollTo({ y: 0, animated: true });
   };
+  const compact = keyboardOpen;
+  const canSend = !!draft.trim() && !loading;
   const composer = (
-    <Animated.View style={[styles.composer, { backgroundColor: surface, borderColor: inputFocused ? ICE : border, shadowOpacity: inputFocused ? 0.28 : 0.16, marginHorizontal: isWelcome ? 0 : 18 }, composerMotion]}>
+    <View style={[styles.composer, { backgroundColor: surface, borderColor: inputFocused ? accent : border, marginHorizontal: isWelcome ? 0 : 16 }]}>
+      {clip && <View style={[styles.context, { backgroundColor: wash }]}>
+        <Feather name="film" size={15} color={accent} />
+        <Text numberOfLines={1} style={[styles.contextText, { color: ink }]}>{clip.title}</Text>
+        {isWelcome && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove video" hitSlop={10} onPress={() => setClip(null)}>
+          <Feather name="x" size={16} color={muted} />
+        </TouchableOpacity>}
+      </View>}
       {article && <View style={[styles.context, { backgroundColor: dark ? '#202A38' : '#EEF4FB' }]}>
         <Feather name="file-text" size={14} color={ICE} />
         <Text numberOfLines={1} style={[styles.contextText, { color: ink }]}>Discussing: {article.title}</Text>
@@ -155,39 +149,47 @@ export default function AIScreen() {
           <Feather name="x" size={15} color={muted} />
         </TouchableOpacity>
       </View>}
-      <TextInput ref={input} testID="orvelis-composer-input" accessibilityLabel="Message Orvelis" onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)} multiline value={draft} onChangeText={setDraft} placeholder="Ask Orvelis anything" placeholderTextColor={muted}
-        style={[styles.input, { color: ink }]} textAlignVertical="top" />
+      <TextInput ref={input} testID="orvelis-composer-input" accessibilityLabel="Message Orvelis" onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)}
+        multiline value={draft} onChangeText={setDraft} placeholder={clip ? 'Ask about this video…' : article ? 'Ask about this article…' : isWelcome ? 'Ask anything…' : 'Ask a follow-up…'}
+        placeholderTextColor={muted} style={[styles.input, { color: ink }]} textAlignVertical="top" />
       <View style={styles.composerActions}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Deep Think" accessibilityHint="Ask Orvelis to examine reasoning and trade-offs more carefully" accessibilityState={{ selected: deepThink }} onPress={() => setDeepThink(v => !v)} style={[styles.deepThink, { backgroundColor: deepThink ? (dark ? '#263B55' : '#E7F0FC') : (dark ? 'rgba(255,255,255,0.09)' : '#F4F6F9') }]}>
-          <Feather name="sliders" size={15} color={deepThink ? ICE : ink} />
-          <Text style={{ fontSize: 12, color: deepThink ? ICE : ink, fontWeight: '600' }}>Deep Think</Text>
+        {isWelcome && !article && !clip && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add video" onPress={() => { Keyboard.dismiss(); setChoosingVideo(true); }}
+          style={[styles.tool, { backgroundColor: wash }]}>
+          <Feather name="plus" size={16} color={accent} />
+          <Text style={[styles.toolLabel, { color: accent }]}>Add video</Text>
+        </TouchableOpacity>}
+        <TouchableOpacity accessibilityRole="switch" accessibilityLabel="Deep Think" accessibilityHint="Examine reasoning and trade-offs more carefully"
+          aria-checked={deepThink} accessibilityState={{ checked: deepThink }} onPress={() => setDeepThink(v => !v)}
+          style={[styles.tool, { backgroundColor: deepThink ? primary : 'transparent' }]}>
+          <Feather name={deepThink ? 'check' : 'sliders'} size={15} color={deepThink ? onPrimary : muted} />
+          <Text style={[styles.toolLabel, { color: deepThink ? onPrimary : muted }]}>Deep Think</Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: !draft.trim() || loading }} disabled={!draft.trim() || loading} onPress={() => send()} style={[styles.send, { backgroundColor: draft.trim() ? ICE : (dark ? 'rgba(255,255,255,0.12)' : '#EFF2F6') }]}>
-          <Feather name="arrow-up" size={19} color={draft.trim() ? '#FFFFFF' : muted} />
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: !canSend }}
+          disabled={!canSend} onPress={() => send()} style={[styles.send, { backgroundColor: canSend ? primary : wash }]}>
+          <Feather name="arrow-up" size={20} color={canSend ? onPrimary : muted} />
         </TouchableOpacity>
       </View>
-      {deepThink && <Text style={[styles.composerHint, { color: muted }]}>A closer look at the reasoning and trade-offs.</Text>}
-    </Animated.View>
+      {deepThink && <Text style={[styles.composerHint, { color: muted }]}>Orvelis will examine the reasoning and trade-offs.</Text>}
+    </View>
   );
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         <View style={styles.header}>
-          <View style={styles.brand}>
-            <OrvelisMark size={24} color={ink} coreColor={ICE} thinking={loading} />
-            <Text style={[styles.brandName, { color: ink }]}>orvelis</Text>
-          </View>
-          <View style={styles.actions}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="How to use Orvelis" onPress={() => setShowGuide(true)} style={styles.iconButton}>
-              <Feather name="book-open" size={18} color={ink} />
-            </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Chat history" accessibilityState={{ disabled: loading, selected: showHistory }} disabled={loading} onPress={() => setShowHistory(v => !v)} style={[styles.iconButton, { backgroundColor: showHistory ? (dark ? '#263447' : '#EDF3FA') : 'transparent', opacity: loading ? .45 : 1 }]}>
-              <Feather name="clock" size={19} color={ink} />
-            </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="New chat" accessibilityState={{ disabled: loading }} disabled={loading} onPress={newChat} style={[styles.iconButton, { opacity: loading ? .45 : 1 }]}>
-              <Feather name="edit" size={19} color={ink} />
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={showHistory ? 'Back to chat' : 'Chat history'} disabled={loading}
+            onPress={() => setShowHistory(v => !v)} style={[styles.headerButton, { opacity: loading ? .45 : 1 }]}>
+            <Feather name={showHistory ? 'arrow-left' : 'clock'} size={17} color={ink} />
+            <Text style={[styles.navLabel, { color: ink }]}>{showHistory ? 'Back' : 'History'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="How to use Orvelis" onPress={() => setShowGuide(true)} style={styles.headerButton}>
+            <Feather name="help-circle" size={17} color={ink} />
+            <Text style={[styles.navLabel, { color: ink }]}>Guide</Text>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="New chat" disabled={loading} onPress={newChat}
+            style={[styles.headerButton, styles.newChat, { backgroundColor: surface, borderColor: border, opacity: loading ? .45 : 1 }]}>
+            <Feather name="edit-3" size={15} color={ink} />
+            <Text style={[styles.navLabel, { color: ink }]}>New chat</Text>
+          </TouchableOpacity>
         </View>
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -199,9 +201,9 @@ export default function AIScreen() {
               keyExtractor={(_, i) => String(i)}
               contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 20 }}
               ListHeaderComponent={<Text style={[styles.sectionTitle, { color: muted }]}>RECENT CONVERSATIONS</Text>}
-              ListEmptyComponent={<Text style={{ color: muted, marginTop: 24 }}>Your conversations will appear here.</Text>}
+              ListEmptyComponent={<Text style={{ color: muted, marginTop: 24 }}>Start a new chat to keep your previous conversation here for this session.</Text>}
               renderItem={({ item, index }) => (
-                <TouchableOpacity style={[styles.historyRow, { borderBottomColor: border }]} onPress={() => { if (messages.length) setHistory(prev => [messages, ...prev.filter((_, i) => i !== index)]); else setHistory(prev => prev.filter((_, i) => i !== index)); setMessages(item); setShowHistory(false); }}>
+                <TouchableOpacity style={[styles.historyRow, { borderBottomColor: border }]} onPress={() => { if (messages.length) setHistory(prev => [messages, ...prev.filter((_, i) => i !== index)]); else setHistory(prev => prev.filter((_, i) => i !== index)); setMessages(item); setClip(item[0]?.clip ?? null); setArticle(null); setDraft(''); setShowHistory(false); }}>
                   <Feather name="message-circle" size={17} color={ICE} />
                   <Text numberOfLines={1} style={{ color: ink, flex: 1, fontSize: 14 }}>{item.find(m => m.role === 'user')?.content ?? 'Conversation'}</Text>
                   <Feather name="chevron-right" size={16} color={muted} />
@@ -210,11 +212,9 @@ export default function AIScreen() {
             />
           ) : isWelcome ? (
             <ScrollView ref={welcomeScroll} style={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-              contentContainerStyle={[styles.welcomeContent, { paddingBottom: bottomComposerMargin + 18 }]}>
-              <Animated.View style={welcomeMotion}>
-                <OrvelisWelcome dark={dark} compact={keyboardOpen} composer={composer} arrival={arrival}
-                  onChoosePrompt={choosePrompt} onExploreFeed={() => router.push('/')} onShowGuide={() => setShowGuide(true)} />
-              </Animated.View>
+              contentContainerStyle={[styles.welcomeContent, { paddingTop: compact ? 8 : Math.max(18, Math.min(126, width > 768 ? height * .13 : (height - 620) * .25)), paddingBottom: bottomComposerMargin + 18 }]}>
+              <OrvelisWelcome dark={dark} compact={compact} composer={composer} context={clip ? 'video' : article ? 'article' : null}
+                onChoosePrompt={choosePrompt} />
             </ScrollView>
           ) : (
             <FlatList ref={list} style={styles.body} data={messages} keyExtractor={m => m.id} contentContainerStyle={styles.chatList}
@@ -239,13 +239,15 @@ export default function AIScreen() {
           </>}
         </KeyboardAvoidingView>
       </SafeAreaView>
+      {choosingVideo && <OrvelisVideoPicker dark={dark} onClose={() => setChoosingVideo(false)}
+        onChoose={selected => { setClip(selected); setChoosingVideo(false); welcomeScroll.current?.scrollTo({ y: 0 }); }} />}
       <Modal visible={showGuide} transparent animationType="fade" onRequestClose={() => setShowGuide(false)}>
         <View style={[styles.guideBackdrop, { paddingTop: Math.max(insets.top, 24), paddingBottom: Math.max(insets.bottom, 24) }]}>
           <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Close guide" onPress={() => setShowGuide(false)} />
           <View accessibilityViewIsModal style={[styles.guideSheet, { backgroundColor: surface, borderColor: border }]}>
             <View style={styles.guideHeader}>
-              <Text accessibilityRole="header" style={[styles.guideTitle, { color: ink }]}>A good place to start.</Text>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close guide" onPress={() => setShowGuide(false)} style={styles.roundButton}>
+              <Text accessibilityRole="header" style={[styles.guideTitle, { color: ink }]}>How to use Orvelis</Text>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close guide" onPress={() => setShowGuide(false)} style={[styles.roundButton, { borderColor: border }]}>
                 <Feather name="x" size={22} color={ink} />
               </TouchableOpacity>
             </View>
@@ -257,15 +259,14 @@ export default function AIScreen() {
   );
 }
 const styles = StyleSheet.create({
-  header: { height: 60, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1, minWidth: 0, marginRight: 12, paddingLeft: 6 },
-  brandName: { fontSize: 20, fontFamily: 'Outfit_500Medium', letterSpacing: -.6 },
-  actions: { flexDirection: 'row', gap: 2, flexShrink: 0 },
+  header: { height: 60, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 18 },
+  headerButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40 },
+  navLabel: { fontSize: 13, fontFamily: 'Inter_500Medium', letterSpacing: -.25 },
+  newChat: { marginLeft: 'auto', borderWidth: 1, paddingHorizontal: 13, borderRadius: 22 },
   roundButton: { width: 41, height: 41, borderRadius: 21, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, minHeight: 0 },
-  welcomeContent: { paddingHorizontal: 22, paddingTop: 10 },
-  composerHint: { fontSize: 11, lineHeight: 17, marginTop: 10 },
+  welcomeContent: { paddingHorizontal: 16 },
+  composerHint: { fontSize: 12, lineHeight: 17, marginTop: 8 },
   context: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 10 },
   contextText: { flexShrink: 1, fontSize: 12, fontWeight: '600' },
   followUps: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, paddingHorizontal: 18, paddingBottom: 10 },
@@ -282,9 +283,11 @@ const styles = StyleSheet.create({
   historyRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 1 },
   chatList: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20, gap: 14 },
   message: { marginBottom: 6 },
-  composer: { shadowColor: ICE, shadowOffset: { width: 0, height: 10 }, shadowRadius: 30, borderWidth: 1, borderRadius: 26, marginHorizontal: 14, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 11, minHeight: 113 },
-  input: { minHeight: 42, maxHeight: 130, fontSize: 15, padding: 0, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}) },
-  composerActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 },
-  deepThink: { height: 32, borderRadius: 18, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  send: { width: 34, height: 34, borderRadius: 17, justifyContent: 'center', alignItems: 'center' }
+  composer: { borderWidth: 1, borderRadius: 21, paddingHorizontal: 12, paddingTop: 16, paddingBottom: 11,
+    shadowColor: '#172F4B', shadowOffset: { width: 0, height: 3 }, shadowRadius: 10, shadowOpacity: .055 },
+  input: { minHeight: 50, maxHeight: 125, fontFamily: 'Inter_400Regular', fontSize: 16, lineHeight: 23, padding: 0, marginHorizontal: 4, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}) },
+  composerActions: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 8, flexWrap: 'wrap' },
+  tool: { minHeight: 37, borderRadius: 19, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  toolLabel: { fontFamily: 'Inter_500Medium', fontSize: 12, letterSpacing: -.2 },
+  send: { marginLeft: 'auto', width: 38, height: 38, borderRadius: 19, justifyContent: 'center', alignItems: 'center' }
 });
