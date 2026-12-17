@@ -6,16 +6,20 @@ import { useInsightColors } from './insightTheme';
 /**
  * A poster made of the article's own evidence: its lead number and its figure, in the
  * platform's two colours: the logo's ice and ink. No decoration the article doesn't back up.
- * `ice` is the everyday cover; `ink` is the inverted one the featured story wears.
+ * `ice` is the everyday cover; `ink` is the brighter one the featured story wears.
  */
 type Tone = 'ice' | 'ink';
 const ICE = '#D9E4FF';
 const INK = '#07080C';
 
 export function posterColors(tone: Tone, isDark: boolean) {
-    // The featured poster is the loud one: ink on a light page, ice on a dark one.
-    if (tone === 'ink') return { bg: isDark ? ICE : INK, fg: isDark ? INK : ICE, soft: isDark ? 'rgba(7,8,12,0.28)' : 'rgba(217,228,255,0.32)', muted: isDark ? 'rgba(7,8,12,0.66)' : 'rgba(217,228,255,0.72)' };
-    return { bg: isDark ? '#171A23' : '#DAE6F7', fg: isDark ? ICE : INK, soft: isDark ? 'rgba(217,228,255,0.26)' : 'rgba(7,8,12,0.2)', muted: isDark ? 'rgba(217,228,255,0.62)' : 'rgba(7,8,12,0.6)' };
+    // The featured poster is the logo's ice in both themes, with ink type.
+    // Bars never go solid black: on an ice ground the story's bar is white, the rest a faint wash.
+    const onIce = { bar: '#FFFFFF', barSoft: 'rgba(7,8,12,0.1)' };
+    if (tone === 'ink') return { bg: ICE, fg: INK, soft: 'rgba(7,8,12,0.28)', muted: 'rgba(7,8,12,0.66)', ...onIce };
+    return isDark
+        ? { bg: '#171A23', fg: ICE, soft: 'rgba(217,228,255,0.26)', muted: 'rgba(217,228,255,0.62)', bar: ICE, barSoft: 'rgba(217,228,255,0.2)' }
+        : { bg: '#DAE6F7', fg: INK, soft: 'rgba(7,8,12,0.2)', muted: 'rgba(7,8,12,0.6)', ...onIce };
 }
 
 export const InsightDataCover = memo(({ insight, size = 'card', tone = 'ice' }: { insight: Insight; size?: 'card' | 'hero' | 'mini'; tone?: Tone }) => {
@@ -89,7 +93,7 @@ function Figure({ figure, hero, mini = false, colors }: { figure: InsightFigure;
             {figure.bars.map(bar => <View key={bar.label} style={styles.hRow}>
                 <Text numberOfLines={1} style={[styles.hLabel, { color: c.muted }]}>{bar.label}</Text>
                 <View style={styles.hTrack}>
-                    <View style={[styles.hBar, { width: `${(bar.value / max) * 82}%`, backgroundColor: bar.highlight ? ink : soft }]} />
+                    <View style={[styles.hBar, { width: `${(bar.value / max) * 82}%`, backgroundColor: bar.highlight ? colors.bar : colors.barSoft }]} />
                     <Text style={[styles.hValue, { color: bar.highlight ? ink : c.muted }]}>{bar.display}</Text>
                 </View>
             </View>)}
@@ -99,7 +103,7 @@ function Figure({ figure, hero, mini = false, colors }: { figure: InsightFigure;
     return <View style={[styles.columns, { height: hero ? 132 : mini ? 30 : 64, gap: mini ? 3 : 6 }]}>
         {figure.bars.map(bar => <View key={bar.label} style={styles.column}>
             {hero && <Text style={[styles.colValue, { color: bar.highlight ? ink : c.muted }]}>{bar.display}</Text>}
-            <View style={[styles.col, { height: `${(bar.value / max) * (hero ? 72 : 100)}%`, backgroundColor: bar.highlight ? ink : soft, borderRadius: hero ? 6 : 3 }]} />
+            <View style={[styles.col, { height: `${(bar.value / max) * (hero ? 72 : 100)}%`, backgroundColor: bar.highlight ? colors.bar : colors.barSoft, borderRadius: hero ? 6 : 3 }]} />
             {hero && <Text numberOfLines={1} style={[styles.colLabel, { color: c.muted }]}>{bar.label.replace(/^(\d{4})–\d{4}$/, '$1')}</Text>}
         </View>)}
     </View>;
