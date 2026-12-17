@@ -30,6 +30,9 @@ import { MoreOptionsModal } from './MoreOptionsModal';
 import { GestureDetector, Gesture, GestureHandlerRootView } from 'react-native-gesture-handler';
 import type { FeedType, Video as FeedVideo } from '../../lib/supabase/hooks/useVideos';
 
+import { LabModal } from '../WhatIf/Lab';
+import { defaults, matchClip, type LabId } from '../WhatIf/model';
+
 const DATARIOT_LOGO = require('../../../assets/logo.png');
 
 const FEED_TABS = [
@@ -69,6 +72,7 @@ function FullScreenVideoItem({
     onSave,
     onComposeComment,
     onMore,
+    onExperiment,
     onPlaybackTime,
     seekTo,
 }: {
@@ -87,6 +91,7 @@ function FullScreenVideoItem({
     onSave: () => void;
     onComposeComment: () => void;
     onMore: () => void;
+    onExperiment: (id: LabId) => void;
     onPlaybackTime: (videoId: string, seconds: number) => void;
     seekTo?: { seconds: number; nonce: number };
 }) {
@@ -99,6 +104,7 @@ function FullScreenVideoItem({
     const [duration, setDuration] = useState(0);
     const [stageSize, setStageSize] = useState({ width: windowWidth, height });
 
+    const experiment = useMemo(() => Platform.OS === 'web' ? matchClip(item) : undefined, [item]);
     const editorial = useMemo(
         () => editorialPresentation(item.videoUrl, item.description),
         [item.videoUrl, item.description],
@@ -295,21 +301,29 @@ function FullScreenVideoItem({
 
             {!clearDisplay && <VideoControls
                 attribution={(
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Open ${author}'s profile`}
-                        disabled={!item.authorId}
-                        onPress={() => router.push({ pathname: '/user/[id]', params: { id: item.authorId } })}
-                        style={styles.attribution}
-                    >
-                        <View style={styles.avatar}>
-                            <Text style={styles.avatarText}>{author[0]?.toUpperCase()}</Text>
-                            {item.avatarUrl && !avatarFailed && (
-                                <Image source={{ uri: item.avatarUrl }} onError={() => setAvatarFailed(true)} style={StyleSheet.absoluteFill} />
-                            )}
-                        </View>
-                        <Text style={styles.author} numberOfLines={1}>@{author}</Text>
-                    </Pressable>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Open ${author}'s profile`}
+                            disabled={!item.authorId}
+                            onPress={() => router.push({ pathname: '/user/[id]', params: { id: item.authorId } })}
+                            style={styles.attribution}
+                        >
+                            <View style={styles.avatar}>
+                                <Text style={styles.avatarText}>{author[0]?.toUpperCase()}</Text>
+                                {item.avatarUrl && !avatarFailed && (
+                                    <Image source={{ uri: item.avatarUrl }} onError={() => setAvatarFailed(true)} style={StyleSheet.absoluteFill} />
+                                )}
+                            </View>
+                            <Text style={styles.author} numberOfLines={1}>@{author}</Text>
+                        </Pressable>
+                        {experiment && <Pressable accessibilityRole="button" accessibilityLabel="What if? Open experiment"
+                            onPress={() => onExperiment(experiment)}
+                            style={({ pressed }) => [styles.experiment, { opacity: pressed ? .75 : 1 }]}>
+                            <Ionicons name="flask-outline" size={16} color="#182940" />
+                            <Text style={{ color: '#182940', fontFamily: 'Outfit_600SemiBold', fontSize: 14 }}>What if?</Text>
+                        </Pressable>}
+                    </View>
                 )}
                 bottomPadding={bottomPadding}
                 title={editorial ? editorial.context : item.title}
@@ -378,7 +392,8 @@ function FullScreenVideoSession({
     const [rate, setRate] = useState(1);
     const [restart, setRestart] = useState<{ id: string } | null>(null);
     const moreOptionsVideo = videos.find(item => item.id === moreOptionsId);
-    const playerIsVisible = !commentSheet && !moreOptionsVideo && !deepDiveVideo;
+    const [lab, setLab] = useState<{ video: FeedVideo; id: LabId } | null>(null);
+    const playerIsVisible = !lab && !commentSheet && !moreOptionsVideo && !deepDiveVideo;
     const closeOptions = () => setMoreOptionsId(null);
     const toggleMute = () => setMuted(current => !current);
     const openAnalysis = (video: FeedVideo) => {
@@ -503,6 +518,7 @@ function FullScreenVideoSession({
                             onComposeComment={() => setCommentSheet({ videoId: item.id, compose: true })}
                             onSave={() => onSave(item.id)}
                             onMore={() => setMoreOptionsId(item.id)}
+                            onExperiment={id => setLab({ video: item, id })}
                             onPlaybackTime={rememberPlaybackTime}
                             seekTo={seekRequest?.id === item.id ? seekRequest : undefined}
                         />
@@ -530,6 +546,7 @@ function FullScreenVideoSession({
                     />
                 )}
             </GestureHandlerRootView>
+            {lab && <LabModal initial={defaults(lab.id)} clip={lab.video} onClose={() => setLab(null)} />}
             <CommentsModal
                 visible={!!commentSheet}
                 videoId={commentSheet?.videoId ?? null}
@@ -584,6 +601,8 @@ const styles = StyleSheet.create({
         position: 'absolute', left: 14, right: 14, bottom: 9,
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10,
     },
+    experiment: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginLeft: 'auto', gap: 5,
+        minHeight: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#DBE8F8' },
     attribution: { flexDirection: 'row', flexShrink: 1, alignItems: 'center', gap: 8, minHeight: 44 },
     avatar: {
         width: 37, height: 37, borderRadius: 19, borderWidth: 1, borderColor: '#FFF', overflow: 'hidden',

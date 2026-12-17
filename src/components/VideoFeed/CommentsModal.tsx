@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useComments, Comment } from '@lib/supabase/hooks/useComments';
 import { useAuth } from '@lib/supabase/hooks/useAuth';
+import { readReply, shareURL } from '../WhatIf/model';
 import { useTheme } from '../Theme/ThemeProvider';
 
 interface CommentsModalProps {
@@ -30,6 +31,7 @@ interface CommentsModalProps {
 
 function CommentRow({
     comment,
+    clipId,
     isDark,
     isOwn,
     onLike,
@@ -37,12 +39,14 @@ function CommentRow({
     onDelete,
 }: {
     comment: Comment;
+    clipId: string;
     isDark: boolean;
     isOwn: boolean;
     onLike: (id: string) => void;
     onReply: (id: string, name: string) => void;
     onDelete: (id: string) => void;
 }) {
+    const experiment = Platform.OS === 'web' ? readReply(comment.content, clipId) : undefined;
     const heartScale = useRef(new Animated.Value(1)).current;
 
     const handleLike = () => {
@@ -72,8 +76,12 @@ function CommentRow({
                         {comment.authorName}
                     </Text>
                     <Text style={[styles.commentText, { color: isDark ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.8)' }]}>
-                        {comment.content}
+                        {experiment ? comment.content.split('\nhttps://')[0] : comment.content}
                     </Text>
+                    {experiment && <a href={shareURL(experiment.run, clipId, experiment.reference)} target="_blank" rel="noopener noreferrer"
+                        style={{ display: 'inline-block', padding: '8px 0', fontSize: 14, color: isDark ? '#DBE8F8' : '#345983', fontFamily: 'Outfit_600SemiBold' }}>
+                        Open experiment ↗
+                    </a>}
                 </View>
                 <View style={styles.commentMeta}>
                     <Text style={styles.commentTime}>{comment.timestamp}</Text>
@@ -205,6 +213,7 @@ export function CommentsModal({ visible, videoId, onClose, focusComposer = false
                                 renderItem={({ item }) => (
                                     <CommentRow
                                         comment={item}
+                                        clipId={videoId ?? ''}
                                         isDark={isDark}
                                         isOwn={item.authorId === user?.id}
                                         onLike={toggleLikeComment}

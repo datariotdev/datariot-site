@@ -13,6 +13,9 @@ import { adjacentDesktopVideoId, createDesktopWheelGesture } from '../../lib/uti
 import type { Video } from '../../lib/supabase/hooks/useVideos';
 import type { FullScreenVideoModalProps } from './FullScreenVideoModal';
 
+import { LabModal } from '../WhatIf/Lab';
+import { defaults, matchClip, modelFor, type LabId } from '../WhatIf/model';
+
 type PlayerHandle = { toggle: () => void; restart: () => void; seek: (seconds: number) => void };
 type PlayerProps = {
     video: Video; active: boolean; muted: boolean; rate: number; clear: boolean;
@@ -134,7 +137,9 @@ export function DesktopVideoViewer({
     videosRef.current = videos;
     selectedRef.current = video?.id ?? '';
     loadMoreRef.current = onEndReached;
-    const locked = !!comments || !!analysis || options || !focused;
+    const [lab, setLab] = useState<{ video: Video; id: LabId } | null>(null);
+    const experiment = video && matchClip(video);
+    const locked = !!lab || !!comments || !!analysis || options || !focused;
     const navigate = useCallback((direction: -1 | 1) => {
         const nextId = adjacentDesktopVideoId(videosRef.current.map(item => item.id), selectedRef.current, direction);
         if (!nextId) return;
@@ -251,6 +256,12 @@ export function DesktopVideoViewer({
                             <Icon name="bookmark" /><span>{number.format(video.saved || 0)}</span>
                         </button>
                     </div>
+                    {experiment && <button className="dv-orvelis" onClick={() => setLab({ video, id: experiment })}
+                        style={{ color: 'var(--dv-accent)', borderBottom: '1px solid var(--dv-soft)' }}>
+                        <Icon name="sliders" size={23} />
+                        <span><strong>What if?</strong><small>{modelFor(experiment).question}</small></span>
+                        <Icon name="arrow-up-right" size={18} />
+                    </button>}
                     <button className="dv-orvelis" onClick={openAnalysis}>
                         <OrvelisMark size={25} color={dark ? '#B7D3FA' : '#4C709F'} />
                         <span><strong>Unpack this clip</strong><small>Explore it with Orvelis</small></span>
@@ -273,6 +284,7 @@ export function DesktopVideoViewer({
                 onAuthor={video.authorId ? () => { setOptions(false); openAuthor(); } : undefined}
                 onDeepDive={() => { setOptions(false); openAnalysis(); }} />}
         </div>
+        {lab && <LabModal initial={defaults(lab.id)} clip={lab.video} onClose={() => setLab(null)} />}
         <CommentsModal visible={!!comments} videoId={comments?.id ?? null} focusComposer={comments?.compose} onClose={() => setComments(null)} />
         <DeepDiveModal visible={!!analysis} video={analysis?.video ?? null} seconds={analysis?.seconds ?? 0}
             onSeek={seconds => { player.current?.seek(seconds); setAnalysis(null); }} onClose={() => setAnalysis(null)} />
