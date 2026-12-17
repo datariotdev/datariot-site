@@ -54,7 +54,10 @@ const FRAG = `
             if (vUv.y > 0.016 && vUv.y < 0.024 && vUv.x > 0.05 && vUv.x < 0.05 + 0.9 * uProgress) col = uEdge;
         }
         if (c.x < uNotch.x * 0.3 || c.y < uNotch.y * 0.3) col = mix(col, edge, edgeMix);
-        gl_FragColor = vec4(mix(col, uBg, uShade), 1.0);
+        // fade by transparency, not by painting the page colour: the page shows through untouched
+        float alpha = 1.0 - uShade;
+        if (alpha < 0.02) discard;
+        gl_FragColor = vec4(col * alpha, alpha);
     }`;
 
 type M4 = number[];
@@ -91,7 +94,7 @@ export type RailOptions = {
 
 export function startUploadRail(canvas: HTMLCanvasElement, theme: RailTheme, o: RailOptions) {
     let gl: WebGLRenderingContext | null = null;
-    try { gl = canvas.getContext('webgl', { alpha: false, antialias: true, depth: true, powerPreference: 'low-power' }); } catch { gl = null; }
+    try { gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, powerPreference: 'low-power' }); } catch { gl = null; }
     if (!gl) return () => {};
     const G = gl;
     const compile = (type: number, src: string) => { const s = G.createShader(type)!; G.shaderSource(s, src); G.compileShader(s); return G.getShaderParameter(s, G.COMPILE_STATUS) ? s : null; };
@@ -113,7 +116,10 @@ export function startUploadRail(canvas: HTMLCanvasElement, theme: RailTheme, o: 
     G.enable(G.DEPTH_TEST);
     G.enable(G.CULL_FACE);
     G.cullFace(G.BACK);
-    G.clearColor(theme.bg[0], theme.bg[1], theme.bg[2], 1);
+    G.enable(G.BLEND);
+    G.blendFunc(G.ONE, G.ONE_MINUS_SRC_ALPHA);
+    // transparent canvas: the page shows through, so no seam where browsers colour-manage WebGL differently
+    G.clearColor(0, 0, 0, 0);
     G.uniform3fv(u.uBg, theme.bg); G.uniform3fv(u.uBack, theme.back); G.uniform3fv(u.uEdge, theme.edge);
     G.uniform1f(u.uCount, o.count); G.uniform1i(u.uAtlas, 0);
 

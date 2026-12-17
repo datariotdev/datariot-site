@@ -16,9 +16,9 @@ interface Props {
 }
 
 const BENEFITS = [
-    { icon: 'compass', title: 'Find your kind of curious.', description: 'Share in a topic people already explore — from engineering and science to ideas worth debating.' },
-    { icon: 'message-circle', title: 'Get more than a reaction.', description: 'Give people something to ask, discuss and build on. Turn a short clip into a real conversation.' },
-    { icon: 'layers', title: 'Give your ideas a home.', description: 'Keep your clips together on your profile, where viewers can follow you and explore more of your work.' },
+    { key: 'AUDIENCE', title: 'Find your kind of curious.', description: 'Share in a topic people already explore — from engineering and science to ideas worth debating.' },
+    { key: 'DIALOGUE', title: 'Get more than a reaction.', description: 'Give people something to ask, discuss and build on. Turn a short clip into a real conversation.' },
+    { key: 'PROFILE', title: 'Give your ideas a home.', description: 'Keep your clips together on your profile, where viewers can follow you and explore more of your work.' },
 ] as const;
 
 const TIPS = [
@@ -39,6 +39,9 @@ export function CreateStudioDesktop({ onVideo, onVideoFile, onThesis, busy = fal
     const ink = p.isDark ? '#F1F4FA' : '#101A29';
     const muted = p.isDark ? '#A4B0C2' : '#586A80';
     const soft = p.isDark ? '#182536' : '#EAF1FA';
+    const line = p.isDark ? 'rgba(217,228,255,0.10)' : 'rgba(7,8,12,0.09)';
+    const faint = p.isDark ? 'rgba(217,228,255,0.45)' : 'rgba(7,8,12,0.42)';
+    const accent = p.isDark ? '#9FC0EA' : '#3D5F8A';
     const font = { fontFamily: p.fonts.regular };
     const medium = { fontFamily: p.fonts.medium };
     const bold = { fontFamily: p.fonts.semibold };
@@ -67,60 +70,69 @@ export function CreateStudioDesktop({ onVideo, onVideoFile, onThesis, busy = fal
                 </View>}
 
                 <View style={[s.workspace, wide && s.workspaceWide]}>
-                    <View style={s.publishColumn}>
+                    <View style={[s.publishColumn, wide && { flex: 1.12 }]}>
                         <View style={isMobile && { marginHorizontal: -18 }}><UploadStage onVideo={onVideo} onVideoFile={onVideoFile} busy={busy} signedIn={signedIn} compact={isMobile} pageColor={p.isDark ? '#080D14' : '#F7F9FC'} /></View>
                         <Pressable onPress={onThesis} accessibilityRole="button" accessibilityLabel="Start a debate"
-                            style={({ hovered, pressed }: any) => [s.debate, { backgroundColor: hovered ? soft : 'transparent', opacity: pressed ? 0.7 : 1 }]}>
-                            <View style={[s.debateIcon, { backgroundColor: soft }]}><Feather name="message-square" size={20} color={ink} /></View>
-                            <View style={{ flex: 1 }}>
-                                <Text style={[s.debateTitle, bold, { color: ink }]}>An idea, without the camera?</Text>
-                                <Text style={[s.debateSub, font, { color: muted }]}>Put a thesis out there. Start a debate.</Text>
+                            style={({ hovered, pressed }: any) => [s.alt, { borderColor: line, backgroundColor: hovered ? soft : 'transparent', opacity: pressed ? 0.7 : 1 }]}>
+                            <Text style={[s.mono, { color: faint, width: isMobile ? undefined : 118 }]}>NO CAMERA</Text>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                                <Text style={[s.altTitle, bold, { color: ink }]}>Start a debate instead.</Text>
+                                <Text style={[s.altSub, font, { color: muted }]}>Put a thesis out there and let people argue it.</Text>
                             </View>
-                            <Feather name="arrow-up-right" size={19} color={ink} />
+                            <Feather name="arrow-up-right" size={18} color={ink} />
                         </Pressable>
                     </View>
 
-                    <View style={[s.benefits, !wide && s.benefitsStacked]}>
-                        <Text style={[s.eyebrow, medium, { color: p.isDark ? '#8EAACC' : '#5476A0' }]}>WHY SHARE ON DATARIOT</Text>
-                        <Text accessibilityRole="header" aria-level={2} style={[s.benefitsTitle, bold, { color: ink }]}>More behind{`\n`}every view.</Text>
+                    <View style={[s.benefits, wide && { flex: 1 }, !wide && s.benefitsStacked]}>
+                        <Text style={[s.mono, { color: faint }]}>WHY DATARIOT</Text>
+                        <Text accessibilityRole="header" aria-level={2} style={[s.benefitsTitle, bold, { color: ink }, isMobile && { fontSize: 32, lineHeight: 36 }]}>More behind{`\n`}every view.</Text>
                         <Text style={[s.benefitsIntro, font, { color: muted }]}>A space for what you know — and the people who want to know it too.</Text>
-                        <View style={s.benefitList}>
-                            {BENEFITS.map(benefit => (
-                                <View key={benefit.title} style={s.benefit}>
-                                    <View style={[s.benefitIcon, { backgroundColor: soft }]}><Feather name={benefit.icon} size={20} color={p.isDark ? '#B4CFF2' : '#456A98'} /></View>
-                                    <View style={{ flex: 1 }}>
+                        <View style={s.spec}>
+                            {BENEFITS.map((benefit, i) => (
+                                <View key={benefit.key} style={[s.specRow, isMobile && s.specRowStacked, { borderTopColor: line }]}>
+                                    <View style={[s.specKey, isMobile && s.specKeyStacked]}>
+                                        <Text style={[s.mono, { color: faint }]}>0{i + 1}</Text>
+                                        <Text style={[s.mono, { color: ink }]}>{benefit.key}</Text>
+                                    </View>
+                                    <View style={{ flex: 1, minWidth: 0 }}>
                                         <Text style={[s.benefitTitle, bold, { color: ink }]}>{benefit.title}</Text>
                                         <Text style={[s.benefitDescription, font, { color: muted }]}>{benefit.description}</Text>
                                     </View>
                                 </View>
                             ))}
-                        </View>
-                        <View style={[s.orvelis, { backgroundColor: p.isDark ? '#182536' : '#EDF2F9' }]}>
-                            <View style={s.orvelisHeading}>
-                                <Feather name="git-branch" size={16} color={p.isDark ? '#BCD0EA' : '#496A96'} />
-                                <Text style={[s.orvelisLabel, bold, { color: ink }]}>The conversation can go deeper.</Text>
+                            <View style={[s.specRow, isMobile && s.specRowStacked, { borderTopColor: line, borderBottomColor: line, borderBottomWidth: wide ? 1 : 0 }]}>
+                                <View style={[s.specKey, isMobile && s.specKeyStacked]}>
+                                    <View style={[s.liveDot, { backgroundColor: accent }]} />
+                                    <Text style={[s.mono, { color: accent }]}>ORVELIS AI</Text>
+                                </View>
+                                <View style={{ flex: 1, minWidth: 0 }}>
+                                    <Text style={[s.benefitTitle, bold, { color: ink }]}>The conversation can go deeper.</Text>
+                                    <Text style={[s.benefitDescription, font, { color: muted }]}>Viewers can explore context and a second perspective beyond the clip.</Text>
+                                </View>
                             </View>
-                            <Text style={[s.orvelisText, font, { color: muted }]}>With Orvelis AI, viewers can explore context and a second perspective beyond the clip.</Text>
                         </View>
                     </View>
                 </View>
 
-                <View style={[s.guide, { borderTopColor: p.isDark ? '#233044' : '#DFE6F0' }]}>
+                <View style={[s.guide, { borderTopColor: line }]}>
                     <Pressable onPress={() => setShowTips(value => !value)} accessibilityRole="button"
                         accessibilityState={{ expanded: showTips }} accessibilityLabel="Tips for your first clip"
-                        style={({ pressed }) => [s.guideToggle, { opacity: pressed ? 0.65 : 1 }]}>
-                        <View style={s.guideTitleGroup}>
-                            <Feather name="zap" size={18} color={p.isDark ? '#B4CFF2' : '#456A98'} />
+                        style={({ pressed }) => [s.guideToggle, isMobile && s.guideToggleStacked, { opacity: pressed ? 0.65 : 1 }]}>
+                        {isMobile ? <>
+                            <View style={s.guideHead}>
+                                <Text style={[s.mono, { color: faint }]}>FIELD NOTES</Text>
+                                <Text style={[s.mono, { color: ink }]}>{showTips ? '[ − ] CLOSE' : '[ + ] OPEN'}</Text>
+                            </View>
+                            <Text style={[s.guideTitle, bold, { color: ink, minWidth: 0 }]}>Your first clip doesn’t need to be perfect.</Text>
+                        </> : <>
+                            <Text style={[s.mono, { color: faint, width: 118 }]}>FIELD NOTES</Text>
                             <Text style={[s.guideTitle, bold, { color: ink }]}>Your first clip doesn’t need to be perfect.</Text>
-                        </View>
-                        <View style={s.guideAction}>
-                            <Text style={[s.guideActionText, medium, { color: muted }]}>{showTips ? 'Less' : 'A few pointers'}</Text>
-                            <Feather name={showTips ? 'minus' : 'plus'} size={17} color={muted} />
-                        </View>
+                            <Text style={[s.mono, { color: ink }]}>{showTips ? '[ − ] CLOSE' : '[ + ] OPEN'}</Text>
+                        </>}
                     </Pressable>
-                    {showTips && <View style={[s.tips, !wide && { flexDirection: 'column' }]}>
-                        {TIPS.map(tip => <View key={tip.number} style={s.tip}>
-                            <Text style={[s.tipNumber, medium, { color: p.isDark ? '#8EAACC' : '#6883A5' }]}>{tip.number}</Text>
+                    {showTips && <View style={[s.tips, !wide && { flexDirection: 'column', gap: 0 }]}>
+                        {TIPS.map(tip => <View key={tip.number} style={[s.tip, { borderTopColor: line }]}>
+                            <Text style={[s.mono, { color: faint }]}>{tip.number}</Text>
                             <Text style={[s.tipTitle, bold, { color: ink }]}>{tip.title}</Text>
                             <Text style={[s.tipText, font, { color: muted }]}>{tip.text}</Text>
                         </View>)}
@@ -146,34 +158,30 @@ const s = StyleSheet.create({
     heroSub: { fontSize: 16, lineHeight: 25, marginTop: 16 },
     workspace: { gap: 40 },
     workspaceWide: { flexDirection: 'row', alignItems: 'stretch', gap: 56 },
-    publishColumn: { flex: 1.12, minWidth: 0 },
-    eyebrow: { fontSize: 10, letterSpacing: 1.6 },
-    debate: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 8, paddingVertical: 18, marginTop: 7, borderRadius: 16 },
-    debateIcon: { width: 42, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-    debateTitle: { fontSize: 16, letterSpacing: -0.3 },
-    debateSub: { fontSize: 12, lineHeight: 18, marginTop: 3 },
-    benefits: { flex: 1, minWidth: 0, paddingTop: 5 },
+    publishColumn: { minWidth: 0 },
+    benefits: { minWidth: 0, paddingTop: 5 },
     benefitsStacked: { paddingTop: 0 },
+    mono: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 10.5, letterSpacing: 1.5 },
+    alt: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 4, paddingVertical: 18, marginTop: 18, borderTopWidth: 1, borderBottomWidth: 1 },
+    altTitle: { fontSize: 16, letterSpacing: -0.3 },
+    altSub: { fontSize: 12.5, lineHeight: 18, marginTop: 3 },
+    spec: { marginTop: 26 },
+    specRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 18, borderTopWidth: 1, paddingVertical: 16 },
+    specKey: { width: 118, flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4 },
+    specRowStacked: { flexDirection: 'column', gap: 8 },
+    specKeyStacked: { width: 'auto', paddingTop: 0 },
+    liveDot: { width: 6, height: 6, borderRadius: 3 },
     benefitsTitle: { fontSize: 39, lineHeight: 42, letterSpacing: -1.3, marginTop: 12 },
     benefitsIntro: { fontSize: 14, lineHeight: 21, marginTop: 12, maxWidth: 400 },
-    benefitList: { gap: 23, marginTop: 27 },
-    benefit: { flexDirection: 'row', alignItems: 'flex-start', gap: 13 },
-    benefitIcon: { width: 38, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     benefitTitle: { fontSize: 16, lineHeight: 21, letterSpacing: -0.3 },
-    benefitDescription: { fontSize: 12, lineHeight: 19, marginTop: 5, maxWidth: 390 },
-    orvelis: { paddingHorizontal: 17, paddingVertical: 15, borderRadius: 16, marginTop: 24 },
-    orvelisHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    orvelisLabel: { fontSize: 13, lineHeight: 18, flexShrink: 1 },
-    orvelisText: { fontSize: 12, lineHeight: 19, marginTop: 6 },
+    benefitDescription: { fontSize: 12.5, lineHeight: 19, marginTop: 4, maxWidth: 420 },
     guide: { marginTop: 31, borderTopWidth: 1, paddingTop: 22 },
-    guideToggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 20 },
-    guideTitleGroup: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-    guideTitle: { fontSize: 15, lineHeight: 21, flexShrink: 1 },
-    guideAction: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    guideActionText: { fontSize: 12 },
+    guideToggle: { minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 },
+    guideToggleStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
+    guideHead: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    guideTitle: { flex: 1, minWidth: 200, fontSize: 15, lineHeight: 21 },
     tips: { flexDirection: 'row', gap: 30, paddingTop: 26 },
-    tip: { flex: 1, gap: 7 },
-    tipNumber: { fontSize: 11, letterSpacing: 1 },
+    tip: { flex: 1, gap: 7, borderTopWidth: 1, paddingTop: 14, paddingBottom: 6 },
     tipTitle: { fontSize: 15, lineHeight: 21 },
     tipText: { fontSize: 12, lineHeight: 20 },
 });
