@@ -1,20 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { usePalette } from '../../design-system/palette';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { CODE_LENGTH, normalizeCode, previewInvite, savePendingCode, useAccess, type CodeResult, type InvitePreview } from '../../lib/access/AccessProvider';
+import { InviteBackdrop, INVITE_BG } from './InviteBackdrop';
+import { PixelDecode } from './PixelDecode';
 import { OrvelisMark } from '../UI/OrvelisMark';
-import { LOGO_ICE, LOGO_INK } from '../Navigation/navigationColors';
 
 const DISCORD_URL = 'https://discord.gg/V3DWFyddt';
-const INFO_URL = 'https://info.datariot.xyz';
-// real Datariot clips from the feed, nine vertical cards side by side (same atlas as the old backdrop)
-const CLIPS = require('../../../assets/invite/clips.jpg');
-const CLIP_COUNT = 9;
-const SHOWCASE = [1, 5, 6];
 /** What can go in a code: letters and digits only, upper case, six at most. */
 const cleanCode = (t: string) => normalizeCode(t).replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
 const MESSAGES: Record<Exclude<CodeResult, 'ok'>, string> = {
@@ -67,128 +63,78 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
             }
         } finally { submitting.current = false; setBusy(false); }
     };
-    const { width } = useWindowDimensions();
+    const { width, height } = useWindowDimensions();
     const wide = width >= 900;
     const ready = code.length === CODE_LENGTH;
+    // the spiral fills the room above the text block; measure where that block starts
+    const col = useRef<View>(null);
+    const [stageEnd, setStageEnd] = useState(height * 0.5);
+    const measure = () => col.current?.measureInWindow((_x, y) => { if (y > 0) setStageEnd(y); });
     const loading = busy || status === 'loading';
-    // The landing is always dark: one calm stage, like a product page.
-    // The stage is the Datariot logo itself: its ink navy as the ground, its ice for the button.
-    const c = { bg: LOGO_INK, text: '#F5F8FD', sub: 'rgba(245,248,253,0.7)', faint: 'rgba(245,248,253,0.45)', line: 'rgba(219,232,248,0.16)',
-        box: 'rgba(219,232,248,0.06)', cell: 'rgba(219,232,248,0.10)', plate: LOGO_ICE, onPlate: LOGO_INK, mark: LOGO_ICE, card: '#1F2B3E' };
-    const title = user ? 'one step left.' : inviter ? 'you’re invited.' : 'short videos.\nsharper minds.';
-    const showcase = <Showcase wide={wide} card={c.card} line={c.line} />;
-    const form = <View style={[s.form, wide && s.formWide]}>
-        <Text style={[s.label, { color: c.faint }, wide && s.left]}>Invite code</Text>
-        <CodeCells value={code} error={!!message} done={done} locked={loading || done} c={c} danger={p.danger} plate={c.plate} onPlate={c.onPlate}
-            onChange={t => { if (submitting.current || done) return; const v = cleanCode(t); if (v !== code) setInviter(null); setCode(v); setMessage(''); if (v.length === CODE_LENGTH && v !== code) void submit(v); }}
-            onDone={() => { void submit(); }} />
-        <Pressable accessibilityRole="button" disabled={loading || !ready} onPress={() => { void submit(); }}
-            style={({ pressed }) => [s.button, { backgroundColor: c.plate, opacity: !ready && !loading && !done ? 0.42 : pressed ? 0.85 : 1 }]}>
-            {done ? <><Ionicons name="checkmark-circle" size={19} color={c.onPlate}/><Text style={[s.buttonText, { color: c.onPlate }]}>Code accepted</Text></>
-                : loading ? <ActivityIndicator color={c.onPlate} />
-                : <Text style={[s.buttonText, { color: c.onPlate }]}>{user ? 'Unlock Datariot' : 'Enter Datariot'}</Text>}
-        </Pressable>
-        {!!message && <Text accessibilityLiveRegion="polite" style={[s.error, { color: p.danger }, wide && s.left]}>{message}</Text>}
-        {user ? <View style={[s.row, wide && s.rowLeft]}>
-            <Pressable onPress={() => { void signOut(); }} style={s.link}><Text numberOfLines={1} style={[s.linkText, { color: c.faint }]}>{user.email} · <Text style={{ color: c.text }}>Log out</Text></Text></Pressable>
-            <Pressable onPress={() => { void refresh(); }} style={s.link}><Text style={[s.linkText, { color: c.text }]}>Check again</Text></Pressable>
-        </View> : <Pressable accessibilityRole="button" accessibilityLabel="Sign in to your existing Datariot account" disabled={loading || done}
-            onPress={() => router.push('/auth/login-form')} style={({ pressed }) => [s.link, s.signIn, wide && s.leftSelf, { opacity: loading || done ? 0.5 : pressed ? 0.6 : 1 }]}>
-            <Text style={[s.linkText, { color: c.sub }]}>Already have an account? <Text style={{ color: c.text, fontFamily: 'Inter_600SemiBold' }}>Sign in</Text></Text>
-        </Pressable>}
-    </View>;
+    const c = p.isDark
+        ? { bg: INVITE_BG.dark, text: '#F4F7FC', sub: 'rgba(244,247,252,0.6)', faint: 'rgba(244,247,252,0.4)', line: 'rgba(218,230,247,0.16)', box: 'rgba(7,8,12,0.6)', cell: 'rgba(218,230,247,0.09)', plate: '#D9E4FF', onPlate: '#07080C', mark: '#DAE6F7' }
+        : { bg: INVITE_BG.light, text: '#07080C', sub: 'rgba(7,8,12,0.6)', faint: 'rgba(7,8,12,0.42)', line: 'rgba(7,8,12,0.14)', box: 'rgba(255,255,255,0.7)', cell: '#FFFFFF', plate: '#07080C', onPlate: '#DAE6F7', mark: '#365A80' };
     return <View style={[s.root, { backgroundColor: c.bg }]}>
-        <View pointerEvents="none" style={s.glow} />
+        <InviteBackdrop wide={wide} stageEnd={stageEnd} height={height} />
         <SafeAreaView style={s.root}>
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.root}>
-            <ScrollView contentContainerStyle={[s.scroll, wide && s.scrollWide]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-                <View style={[s.top, wide && s.topWide]}>
-                    <Image source={require('../../../assets/logo.png')} style={s.logo} resizeMode="contain" />
-                    <Text style={[s.brandText, { color: c.text }]}>datariot</Text>
-                    <Pressable accessibilityRole="link" accessibilityLabel="About Datariot on info.datariot.xyz" onPress={() => { void Linking.openURL(INFO_URL); }}
-                        style={({ pressed }) => [s.about, { borderColor: c.line, opacity: pressed ? 0.6 : 1 }]}>
-                        <Text style={[s.aboutText, { color: c.text }]}>About</Text>
-                        <Ionicons name="arrow-up-outline" size={13} color={c.sub} style={{ transform: [{ rotate: '45deg' }] }} />
+            <View style={s.top}>
+                <Image source={p.isDark ? require('../../../assets/logo.png') : require('../../../assets/logo-dark.png')} style={s.logo} resizeMode="contain" />
+                <Text style={[s.brandText, { color: c.text }]}>datariot</Text>
+                <View style={s.chip}><View style={[s.mark, { backgroundColor: c.mark }]} /><Text style={[s.mono, { color: c.faint }]}>V0.1 BETA</Text></View>
+            </View>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.bottom, wide && s.bottomWide]}>
+                <View ref={col} onLayout={measure} style={[s.col, wide && s.colWide]}>
+                    {inviter && !user ? <View style={[s.from, { borderColor: c.line, backgroundColor: c.box }]}>
+                        {inviter.avatar_url ? <Image source={{ uri: inviter.avatar_url }} style={s.avatar} /> : <View style={[s.avatar, { backgroundColor: c.plate, alignItems: 'center', justifyContent: 'center' }]}><Text style={{ color: c.onPlate }}>{(inviter.name ?? '?').slice(0, 1).toUpperCase()}</Text></View>}
+                        <Text numberOfLines={1} style={[s.fromText, { color: c.text }]}><Text style={{ fontWeight: '700' }}>{inviter.name}</Text> invited you{inviter.username ? <Text style={{ color: c.faint }}>  @{inviter.username}</Text> : null}</Text>
+                    </View> : <View style={s.kicker}><View style={[s.mark, { backgroundColor: c.mark }]} /><Text style={[s.mono, { color: c.text, fontWeight: '700' }]}>00</Text><Text style={[s.mono, { color: c.faint }]}>SHORT-FORM VIDEO</Text></View>}
+                    <Text style={[s.title, wide && s.titleWide, { color: c.text }]}>{user ? 'One step left.' : inviter ? 'You’re invited.' : 'Short videos.'}</Text>
+                    <PixelDecode text={user ? 'Your code.' : inviter ? 'Welcome in.' : 'Sharper minds.'} style={[s.title, wide && s.titleWide]}
+                        plate={c.plate} ink={c.onPlate} noise={p.isDark ? '#365A80' : '#9DB7E3'} glint={p.isDark ? 1 : 0.45} notch={c.bg} />
+                    <Text style={[s.sub, { color: c.sub }]}>Discover ideas worth your attention. Explore beyond the clip with Orvelis.</Text>
+                    <Pressable accessibilityRole="button" onPress={() => setDemo(true)} style={[s.demo, { borderColor: c.line }]}>
+                        <OrvelisMark size={18} mode="ambient" />
+                        <Text style={[s.demoText, { color: c.text }]}>Meet Orvelis <Text style={{ color: c.sub }}>· See an example</Text></Text>
+                        <Ionicons name="arrow-up-outline" color={c.sub} size={15} style={{ transform: [{ rotate: '45deg' }] }} />
                     </Pressable>
-                </View>
-                <View style={[s.main, wide && s.mainWide]}>
-                    <View style={[s.copy, wide && s.copyWide]}>
-                        {inviter && !user && <View style={[s.from, { borderColor: c.line, backgroundColor: c.box }, wide && s.leftSelf]}>
-                            {inviter.avatar_url ? <Image source={{ uri: inviter.avatar_url }} style={s.avatar} /> : <View style={[s.avatar, { backgroundColor: c.plate, alignItems: 'center', justifyContent: 'center' }]}><Text style={{ color: c.onPlate }}>{(inviter.name ?? '?').slice(0, 1).toUpperCase()}</Text></View>}
-                            <Text numberOfLines={1} style={[s.fromText, { color: c.text }]}><Text style={{ fontWeight: '700' }}>{inviter.name}</Text> invited you</Text>
-                        </View>}
-                        <Text accessibilityRole="header" style={[s.title, wide && s.titleWide, { color: c.text }]}>{title}</Text>
-                        <Text style={[s.sub, wide && s.subWide, { color: c.sub }]}>Ideas worth your attention, in short videos — and Orvelis to take you beyond the clip.</Text>
-                        <Pressable accessibilityRole="button" onPress={() => setDemo(true)} style={({ pressed }) => [s.demo, wide && s.leftSelf, { backgroundColor: c.box, borderColor: c.line, opacity: pressed ? 0.7 : 1 }]}>
-                            <OrvelisMark size={16} mode="ambient" />
-                            <Text style={[s.demoText, { color: c.text }]}>See Orvelis in action</Text>
-                        </Pressable>
-                        {!wide && showcase}
-                        {form}
-                    </View>
-                    {wide && showcase}
-                </View>
-                <View style={[s.footer, wide && s.footerWide, { borderColor: c.line }]}>
-                    {!user && <Pressable onPress={() => { void Linking.openURL(DISCORD_URL); }} style={s.link}>
-                        <Text style={[s.footText, { color: c.faint }]}>No code yet? <Text style={{ color: c.sub }}>Get one in Discord</Text></Text>
+                    <View style={s.labelRow}><Text style={[s.mono, { color: c.faint }]}>6-CHARACTER INVITE CODE</Text><Ionicons name="lock-closed-outline" size={13} color={c.faint} /></View>
+                    <CodeCells value={code} error={!!message} done={done} locked={loading || done} c={c} danger={p.danger} plate={c.plate} onPlate={c.onPlate}
+                        onChange={t => { if (submitting.current || done) return; const v = cleanCode(t); if (v !== code) setInviter(null); setCode(v); setMessage(''); if (v.length === CODE_LENGTH && v !== code) void submit(v); }}
+                        onDone={() => { void submit(); }} />
+                    <Pressable accessibilityRole="button" disabled={loading || !ready} onPress={() => { void submit(); }} style={({ pressed }) => [s.button, { backgroundColor: c.plate, opacity: pressed ? 0.85 : 1 }]}>
+                        {done ? <><Ionicons name="checkmark-circle-outline" size={20} color={c.onPlate}/><Text style={[s.buttonText, { color: c.onPlate }]}>Code accepted</Text></> : loading ? <ActivityIndicator color={c.onPlate} /> : <><Text style={[s.buttonText, { color: c.onPlate, opacity: ready ? 1 : 0.5 }]}>{user ? 'Unlock Datariot' : 'Enter Datariot'}</Text><Ionicons name="arrow-forward" size={17} color={c.onPlate} style={{ opacity: ready ? 1 : 0.5 }} /></>}
+                        <Notches color={c.bg} />
+                    </Pressable>
+                    {!!message && <Text accessibilityLiveRegion="polite" style={[s.error, { color: p.danger }]}>{message}</Text>}
+                    {!user && <Pressable accessibilityRole="button" accessibilityLabel="Sign in to your existing Datariot account" disabled={loading || done} onPress={() => router.push('/auth/login-form')} style={({ pressed }) => [s.returning, { borderColor: c.line, backgroundColor: c.box, opacity: loading || done ? 0.5 : pressed ? 0.75 : 1 }]}>
+                        <Ionicons name="person-outline" size={17} color={c.mark} />
+                        <Text style={[s.returningText, { color: c.sub }]}>Already have an account?</Text>
+                        <Text style={[s.signInText, { color: c.text }]}>Sign in</Text>
+                        <Ionicons name="arrow-forward" size={16} color={c.mark} />
                     </Pressable>}
-                    <Pressable onPress={() => { void Linking.openURL(INFO_URL); }} style={s.link}>
-                        <Text style={[s.footText, { color: c.faint }]}>info.datariot.xyz ↗</Text>
-                    </Pressable>
+                    <View style={s.links}>
+                        {user ? <>
+                            <Pressable onPress={() => { void signOut(); }} style={s.link}><Text numberOfLines={1} style={[s.mono, s.small, { color: c.faint }]}>{user.email} · <Text style={{ color: c.text, fontWeight: '700' }}>LOG OUT</Text></Text></Pressable>
+                            <Pressable onPress={() => { void refresh(); }} style={s.link}><Text style={[s.mono, s.small, { color: c.text, fontWeight: '700' }]}>CHECK AGAIN ↻</Text></Pressable>
+                        </> : <>
+                            <Pressable onPress={() => { void Linking.openURL(DISCORD_URL); }} style={s.link}><Text style={[s.linkText, { color: c.sub }]}>No code yet? <Text style={{ color: c.text, fontFamily: 'Inter_500Medium' }}>Get one in Discord →</Text></Text></Pressable>
+                        </>}
+                    </View>
                 </View>
-            </ScrollView>
             </KeyboardAvoidingView>
         </SafeAreaView>
         <Modal visible={demo} transparent animationType="fade" onRequestClose={() => setDemo(false)}>
             <View style={s.modalOverlay}>
-                <View style={[s.modalCard, { backgroundColor: c.card, borderColor: c.line }]}>
-                    <View style={s.labelRow}><Text style={[s.modalKicker, { color: c.mark }]}>Orvelis · example</Text><Pressable accessibilityLabel="Close example" accessibilityRole="button" onPress={() => setDemo(false)} hitSlop={12}><Ionicons name="close" size={22} color={c.text}/></Pressable></View>
-                    <Text style={[s.demoTitle, { color: c.text }]}>go beyond the video.</Text>
+                <View style={[s.modalCard, { backgroundColor: c.bg, borderColor: c.line }]}>
+                    <View style={s.labelRow}><Text style={[s.mono, { color: c.mark }]}>ORVELIS · EXAMPLE</Text><Pressable accessibilityLabel="Close example" accessibilityRole="button" onPress={() => setDemo(false)} hitSlop={12}><Ionicons name="close" size={23} color={c.text}/></Pressable></View>
+                    <Text style={[s.demoTitle, { color: c.text }]}>Go beyond the video.</Text>
                     <Text style={[s.question, { color: c.text }]}>How does a 3D-printed rocket engine work?</Text>
                     <Text style={[s.demoAnswer, { color: c.sub }]}>Metal additive manufacturing can build complex cooling channels directly into engine parts. Fuel flowing through these channels helps protect the combustion chamber from extreme heat.</Text>
-                    <Text style={[s.modalNote, { color: c.faint }]}>Illustrative answer · not a live AI response</Text>
+                    <Text style={[s.mono, { color: c.faint, marginTop: 14 }]}>ILLUSTRATIVE ANSWER · NOT A LIVE AI RESPONSE</Text>
                     <Pressable accessibilityRole="button" onPress={() => setDemo(false)} style={[s.button, { backgroundColor: c.plate }]}><Text style={[s.buttonText, { color: c.onPlate }]}>Back to Datariot</Text></Pressable>
                 </View>
             </View>
         </Modal>
-    </View>;
-}
-
-/** Three phones showing real clips; the middle one quietly cycles through the feed. */
-function Showcase({ wide, card, line }: { wide: boolean; card: string; line: string }) {
-    const [index, setIndex] = useState(0);
-    const [fade] = useState(() => new Animated.Value(1));
-    useEffect(() => {
-        const id = setInterval(() => {
-            Animated.timing(fade, { toValue: 0, duration: 260, useNativeDriver: Platform.OS !== 'web' }).start(() => {
-                setIndex(i => (i + 1) % CLIP_COUNT);
-                Animated.timing(fade, { toValue: 1, duration: 420, useNativeDriver: Platform.OS !== 'web' }).start();
-            });
-        }, 3200);
-        return () => clearInterval(id);
-    }, [fade]);
-    const scale = wide ? 1.15 : 1;
-    const center = SHOWCASE[0] === index ? index : (SHOWCASE[1] + index) % CLIP_COUNT;
-    return <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none"
-        style={[s.showcase, wide && s.showcaseWide, { backgroundColor: card, borderColor: line }]}>
-        <View style={s.showGlow} />
-        <View style={{ zIndex: 1 }}><Phone clip={SHOWCASE[1] - 4} w={118 * scale} side="left" /></View>
-        <Animated.View style={{ opacity: fade, zIndex: 3 }}><Phone clip={center} w={150 * scale} /></Animated.View>
-        <View style={{ zIndex: 1 }}><Phone clip={SHOWCASE[2] + 1} w={118 * scale} side="right" /></View>
-    </View>;
-}
-
-function Phone({ clip, w, side }: { clip: number; w: number; side?: 'left' | 'right' }) {
-    const h = w * 2.05;
-    const bezel = Math.round(w * 0.045);
-    const screenW = w - bezel * 2, screenH = h - bezel * 2;
-    const offset = side === 'left' ? { marginRight: -w * 0.28, transform: [{ rotate: '-6deg' }, { translateY: 14 }] }
-        : side === 'right' ? { marginLeft: -w * 0.28, transform: [{ rotate: '6deg' }, { translateY: 14 }] } : {};
-    return <View style={[s.phone, { width: w, height: h, borderRadius: w * 0.17, padding: bezel, opacity: side ? 0.55 : 1 }, offset]}>
-        <View style={{ width: screenW, height: screenH, borderRadius: w * 0.14, overflow: 'hidden', backgroundColor: '#000' }}>
-            <Image source={CLIPS} resizeMode="stretch" style={{ width: screenW * CLIP_COUNT, height: screenH, marginLeft: -screenW * ((clip % CLIP_COUNT + CLIP_COUNT) % CLIP_COUNT) }} />
-            <View style={[s.island, { width: w * 0.3, top: bezel * 1.6 }]} />
-        </View>
     </View>;
 }
 
@@ -244,6 +190,7 @@ function CodeCells({ value, onChange, onDone, error, done, locked, c, danger, pl
                         {ch ? <Text style={[s.cellText, { color: lit ? onPlate : c.text }]}>{ch}</Text>
                             : active ? <Animated.View style={[s.caret, { backgroundColor: c.text, opacity: blink }]} />
                                 : <View style={[s.dot, { backgroundColor: c.faint }]} />}
+                        <Notches color={c.bg} />
                     </Animated.View>
                 </React.Fragment>;
             })}
@@ -259,69 +206,53 @@ export function Notches({ color }: { color: string }) {
     return <>{NOTCH.map((pos, i) => <View key={i} pointerEvents="none" style={[s.notch, pos, { backgroundColor: color }]} />)}</>;
 }
 const NOTCH = [{ top: 0, left: 0 }, { top: 0, right: 0 }, { bottom: 0, left: 0 }, { bottom: 0, right: 0 }];
+const MONO = Platform.select({ web: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', ios: 'Menlo', default: 'monospace' });
 
 const s = StyleSheet.create({
     root: { flex: 1 },
-    glow: { position: 'absolute', top: -220, alignSelf: 'center', width: 620, height: 420, borderRadius: 310, backgroundColor: 'rgba(219,232,248,0.10)',
-        ...(Platform.OS === 'web' ? ({ filter: 'blur(60px)' } as object) : {}) },
-    scroll: { flexGrow: 1, paddingHorizontal: 22, paddingBottom: 20 },
-    scrollWide: { paddingHorizontal: '6%' },
-    top: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingTop: 16, paddingBottom: 8 },
-    topWide: { paddingTop: 26 },
+    top: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 22, paddingTop: 18 },
     logo: { width: 24, height: 24 },
     brandText: { fontFamily: 'Inter_600SemiBold', fontSize: 18, letterSpacing: -0.5, flex: 1 },
-    about: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 18, paddingHorizontal: 13, minHeight: 34 },
-    aboutText: { fontFamily: 'Inter_500Medium', fontSize: 13 },
-    main: { flex: 1, justifyContent: 'center' },
-    mainWide: { flexDirection: 'row', alignItems: 'center', gap: 56, maxWidth: 1180, width: '100%', alignSelf: 'center' },
-    copy: { alignItems: 'center', paddingTop: 34 },
-    copyWide: { flex: 1, alignItems: 'flex-start', paddingTop: 0, maxWidth: 480 },
-    from: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%', borderWidth: 1, borderRadius: 24, padding: 5, paddingRight: 13, marginBottom: 18 },
-    avatar: { width: 28, height: 28, borderRadius: 14 },
+    chip: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    mark: { width: 6, height: 6 },
+    mono: { fontFamily: MONO, fontSize: 10.5, letterSpacing: 1.2 },
+    small: { fontSize: 9.5 },
+    bottom: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 22, paddingBottom: 18 },
+    bottomWide: { justifyContent: 'center', alignItems: 'flex-start', paddingHorizontal: '7%', paddingBottom: 40 },
+    col: { width: '100%', maxWidth: 470 },
+    colWide: { maxWidth: 520 },
+    from: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', borderWidth: 1, borderRadius: 24, padding: 5, paddingRight: 12, marginBottom: 12 },
+    avatar: { width: 30, height: 30, borderRadius: 15 },
     fromText: { fontFamily: 'Inter_500Medium', fontSize: 13, flexShrink: 1 },
-    title: { fontFamily: 'Inter_600SemiBold', fontSize: 40, lineHeight: 44, letterSpacing: -1.8, textAlign: 'center' },
-    titleWide: { fontSize: 64, lineHeight: 66, letterSpacing: -3, textAlign: 'left' },
-    sub: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 22, marginTop: 14, textAlign: 'center', maxWidth: 330 },
-    subWide: { textAlign: 'left', maxWidth: 420, fontSize: 16, lineHeight: 24 },
-    demo: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, minHeight: 38, marginTop: 20 },
-    demoText: { fontFamily: 'Inter_500Medium', fontSize: 13 },
-    showcase: { width: '100%', height: 340, borderRadius: 32, borderWidth: 1, marginTop: 30, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-    showcaseWide: { flex: 1, height: 560, marginTop: 0, borderRadius: 40 },
-    showGlow: { position: 'absolute', bottom: -120, width: 360, height: 240, borderRadius: 180, backgroundColor: 'rgba(125,165,217,0.16)',
-        ...(Platform.OS === 'web' ? ({ filter: 'blur(50px)' } as object) : {}) },
-    phone: { backgroundColor: '#141C29', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 24, shadowOffset: { width: 0, height: 14 } },
-    island: { position: 'absolute', alignSelf: 'center', height: 9, borderRadius: 5, backgroundColor: '#000' },
-    form: { width: '100%', maxWidth: 400, marginTop: 30 },
-    formWide: { marginTop: 34 },
-    label: { fontFamily: 'Inter_500Medium', fontSize: 12, textAlign: 'center', marginBottom: 10 },
-    left: { textAlign: 'left' },
-    leftSelf: { alignSelf: 'flex-start' },
-    cellsWrap: { alignSelf: 'stretch' },
-    cells: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-    cell: { flex: 1, maxWidth: 56, aspectRatio: 0.92, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
-    cellText: { fontFamily: 'Inter_600SemiBold', fontSize: 24 },
-    caret: { width: 2, height: 22, borderRadius: 1 },
-    dot: { width: 4, height: 4, borderRadius: 2 },
-    dash: { width: 8, height: 2, borderRadius: 1 },
-    hidden: { opacity: 0.011, color: 'transparent', fontSize: 1 },
-    button: { height: 54, borderRadius: 27, marginTop: 14, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-    buttonText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, letterSpacing: -0.2 },
-    error: { fontFamily: 'Inter_400Regular', fontSize: 12.5, lineHeight: 18, marginTop: 10, textAlign: 'center' },
-    row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 10 },
-    rowLeft: { justifyContent: 'flex-start' },
-    link: { minHeight: 36, justifyContent: 'center', flexShrink: 1 },
-    signIn: { alignSelf: 'center', marginTop: 8 },
-    linkText: { fontFamily: 'Inter_400Regular', fontSize: 14 },
-    footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 22, marginTop: 28, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
-    footerWide: { maxWidth: 1180, width: '100%', alignSelf: 'center', justifyContent: 'space-between' },
-    footText: { fontFamily: 'Inter_400Regular', fontSize: 13 },
+    demo: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, minHeight: 34, marginBottom: 12, alignSelf: 'flex-start' },
+    demoText: { fontFamily: 'Inter_500Medium', fontSize: 12 },
     labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', padding: 24, alignItems: 'center', justifyContent: 'center' },
-    modalCard: { width: '100%', maxWidth: 430, borderWidth: 1, borderRadius: 28, padding: 24 },
-    modalKicker: { fontFamily: 'Inter_500Medium', fontSize: 12 },
-    modalNote: { fontFamily: 'Inter_400Regular', fontSize: 12, marginTop: 14 },
-    demoTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 28, letterSpacing: -1, marginVertical: 12 },
+    modalOverlay: { flex: 1, backgroundColor: 'rgba(7,8,12,0.55)', padding: 24, alignItems: 'center', justifyContent: 'center' },
+    modalCard: { width: '100%', maxWidth: 430, borderWidth: 1, borderRadius: 16, padding: 22 },
+    demoTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 25, letterSpacing: -0.8, marginVertical: 12 },
     question: { fontFamily: 'Inter_600SemiBold', fontSize: 16, lineHeight: 23 },
     demoAnswer: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21, marginTop: 12 },
+    kicker: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 12 },
+    title: { fontFamily: 'Inter_600SemiBold', fontSize: 32, lineHeight: 35, letterSpacing: -1.4 },
+    titleWide: { fontSize: 54, lineHeight: 57, letterSpacing: -2.6 },
     notch: { position: 'absolute', width: 4, height: 4 },
+    sub: { fontFamily: 'Inter_400Regular', fontSize: 14.5, lineHeight: 21, marginTop: 12, marginBottom: 14, maxWidth: 360 },
+    label: { marginBottom: 8 },
+    cellsWrap: { alignSelf: 'stretch' },
+    cells: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    cell: { flex: 1, maxWidth: 58, aspectRatio: 0.95, alignItems: 'center', justifyContent: 'center' },
+    cellText: { fontFamily: MONO, fontSize: 26, fontWeight: '700' },
+    caret: { width: 12, height: 22 },
+    dot: { width: 4, height: 4 },
+    dash: { width: 10, height: 2 },
+    linkText: { fontFamily: 'Inter_400Regular', fontSize: 13.5 },
+    hidden: { opacity: 0.011, color: 'transparent', fontSize: 1 },
+    button: { height: 50, marginTop: 12, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+    buttonText: { fontFamily: 'Inter_600SemiBold', fontSize: 16 },
+    error: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 17, marginTop: 10 },
+    returning: { minHeight: 44, borderWidth: 1, borderRadius: 8, marginTop: 10, paddingHorizontal: 10, gap: 7, flexDirection: 'row', alignItems: 'center' },
+    returningText: { flex: 1, flexShrink: 1, fontFamily: 'Inter_400Regular', fontSize: 12.5 },
+    signInText: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
+    links: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 8 },
+    link: { minHeight: 32, justifyContent: 'center', flexShrink: 1 },
 });
