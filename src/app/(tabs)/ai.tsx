@@ -10,6 +10,7 @@ import { OrvelisMark } from '../../components/UI/OrvelisMark';
 import { useTheme } from '../../components/Theme/ThemeProvider';
 import { chatWithAI, orvelisErrorMessage } from '../../lib/ai/client';
 import { FEATURED_PROMPT } from '../../lib/ai/featuredPrompt';
+import { LOGO_ICE, LOGO_INK } from '../../components/Navigation/navigationColors';
 import { getInsight, orvelisContext, type Insight } from '../../lib/insights';
 
 /** `prompt` is what the model saw when it differs from what the reader typed (article context). */
@@ -33,11 +34,12 @@ export default function AIScreen() {
   const [inputFocused, setInputFocused] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const dark = mode === 'dark';
-  const bg = dark ? '#101318' : '#FAFBFD';
+  // The Orvelis screen sits on the Datariot logo colours: ice in light mode, ink in dark.
+  const bg = dark ? LOGO_INK : LOGO_ICE;
   const ink = dark ? '#F2F5FA' : '#17202B';
-  const muted = dark ? '#9AA6B6' : '#89939F';
-  const surface = dark ? '#1B212B' : '#FFFFFF';
-  const border = dark ? '#303A49' : '#EDF0F4';
+  const muted = dark ? '#B3C1D4' : '#5D6E85';
+  const surface = dark ? '#34465F' : '#FFFFFF';
+  const border = dark ? '#45597A' : '#C9D9EE';
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);
@@ -156,11 +158,11 @@ export default function AIScreen() {
       <TextInput ref={input} testID="orvelis-composer-input" accessibilityLabel="Message Orvelis" onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)} multiline value={draft} onChangeText={setDraft} placeholder="Ask Orvelis anything" placeholderTextColor={muted}
         style={[styles.input, { color: ink }]} textAlignVertical="top" />
       <View style={styles.composerActions}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Deep Think" accessibilityHint="Ask Orvelis to examine reasoning and trade-offs more carefully" accessibilityState={{ selected: deepThink }} onPress={() => setDeepThink(v => !v)} style={[styles.deepThink, { backgroundColor: deepThink ? (dark ? '#263B55' : '#E7F0FC') : (dark ? '#262B33' : '#F4F6F9') }]}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Deep Think" accessibilityHint="Ask Orvelis to examine reasoning and trade-offs more carefully" accessibilityState={{ selected: deepThink }} onPress={() => setDeepThink(v => !v)} style={[styles.deepThink, { backgroundColor: deepThink ? (dark ? '#263B55' : '#E7F0FC') : (dark ? 'rgba(255,255,255,0.09)' : '#F4F6F9') }]}>
           <Feather name="sliders" size={15} color={deepThink ? ICE : ink} />
           <Text style={{ fontSize: 12, color: deepThink ? ICE : ink, fontWeight: '600' }}>Deep Think</Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: !draft.trim() || loading }} disabled={!draft.trim() || loading} onPress={() => send()} style={[styles.send, { backgroundColor: draft.trim() ? ICE : (dark ? '#303946' : '#EFF2F6') }]}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: !draft.trim() || loading }} disabled={!draft.trim() || loading} onPress={() => send()} style={[styles.send, { backgroundColor: draft.trim() ? ICE : (dark ? 'rgba(255,255,255,0.12)' : '#EFF2F6') }]}>
           <Feather name="arrow-up" size={19} color={draft.trim() ? '#FFFFFF' : muted} />
         </TouchableOpacity>
       </View>

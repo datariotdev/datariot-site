@@ -28,9 +28,9 @@ const TOOLS = [
 
 function palette(dark: boolean) {
   return {
-    ink: dark ? '#F2F5FA' : '#17202B', muted: dark ? '#A5B1C2' : '#6B798B',
-    surface: dark ? '#1B212B' : '#FFFFFF', border: dark ? '#303D4E' : '#E5EBF3',
-    wash: dark ? '#202E40' : '#EDF3FB', accent: dark ? '#AAC8EF' : '#4B709F',
+    ink: dark ? '#F2F5FA' : '#17202B', muted: dark ? '#B3C1D4' : '#5D6E85',
+    surface: dark ? '#34465F' : '#FFFFFF', border: dark ? '#45597A' : '#C9D9EE',
+    wash: dark ? '#33455E' : '#EEF4FC', accent: dark ? '#C3D8F5' : '#3E6496',
   };
 }
 
@@ -101,7 +101,7 @@ function LiveDot() {
 export function OrvelisWelcome({ dark, compact, composer, arrival, onChoosePrompt, onExploreFeed, onShowGuide }: Props) {
   const router = useRouter();
   const c = palette(dark);
-  const glass = dark ? 'rgba(20,26,36,0.72)' : 'rgba(255,255,255,0.72)';
+  const glass = dark ? 'rgba(52,70,95,0.78)' : 'rgba(255,255,255,0.78)';
   return (
     <View style={styles.container}>
       <View style={[styles.hero, compact && styles.heroCompact]}>
@@ -167,7 +167,7 @@ export function OrvelisWelcome({ dark, compact, composer, arrival, onChoosePromp
           ))}
         </View>
         <Pressable accessibilityRole="button" onPress={onExploreFeed} style={({ pressed }) => [styles.clipLink, pressed && { opacity: .7 }]}>
-          <LinearGradient colors={dark ? ['#1C2A40', '#141B27'] : ['#E7F0FC', '#F3EEFD']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={dark ? ['#3A4D6A', '#2E3D56'] : ['#FFFFFF', '#F1F0FD']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
           <Feather name="play-circle" size={18} color={c.accent} />
           <Text style={[styles.clipText, { color: c.muted }]}>Watching a clip? <Text style={{ color: c.ink, fontFamily: 'Inter_600SemiBold' }}>Ask Orvelis right on it</Text></Text>
           <Feather name="arrow-right" size={15} color={c.ink} />
