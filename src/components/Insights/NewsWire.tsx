@@ -8,8 +8,13 @@ import { timeAgo, useNewsWire, useWireBrief, type WireItem } from '@lib/insights
 import { ICE, INK, useInsightColors } from './insightTheme';
 
 const NATIVE_DRIVER = Platform.OS !== 'web';
-// Type on the screen is always light: the screen itself is black in both themes.
-const ON = { text: '#FFFFFF', sub: 'rgba(255,255,255,0.66)', faint: 'rgba(255,255,255,0.42)', line: 'rgba(255,255,255,0.1)', chip: 'rgba(255,255,255,0.08)' };
+// The screen follows the theme: a white sheet on the light page, graphite on the dark one.
+// The logo's ice and ink carry the signals (live dot, source tags, buttons).
+const DARK = { surface: '#111318', text: '#FFFFFF', sub: 'rgba(255,255,255,0.66)', faint: 'rgba(255,255,255,0.42)', line: 'rgba(255,255,255,0.1)', chip: 'rgba(255,255,255,0.08)', signal: ICE, liveBg: 'rgba(217,228,255,0.12)', liveText: ICE };
+const LIGHT = { surface: '#FFFFFF', text: INK, sub: 'rgba(7,8,12,0.62)', faint: 'rgba(7,8,12,0.4)', line: 'rgba(7,8,12,0.08)', chip: 'rgba(7,8,12,0.05)', signal: INK, liveBg: ICE, liveText: INK };
+// Type over the lead photo stays white: the photo is always shaded dark at the bottom.
+const PHOTO = { text: '#FFFFFF', sub: 'rgba(255,255,255,0.72)' };
+const LIFT = { boxShadow: '0 1px 2px rgba(7,8,12,0.05), 0 12px 32px rgba(7,8,12,0.07)' } as const;
 
 function useNow(intervalMs: number) {
     const [now, setNow] = useState(() => Date.now());
@@ -22,6 +27,7 @@ function useNow(intervalMs: number) {
 
 /** A slow breathing dot in the logo's ice: live, without a red "breaking" alarm. */
 function LiveBadge() {
+    const { styles } = useScreen();
     const [pulse] = useState(() => new Animated.Value(0));
     useEffect(() => {
         const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1800, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE_DRIVER }));
@@ -44,6 +50,7 @@ function LiveBadge() {
 
 /** The screen's clock, ticking on its own so the rest of the wire doesn't re-render every second. */
 function Clock() {
+    const { styles } = useScreen();
     const now = useNow(1000);
     const time = new Date(now);
     const pad = (n: number) => String(n).padStart(2, '0');
@@ -52,6 +59,7 @@ function Clock() {
 
 /** Headlines crawling along the bottom of the screen, like a newsroom ticker. Tap one to open it. */
 function Ticker({ items, onOpen }: { items: WireItem[]; onOpen: (item: WireItem) => void }) {
+    const { styles } = useScreen();
     const [x] = useState(() => new Animated.Value(0));
     const [width, setWidth] = useState(0);
     const [still, setStill] = useState(false);
@@ -89,6 +97,7 @@ function Ticker({ items, onOpen }: { items: WireItem[]; onOpen: (item: WireItem)
 
 export function NewsWire({ wide, signedIn, wire }: { wide: boolean; signedIn: boolean; wire: ReturnType<typeof useNewsWire> }) {
     const c = useInsightColors();
+    const { t: ON, styles, isDark } = useScreen();
     const router = useRouter();
     const now = useNow(30_000);
     const { items, updatedAt, status, reload } = wire;
@@ -99,7 +108,6 @@ export function NewsWire({ wide, signedIn, wire }: { wide: boolean; signedIn: bo
     const listStart = wide ? 4 : 1;
     const list = items.slice(listStart, listStart + (expanded ? 12 : wide ? 6 : 5));
     const hidden = Math.max(0, Math.min(items.length, listStart + 12) - listStart - list.length);
-    const screenColor = c.isDark ? '#111318' : INK;
     const updated = updatedAt ? timeAgo(new Date(updatedAt).toISOString(), now) : '';
 
     const open = (item: WireItem) => { void Linking.openURL(item.url); };
@@ -148,7 +156,7 @@ export function NewsWire({ wide, signedIn, wire }: { wide: boolean; signedIn: bo
         <Pressable accessibilityRole="link" accessibilityLabel={`${lead.title}, ${lead.source}, ${timeAgo(lead.publishedAt, now)}`} onPress={() => open(lead)}
             style={({ pressed }) => [styles.lead, wide && styles.leadWide, pressed && styles.pressed]}>
             {lead.image ? <Image source={{ uri: lead.image }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
-            <LinearGradient colors={['rgba(7,8,12,0)', 'rgba(7,8,12,0.55)', screenColor]} locations={[0.25, 0.62, 1]} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={['rgba(7,8,12,0)', 'rgba(7,8,12,0.45)', 'rgba(7,8,12,0.86)']} locations={[0.3, 0.62, 1]} style={StyleSheet.absoluteFill} />
             <View style={styles.leadText}>
                 <Text style={styles.leadMeta}>
                     <Text style={styles.leadSource}>{lead.source}</Text>  ·  {timeAgo(lead.publishedAt, now)}
@@ -167,7 +175,7 @@ export function NewsWire({ wide, signedIn, wire }: { wide: boolean; signedIn: bo
                 <TechIcon name="external" size={14} color={INK} strokeWidth={1.8} />
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => ask(lead)} style={({ pressed }) => [styles.ghostPill, styles.action, pressed && styles.pressed]}>
-                <OrvelisMark size={14} color={ICE} />
+                <OrvelisMark size={14} color={ON.text} />
                 <Text style={styles.ghostPillLabel}>Ask Orvelis</Text>
             </Pressable>
         </View>
@@ -175,7 +183,7 @@ export function NewsWire({ wide, signedIn, wire }: { wide: boolean; signedIn: bo
 
     if (status === 'error' && !items.length) {
         return (
-            <View style={[styles.screen, { backgroundColor: screenColor }]}>
+            <View style={[styles.screen, !isDark && LIFT]}>
                 {topBar}
                 <View style={styles.quiet}>
                     <Text style={styles.briefText}>The wire is quiet right now.</Text>
@@ -189,7 +197,7 @@ export function NewsWire({ wide, signedIn, wire }: { wide: boolean; signedIn: bo
 
     return (
         <View style={styles.wrap}>
-            <View style={[styles.screen, { backgroundColor: screenColor }]}>
+            <View style={[styles.screen, !isDark && LIFT]}>
                 {topBar}
                 <View style={[styles.stage, wide && styles.stageWide]}>
                     <View style={[styles.leadColumn, wide && styles.leadColumnWide]}>
@@ -255,17 +263,18 @@ export function NewsWire({ wide, signedIn, wire }: { wide: boolean; signedIn: bo
     );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(ON: typeof DARK) {
+    return StyleSheet.create({
     flex: { flex: 1, minWidth: 0 },
     pressed: { opacity: 0.8 },
     wrap: { marginHorizontal: 16, gap: 14 },
-    screen: { borderRadius: 26, overflow: 'hidden' },
+    screen: { borderRadius: 26, overflow: 'hidden', backgroundColor: ON.surface },
     topBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12 },
-    live: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(217,228,255,0.12)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
-    liveLabel: { fontFamily: 'SpaceGrotesk_700Bold', fontSize: 11, letterSpacing: 1.4, color: ICE },
+    live: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: ON.liveBg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+    liveLabel: { fontFamily: 'SpaceGrotesk_700Bold', fontSize: 11, letterSpacing: 1.4, color: ON.liveText },
     dotWrap: { width: 10, height: 10, alignItems: 'center', justifyContent: 'center' },
-    dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: ICE },
-    dotRing: { position: 'absolute', width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: ICE },
+    dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: ON.liveText },
+    dotRing: { position: 'absolute', width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: ON.liveText },
     screenTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 16, color: ON.text, letterSpacing: -0.2 },
     updated: { fontFamily: 'Inter_400Regular', fontSize: 11.5, color: ON.faint },
     clock: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 13, color: ON.text, letterSpacing: 0.4 },
@@ -274,12 +283,12 @@ const styles = StyleSheet.create({
     stageWide: { flexDirection: 'row', alignItems: 'stretch', gap: 22, paddingHorizontal: 14 },
     leadColumn: { gap: 12 },
     leadColumnWide: { flex: 1.45, minWidth: 0 },
-    lead: { aspectRatio: 4 / 3, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: 'rgba(255,255,255,0.06)' },
+    lead: { aspectRatio: 4 / 3, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: '#1A1D24' },
     leadWide: { aspectRatio: 16 / 10 },
     leadText: { padding: 16, gap: 6 },
-    leadMeta: { fontFamily: 'Inter_500Medium', fontSize: 12, color: ON.sub },
-    leadSource: { fontFamily: 'Inter_600SemiBold', color: ON.text },
-    leadTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 24, lineHeight: 28, letterSpacing: -0.6, color: ON.text },
+    leadMeta: { fontFamily: 'Inter_500Medium', fontSize: 12, color: PHOTO.sub },
+    leadSource: { fontFamily: 'Inter_600SemiBold', color: PHOTO.text },
+    leadTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 24, lineHeight: 28, letterSpacing: -0.6, color: PHOTO.text },
     leadTitleWide: { fontSize: 32, lineHeight: 36, letterSpacing: -1 },
     leadSummary: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21, color: ON.sub, paddingHorizontal: 4 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 4 },
@@ -310,7 +319,7 @@ const styles = StyleSheet.create({
     tickerTrack: { flexDirection: 'row' },
     tickerRun: { flexDirection: 'row' },
     tickerItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16 },
-    tickerSource: { fontFamily: 'SpaceGrotesk_700Bold', fontSize: 10.5, letterSpacing: 1.2, color: ICE },
+    tickerSource: { fontFamily: 'SpaceGrotesk_700Bold', fontSize: 10.5, letterSpacing: 1.2, color: ON.signal },
     tickerTitle: { fontFamily: 'Inter_500Medium', fontSize: 13, color: ON.text, maxWidth: 420 },
     tickerSep: { fontFamily: 'Inter_400Regular', fontSize: 13, color: ON.faint, paddingLeft: 8 },
     quiet: { gap: 12, padding: 16, paddingTop: 4 },
@@ -327,3 +336,10 @@ const styles = StyleSheet.create({
     more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, minHeight: 42 },
     moreLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
 });
+}
+
+const STYLES = { dark: makeStyles(DARK), light: makeStyles(LIGHT) };
+function useScreen() {
+    const { isDark } = useInsightColors();
+    return { t: isDark ? DARK : LIGHT, styles: isDark ? STYLES.dark : STYLES.light, isDark };
+}
