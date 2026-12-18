@@ -87,11 +87,11 @@ function Ticker({ items, onOpen }: { items: WireItem[]; onOpen: (item: WireItem)
     );
 }
 
-export function NewsWire({ wide, signedIn }: { wide: boolean; signedIn: boolean }) {
+export function NewsWire({ wide, signedIn, wire }: { wide: boolean; signedIn: boolean; wire: ReturnType<typeof useNewsWire> }) {
     const c = useInsightColors();
     const router = useRouter();
     const now = useNow(30_000);
-    const { items, updatedAt, status, reload } = useNewsWire();
+    const { items, updatedAt, status, reload } = wire;
     const brief = useWireBrief(items, signedIn);
     const [expanded, setExpanded] = useState(false);
     const lead = items[0];

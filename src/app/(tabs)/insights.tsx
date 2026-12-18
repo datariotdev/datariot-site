@@ -10,6 +10,7 @@ import { InsightCard, InsightRow, coverLift } from '@components/Insights/Insight
 import { InsightDataCover } from '@components/Insights/InsightDataCover';
 import { InsightQuiz } from '@components/Insights/InsightQuiz';
 import { NewsWire } from '@components/Insights/NewsWire';
+import { useNewsWire } from '@lib/insights/useNewsWire';
 import { useInsightColors } from '@components/Insights/insightTheme';
 import { ClipSearchResults } from '@components/Discovery/ClipSearchResults';
 import { UserSearchResults } from '@components/Discovery/UserSearchResults';
@@ -17,7 +18,7 @@ import { SafeAreaView } from '@components/UI/SafeAreaView';
 import { TechIcon } from '@components/UI/TechIcon';
 import { DiscoverRightPanel } from '@components/Web/DiscoverRightPanel';
 import {
-    CATEGORY_LABELS, INSIGHTS, INSIGHTS_TAGLINE, activeCategories, readMinutes, searchInsights,
+    CATEGORY_LABELS, INSIGHTS, activeCategories, readMinutes, searchInsights,
     type InsightCategoryId,
 } from '@lib/insights';
 import { useAuth } from '@lib/supabase/hooks/useAuth';
@@ -68,6 +69,18 @@ export default function InsightsScreen() {
     const { users: creators, toggleFollowUser } = useRecommendedUsers();
 
     const query = searchQuery.trim();
+    const [searchOpen, setSearchOpen] = useState(false);
+    const showSearch = searchOpen || !!searchQuery;
+    const wire = useNewsWire();
+    const [now] = useState(() => new Date());
+    const today = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
+    const hour = now.getHours();
+    const greeting = hour < 5 ? 'Up late?' : hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : 'Good evening.';
+    const fresh = wire.items.filter(item => now.getTime() - Date.parse(item.publishedAt) < 86_400_000).length;
+    const newsrooms = new Set(wire.items.map(item => item.source)).size;
+    const ledeRest = wire.status === 'ready'
+        ? `${fresh || wire.items.length} new stories from ${newsrooms} newsrooms today, and ${INSIGHTS.length} explainers from our editors.`
+        : wire.status === 'loading' ? 'Pulling the latest from the science wire…' : `${INSIGHTS.length} explainers from our editors, each claim labelled by how sure the science is.`;
     const isUserSearch = query.startsWith('@');
     const browsing = !query && !category;
     const userSearch = useUserSearch(query, user?.id);
@@ -108,12 +121,25 @@ export default function InsightsScreen() {
                 <ScrollView ref={scroll} style={styles.mainColumn} contentContainerStyle={styles.content}
                     keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                     <View style={[styles.masthead, desktop && styles.mastheadDesktop]}>
-                        <View style={styles.brand}>
-                            <Text style={[styles.eyebrow, { color: c.sub }]}>Datariot Editorial</Text>
-                            <Text accessibilityRole="header" aria-level={1} style={[styles.title, desktop && styles.titleDesktop, { color: c.text }]}>Insights</Text>
-                            <Text style={[styles.tagline, { color: c.muted }]}>{INSIGHTS_TAGLINE}</Text>
+                        <View style={[styles.brand, desktop && styles.brandDesktop]}>
+                            <View style={styles.dateline}>
+                                <Text accessibilityRole="header" aria-level={1} style={[styles.kicker, { color: c.text }]}>Insights</Text>
+                                <View style={[styles.kickerDot, { backgroundColor: c.faint }]} />
+                                <Text style={[styles.kickerDate, { color: c.sub }]}>{today}</Text>
+                                <View style={styles.flex} />
+                                {!desktop && !showSearch && (
+                                    <Pressable accessibilityRole="button" accessibilityLabel="Search clips, Insights or @people" onPress={() => setSearchOpen(true)}
+                                        style={({ pressed }) => [styles.searchButton, { backgroundColor: c.chip }, pressed && styles.pressed]}>
+                                        <TechIcon name="search" size={19} color={c.text} strokeWidth={1.7} />
+                                    </Pressable>
+                                )}
+                            </View>
+                            <Text style={[styles.lede, desktop && styles.ledeDesktop, { color: c.text }]}>
+                                {greeting}<Text style={{ color: c.faint }}> {ledeRest}</Text>
+                            </Text>
                         </View>
-                        <View style={[styles.search, desktop && styles.searchDesktop, { backgroundColor: c.chip, borderColor: searchFocused ? c.text : 'transparent' }]}>
+                        {(desktop || showSearch) && (
+                            <View style={[styles.search, desktop && styles.searchDesktop, { backgroundColor: c.chip, borderColor: searchFocused ? c.text : 'transparent' }]}>
                             <TechIcon name="search" size={19} color={c.text} strokeWidth={1.7} />
                             <TextInput
                                 testID="insights-search-input"
@@ -125,19 +151,22 @@ export default function InsightsScreen() {
                                 onChangeText={changeSearch}
                                 onFocus={() => setSearchFocused(true)}
                                 onBlur={() => setSearchFocused(false)}
+                                autoFocus={!desktop && searchOpen && !searchQuery}
                                 autoCapitalize="none"
                                 autoCorrect={false}
                                 returnKeyType="search"
                             />
-                            {!!searchQuery && (
-                                <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => changeSearch('')} hitSlop={10}>
+                            {(!!searchQuery || !desktop) && (
+                                <Pressable accessibilityRole="button" accessibilityLabel={searchQuery ? 'Clear search' : 'Close search'} hitSlop={10}
+                                    onPress={() => { changeSearch(''); if (!desktop) setSearchOpen(false); }}>
                                     <TechIcon name="close" size={17} color={c.muted} strokeWidth={1.8} />
                                 </Pressable>
                             )}
                         </View>
+                        )}
                     </View>
 
-                    {browsing && <NewsWire wide={wide} signedIn={!!user} />}
+                    {browsing && <NewsWire wide={wide} signedIn={!!user} wire={wire} />}
 
                     {browsing && (
                         <Text accessibilityRole="header" aria-level={2} style={[styles.sectionTitle, styles.editorsTitle, { color: c.text }]}>From the editors</Text>
@@ -280,15 +309,19 @@ const styles = StyleSheet.create({
     content: { paddingBottom: 110, gap: 26 },
     flex: { flex: 1, minWidth: 0 },
     pressed: { opacity: 0.8 },
-    masthead: { marginHorizontal: 16, paddingTop: 14, gap: 14 },
-    mastheadDesktop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingTop: 25, gap: 24 },
-    brand: { gap: 2 },
-    eyebrow: { fontFamily: 'Inter_600SemiBold', fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase' },
-    title: { fontFamily: 'Outfit_700Bold', fontSize: 35, lineHeight: 42, letterSpacing: -1.5 },
-    titleDesktop: { fontSize: 48, lineHeight: 54, letterSpacing: -2.4 },
-    tagline: { fontFamily: 'Inter_500Medium', fontSize: 14, lineHeight: 20 },
+    masthead: { marginHorizontal: 16, paddingTop: 6, gap: 14 },
+    mastheadDesktop: { paddingTop: 18, gap: 22 },
+    brand: { gap: 10 },
+    brandDesktop: { maxWidth: 860 },
+    dateline: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+    kicker: { fontFamily: 'Outfit_700Bold', fontSize: 17, letterSpacing: -0.3 },
+    kickerDot: { width: 4, height: 4, borderRadius: 2 },
+    kickerDate: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 12, letterSpacing: 1 },
+    searchButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+    lede: { fontFamily: 'Outfit_600SemiBold', fontSize: 30, lineHeight: 34, letterSpacing: -1 },
+    ledeDesktop: { fontSize: 44, lineHeight: 48, letterSpacing: -1.6 },
     search: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1 },
-    searchDesktop: { flex: 1, maxWidth: 380, marginBottom: 4 },
+    searchDesktop: { maxWidth: 520 },
     searchInput: { flex: 1, minWidth: 0, minHeight: 46, padding: 0, fontFamily: 'Inter_400Regular', fontSize: 14, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}) },
     spotlight: { marginHorizontal: 16, gap: 12 },
     spotlightWide: { flexDirection: 'row', alignItems: 'stretch', gap: 14 },
