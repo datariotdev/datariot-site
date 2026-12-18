@@ -5,6 +5,7 @@ import { TechIcon } from '@components/UI/TechIcon';
 import { EVIDENCE_LABELS, INSIGHTS, type EvidenceLevel, type Insight, type InsightSource } from '@lib/insights';
 import { ICE, INK, useInsightColors } from './insightTheme';
 
+const LIFT = { boxShadow: '0 1px 2px rgba(7,8,12,0.05), 0 12px 32px rgba(7,8,12,0.07)' } as const;
 const LEVELS: EvidenceLevel[] = ['established', 'hypothesis', 'opinion'];
 const ANSWER: Record<EvidenceLevel, string> = { established: 'Fact', hypothesis: 'Hypothesis', opinion: 'Opinion' };
 
@@ -38,10 +39,12 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
     const round = ROUNDS[index % ROUNDS.length];
     if (!round) return null;
 
-    // The band is always dark, so it reads as a different kind of block on a light page.
+    // A white sheet on the light page, graphite on the dark one; the logo's ice marks the answer.
+    const onInk = INK;
+    const t = c.isDark
+        ? { surface: '#111318', text: '#FFFFFF', muted: 'rgba(255,255,255,0.6)', chip: 'rgba(255,255,255,0.08)', chipHover: 'rgba(255,255,255,0.16)', mark: ICE, highlight: 'rgba(217,228,255,0.2)' }
+        : { surface: '#FFFFFF', text: INK, muted: 'rgba(7,8,12,0.55)', chip: 'rgba(7,8,12,0.05)', chipHover: 'rgba(7,8,12,0.09)', mark: INK, highlight: ICE };
     const ice = ICE;
-    const onInk = '#07080C';
-    const t = { text: '#FFFFFF', muted: 'rgba(255,255,255,0.6)', chip: 'rgba(255,255,255,0.08)', chipHover: 'rgba(255,255,255,0.16)' };
     const answered = picked !== null;
     const right = picked === round.level;
 
@@ -56,7 +59,7 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
     };
 
     return (
-        <View style={[styles.band, wide && styles.bandWide, { backgroundColor: c.isDark ? '#111318' : INK }]}>
+        <View style={[styles.band, wide && styles.bandWide, { backgroundColor: t.surface }, !c.isDark && LIFT]}>
             <View style={[styles.intro, wide && styles.introWide]}>
                 <Text accessibilityRole="header" aria-level={2} style={[styles.title, wide && styles.titleWide, { color: t.text }]}>
                     Fact, hypothesis{'\n'}or opinion?
@@ -73,9 +76,9 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
 
             <View style={[styles.play, wide && styles.playWide]}>
                 <Text style={[styles.quote, wide && styles.quoteWide, { color: t.text }]} accessibilityLiveRegion="polite">
-                    <Text style={{ color: answered ? ice : t.muted }}>“</Text>
-                    <Text style={answered ? { backgroundColor: 'rgba(217,228,255,0.2)' } : undefined}>{round.text}</Text>
-                    <Text style={{ color: answered ? ice : t.muted }}>”</Text>
+                    <Text style={{ color: answered ? t.mark : t.muted }}>“</Text>
+                    <Text style={answered ? { backgroundColor: t.highlight } : undefined}>{round.text}</Text>
+                    <Text style={{ color: answered ? t.mark : t.muted }}>”</Text>
                 </Text>
                 <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/insights/[slug]', params: { slug: round.insight.slug } })}
                     style={({ pressed }) => [styles.fromRow, pressed && styles.pressed]}>
@@ -113,7 +116,7 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
                     <View style={styles.reveal}>
                         <Text style={[styles.verdict, { color: t.text }]}>
                             {right ? 'Right. ' : 'Not quite. '}
-                            <Text style={{ color: ice }}>{EVIDENCE_LABELS[round.level].label}</Text>
+                            <Text style={{ color: t.mark }}>{EVIDENCE_LABELS[round.level].label}</Text>
                             <Text style={{ color: t.muted }}> — {EVIDENCE_LABELS[round.level].description}</Text>
                         </Text>
                         {round.source && (
@@ -136,8 +139,8 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
 const styles = StyleSheet.create({
     pressed: { opacity: 0.8 },
     faded: { opacity: 0.35 },
-    band: { paddingHorizontal: 20, paddingTop: 30, paddingBottom: 28, gap: 26 },
-    bandWide: { marginHorizontal: 16, borderRadius: 28, flexDirection: 'row', paddingHorizontal: 36, paddingVertical: 38, gap: 44 },
+    band: { marginHorizontal: 16, borderRadius: 26, paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24, gap: 24 },
+    bandWide: { borderRadius: 28, flexDirection: 'row', paddingHorizontal: 36, paddingVertical: 38, gap: 44 },
     intro: { gap: 10 },
     introWide: { width: 310 },
     title: { fontFamily: 'Outfit_700Bold', fontSize: 34, lineHeight: 36, letterSpacing: -1.3 },
