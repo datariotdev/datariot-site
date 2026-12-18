@@ -36,7 +36,7 @@ export default function AIScreen() {
   const [inputHeight, setInputHeight] = useState(26);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const dark = mode === 'dark';
-  const { bg, ink, muted, faint, surface, border, primary, onPrimary, accent, wash, field } = orvelisPalette(dark);
+  const { bg, ink, muted, faint, surface, border, primary, onPrimary, wash, field } = orvelisPalette(dark);
   const [clip, setClip] = useState<Clip | null>(null);
   const [choosingVideo, setChoosingVideo] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -140,16 +140,16 @@ export default function AIScreen() {
   const compact = keyboardOpen;
   const canSend = !!draft.trim() && !loading;
   const composer = (
-    <View style={[styles.composer, { backgroundColor: field, borderColor: inputFocused ? accent : 'transparent', marginHorizontal: composerInline ? 0 : 14 }, !composerInline && styles.composerDocked]}>
+    <View style={[styles.composer, { backgroundColor: field, borderColor: inputFocused ? border : 'transparent', marginHorizontal: composerInline ? 0 : 14 }, !composerInline && styles.composerDocked]}>
       {clip && <View style={[styles.context, { backgroundColor: wash }]}>
-        <TechIcon name="clip" size={16} color={accent} />
+        <TechIcon name="clip" size={16} color={ink} />
         <Text numberOfLines={1} style={[styles.contextText, { color: ink }]}>{clip.title}</Text>
         {isWelcome && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove video" hitSlop={10} onPress={() => setClip(null)}>
           <TechIcon name="close" size={15} color={muted} />
         </TouchableOpacity>}
       </View>}
-      {article && <View style={[styles.context, { backgroundColor: dark ? '#202A38' : '#EEF4FB' }]}>
-        <Feather name="file-text" size={14} color={ICE} />
+      {article && <View style={[styles.context, { backgroundColor: wash }]}>
+        <Feather name="file-text" size={14} color={muted} />
         <Text numberOfLines={1} style={[styles.contextText, { color: ink }]}>Discussing: {article.title}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Stop using the article as context" hitSlop={10} onPress={() => setArticle(null)}>
           <Feather name="x" size={15} color={muted} />
@@ -212,7 +212,7 @@ export default function AIScreen() {
               ListEmptyComponent={<Text style={{ color: muted, marginTop: 24 }}>Start a new chat to keep your previous conversation here for this session.</Text>}
               renderItem={({ item, index }) => (
                 <TouchableOpacity style={[styles.historyRow, { borderBottomColor: border }]} onPress={() => { if (messages.length) setHistory(prev => [messages, ...prev.filter((_, i) => i !== index)]); else setHistory(prev => prev.filter((_, i) => i !== index)); setMessages(item); setClip(item[0]?.clip ?? null); setArticle(null); setDraft(''); setShowHistory(false); }}>
-                  <Feather name="message-circle" size={17} color={ICE} />
+                  <Feather name="message-circle" size={17} color={muted} />
                   <Text numberOfLines={1} style={{ color: ink, flex: 1, fontSize: 14 }}>{item.find(m => m.role === 'user')?.content ?? 'Conversation'}</Text>
                   <Feather name="chevron-right" size={16} color={muted} />
                 </TouchableOpacity>
@@ -229,7 +229,7 @@ export default function AIScreen() {
             <FlatList ref={list} style={styles.body} data={messages} keyExtractor={m => m.id} contentContainerStyle={styles.chatList}
               onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
               renderItem={({ item }) => (
-                <View style={[styles.message, item.role === 'user' ? { alignSelf: 'flex-end', backgroundColor: dark ? '#263447' : '#EDF3FA', borderRadius: 18, padding: 13, maxWidth: '87%' } : { alignSelf: 'stretch' }]}>
+                <View style={[styles.message, item.role === 'user' ? { alignSelf: 'flex-end', backgroundColor: wash, borderRadius: 18, padding: 13, maxWidth: '87%' } : { alignSelf: 'stretch' }]}>
                   {item.role === 'assistant' && <View style={styles.assistantLabel}><OrvelisMark size={18} color={ICE} /><Text style={{ color: muted, fontSize: 11, fontWeight: '600', letterSpacing: 1 }}>ORVELIS</Text></View>}
                   <Text selectable style={{ color: ink, fontSize: 14, lineHeight: 22 }}>{item.content}</Text>
                 </View>
@@ -242,7 +242,7 @@ export default function AIScreen() {
           {!isWelcome && !showHistory && <>
             {!loading && messages[messages.length - 1]?.role === 'assistant' && !messages[messages.length - 1]?.error && <View style={styles.followUps}>
               {FOLLOW_UPS.map(item => <TouchableOpacity key={item.label} accessibilityRole="button" onPress={() => choosePrompt(item.prompt)} style={[styles.followUp, { borderColor: border, backgroundColor: surface }]}>
-                <Text style={{ color: ink, fontSize: 11 }}>{item.label}</Text><Feather name="arrow-up-right" size={13} color={ICE} />
+                <Text style={{ color: ink, fontSize: 11 }}>{item.label}</Text><Feather name="arrow-up-right" size={13} color={muted} />
               </TouchableOpacity>)}
             </View>}
             {composer}

@@ -4,17 +4,21 @@ import { OrvelisMark } from '../UI/OrvelisMark';
 import { TechIcon, type TechIconName } from '../UI/TechIcon';
 import { LOGO_ICE, LOGO_INK } from '../Navigation/navigationColors';
 
+/**
+ * Neutral greys carry the screen; the logo's navy and ice are kept for accents only
+ * (the Orvelis mark, the highlighted phrase, the main reply, active send and Deep Think).
+ */
 export function orvelisPalette(dark: boolean) {
   return {
-    bg: dark ? '#121821' : '#F6F8FB',
-    ink: dark ? '#EEF3FA' : '#1A2638',
-    muted: dark ? '#A3B2C6' : '#56677F',
-    faint: dark ? '#7D8DA3' : '#8A9AB0',
-    surface: dark ? '#1A2330' : '#FFFFFF',
-    border: dark ? '#334052' : '#D7DFE7',
-    line: dark ? '#283344' : '#E4E9EE',
-    wash: dark ? '#1F2A38' : '#E7EEF7',
-    field: dark ? '#1A2330' : '#EEF3F9',
+    bg: dark ? '#111214' : '#F7F7F8',
+    ink: dark ? '#F2F2F4' : '#18191C',
+    muted: dark ? '#A6A8AE' : '#5E6168',
+    faint: dark ? '#7E8188' : '#8E9198',
+    surface: dark ? '#1A1B1E' : '#FFFFFF',
+    border: dark ? '#33353A' : '#DEDFE3',
+    line: dark ? '#26282C' : '#E8E9EC',
+    wash: dark ? '#1F2023' : '#EDEDF0',
+    field: dark ? '#1B1C1F' : '#F0F0F2',
     accent: dark ? '#AACAF1' : '#4C6A93',
     primary: dark ? LOGO_ICE : LOGO_INK,
     onPrimary: dark ? '#17283F' : '#FFFFFF',
@@ -70,7 +74,7 @@ export function OrvelisGuide({ dark }: { dark: boolean }) {
   return <View>
     {steps.map(([title, description], index) => (
       <View key={title} style={styles.step}>
-        <View style={[styles.number, { backgroundColor: c.wash }]}><Text style={[styles.stepNumber, MONO, { color: c.accent }]}>{index + 1}</Text></View>
+        <View style={[styles.number, { backgroundColor: c.wash }]}><Text style={[styles.stepNumber, MONO, { color: c.ink }]}>{index + 1}</Text></View>
         <View style={styles.copy}>
           <Text style={[styles.stepTitle, { color: c.ink }]}>{title}</Text>
           <Text style={[styles.detail, { color: c.muted }]}>{description}</Text>
@@ -166,12 +170,12 @@ export function OrvelisWelcome({ dark, compact, short = false, composer, context
             <Text style={[styles.ticketLabel, MONO_REGULAR, { color: c.faint }]}>Question of the day</Text>
             <Text style={[styles.ticketQuestion, short && styles.ticketQuestionShort, { color: c.ink }]}>{day.question}</Text>
           </View>
-          <View style={styles.ticketGo}><TechIcon name="go" size={22} color={c.accent} /></View>
+          <View style={styles.ticketGo}><TechIcon name="go" size={22} color={c.ink} /></View>
         </Pressable>}
         {composer && <View style={styles.inlineComposer}>{composer}</View>}
       </View>
       {!compact && <View style={[styles.replies, short && styles.repliesShort]}>
-        {!context && <StartHere color={c.accent} />}
+        {!context && <StartHere color={c.faint} />}
         {replies.map((reply, index) => {
           const main = index === 0 && !context;
           const fg = main ? c.onPrimary : c.ink;
