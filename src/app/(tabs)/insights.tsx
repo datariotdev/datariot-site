@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { InsightCard, InsightRow } from '@components/Insights/InsightCard';
+import { InsightCard, InsightRow, coverLift } from '@components/Insights/InsightCard';
 import { InsightDataCover } from '@components/Insights/InsightDataCover';
 import { InsightQuiz } from '@components/Insights/InsightQuiz';
 import { NewsWire } from '@components/Insights/NewsWire';
@@ -161,8 +161,8 @@ export default function InsightsScreen() {
                                         </View>
                                     </View>
                                 </View>
-                                <View style={[styles.heroArt, wide && styles.heroArtWide]}>
-                                    <InsightDataCover insight={featured} size="hero" tone="ink" />
+                                <View style={[styles.heroArt, wide && styles.heroArtWide, !c.isDark && coverLift]}>
+                                    <InsightDataCover insight={featured} size="hero" />
                                 </View>
                             </Pressable>
                         </View>
