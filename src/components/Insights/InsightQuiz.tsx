@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { TechIcon } from '@components/UI/TechIcon';
 import { EVIDENCE_LABELS, INSIGHTS, type EvidenceLevel, type Insight, type InsightSource } from '@lib/insights';
-import { useInsightColors } from './insightTheme';
+import { ICE, INK, useInsightColors } from './insightTheme';
 
 const LEVELS: EvidenceLevel[] = ['established', 'hypothesis', 'opinion'];
 const ANSWER: Record<EvidenceLevel, string> = { established: 'Fact', hypothesis: 'Hypothesis', opinion: 'Opinion' };
@@ -39,9 +39,9 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
     if (!round) return null;
 
     // The band is always dark, so it reads as a different kind of block on a light page.
-    const ice = '#D9E4FF';
+    const ice = ICE;
     const onInk = '#07080C';
-    const t = { text: '#F4F7FB', muted: 'rgba(244,247,251,0.62)', chip: 'rgba(255,255,255,0.08)', chipHover: 'rgba(255,255,255,0.16)' };
+    const t = { text: '#FFFFFF', muted: 'rgba(255,255,255,0.6)', chip: 'rgba(255,255,255,0.08)', chipHover: 'rgba(255,255,255,0.16)' };
     const answered = picked !== null;
     const right = picked === round.level;
 
@@ -56,7 +56,7 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
     };
 
     return (
-        <View style={[styles.band, wide && styles.bandWide, { backgroundColor: c.isDark ? '#171A23' : '#07080C' }]}>
+        <View style={[styles.band, wide && styles.bandWide, { backgroundColor: c.isDark ? '#111318' : INK }]}>
             <View style={[styles.intro, wide && styles.introWide]}>
                 <Text accessibilityRole="header" aria-level={2} style={[styles.title, wide && styles.titleWide, { color: t.text }]}>
                     Fact, hypothesis{'\n'}or opinion?
@@ -97,8 +97,8 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
                                     isAnswer && { backgroundColor: ice },
                                     answered && !isAnswer && !isWrongPick && styles.faded,
                                 ]}>
-                                {isAnswer && <Ionicons name="checkmark" size={16} color={onInk} />}
-                                {isWrongPick && <Ionicons name="close" size={16} color={t.muted} />}
+                                {isAnswer && <TechIcon name="check" size={16} color={onInk} strokeWidth={2} />}
+                                {isWrongPick && <TechIcon name="close" size={14} color={t.muted} strokeWidth={1.8} />}
                                 <Text style={[
                                     styles.answerLabel,
                                     { color: isAnswer ? onInk : t.text },
@@ -122,9 +122,9 @@ export function InsightQuiz({ wide }: { wide: boolean }) {
                             </Text>
                         )}
                         <Pressable accessibilityRole="button" onPress={next}
-                            style={({ pressed }) => [styles.next, { backgroundColor: t.text }, pressed && styles.pressed]}>
+                            style={({ pressed }) => [styles.next, { backgroundColor: ice }, pressed && styles.pressed]}>
                             <Text style={[styles.nextLabel, { color: onInk }]}>Next sentence</Text>
-                            <Ionicons name="arrow-forward" size={15} color={onInk} />
+                            <TechIcon name="go" size={16} color={onInk} strokeWidth={1.8} />
                         </Pressable>
                     </View>
                 )}

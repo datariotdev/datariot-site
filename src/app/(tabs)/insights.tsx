@@ -9,10 +9,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { InsightCard, InsightRow } from '@components/Insights/InsightCard';
 import { InsightDataCover } from '@components/Insights/InsightDataCover';
 import { InsightQuiz } from '@components/Insights/InsightQuiz';
+import { NewsWire } from '@components/Insights/NewsWire';
 import { useInsightColors } from '@components/Insights/insightTheme';
 import { ClipSearchResults } from '@components/Discovery/ClipSearchResults';
 import { UserSearchResults } from '@components/Discovery/UserSearchResults';
 import { SafeAreaView } from '@components/UI/SafeAreaView';
+import { TechIcon } from '@components/UI/TechIcon';
 import { DiscoverRightPanel } from '@components/Web/DiscoverRightPanel';
 import {
     CATEGORY_LABELS, INSIGHTS, INSIGHTS_TAGLINE, activeCategories, readMinutes, searchInsights,
@@ -107,12 +109,12 @@ export default function InsightsScreen() {
                     keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                     <View style={[styles.masthead, desktop && styles.mastheadDesktop]}>
                         <View style={styles.brand}>
-                            <Text style={[styles.eyebrow, { color: c.accent }]}>Datariot Editorial</Text>
+                            <Text style={[styles.eyebrow, { color: c.sub }]}>Datariot Editorial</Text>
                             <Text accessibilityRole="header" aria-level={1} style={[styles.title, desktop && styles.titleDesktop, { color: c.text }]}>Insights</Text>
                             <Text style={[styles.tagline, { color: c.muted }]}>{INSIGHTS_TAGLINE}</Text>
                         </View>
-                        <View style={[styles.search, desktop && styles.searchDesktop, { backgroundColor: c.isDark ? 'rgba(255,255,255,0.07)' : 'rgba(11,18,32,0.05)', borderColor: searchFocused ? c.text : 'transparent' }]}>
-                            <Ionicons name="search-outline" size={19} color={c.muted} />
+                        <View style={[styles.search, desktop && styles.searchDesktop, { backgroundColor: c.chip, borderColor: searchFocused ? c.text : 'transparent' }]}>
+                            <TechIcon name="search" size={19} color={c.text} strokeWidth={1.7} />
                             <TextInput
                                 testID="insights-search-input"
                                 style={[styles.searchInput, { color: c.text }]}
@@ -129,11 +131,17 @@ export default function InsightsScreen() {
                             />
                             {!!searchQuery && (
                                 <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => changeSearch('')} hitSlop={10}>
-                                    <Ionicons name="close-circle-outline" size={20} color={c.muted} />
+                                    <TechIcon name="close" size={17} color={c.muted} strokeWidth={1.8} />
                                 </Pressable>
                             )}
                         </View>
                     </View>
+
+                    {browsing && <NewsWire wide={wide} signedIn={!!user} />}
+
+                    {browsing && (
+                        <Text accessibilityRole="header" aria-level={2} style={[styles.sectionTitle, styles.editorsTitle, { color: c.text }]}>From the editors</Text>
+                    )}
 
                     {browsing && (
                         <View style={[styles.spotlight, wide && styles.spotlightWide]}>
@@ -147,9 +155,9 @@ export default function InsightsScreen() {
                                     </View>
                                     <View style={styles.heroFooter}>
                                         <Text style={[styles.heroMeta, { color: c.muted }]}>{readMinutes(featured)} min read · {featured.sources.length} sources</Text>
-                                        <View style={[styles.heroAction, { backgroundColor: c.text }]}>
-                                            <Text style={[styles.heroActionLabel, { color: c.isDark ? '#07080C' : '#FFFFFF' }]}>Read</Text>
-                                            <Ionicons name="arrow-forward" size={15} color={c.isDark ? '#07080C' : '#FFFFFF'} />
+                                        <View style={[styles.heroAction, { backgroundColor: c.accent }]}>
+                                            <Text style={[styles.heroActionLabel, { color: c.onAccent }]}>Read</Text>
+                                            <TechIcon name="go" size={16} color={c.onAccent} strokeWidth={1.8} />
                                         </View>
                                     </View>
                                 </View>
@@ -177,10 +185,10 @@ export default function InsightsScreen() {
                                                 onPress={() => setCategory(id)}
                                                 style={({ pressed }) => [
                                                     styles.pill,
-                                                    { backgroundColor: active ? c.text : c.isDark ? 'rgba(255,255,255,0.07)' : 'rgba(11,18,32,0.05)' },
+                                                    { backgroundColor: active ? c.accent : c.chip },
                                                     pressed && styles.pressed,
                                                 ]}>
-                                                <Text style={[styles.pillLabel, { color: active ? (c.isDark ? '#07080C' : '#FFFFFF') : c.text }]}>{id ? CATEGORY_LABELS[id] : 'All'}</Text>
+                                                <Text style={[styles.pillLabel, { color: active ? c.onAccent : c.text }]}>{id ? CATEGORY_LABELS[id] : 'All'}</Text>
                                             </Pressable>
                                         );
                                     })}
@@ -217,7 +225,7 @@ export default function InsightsScreen() {
                                                 onPress={() => router.push({ pathname: '/user/[id]', params: { id: creator.id } })}
                                                 style={({ pressed }) => [styles.personProfile, pressed && styles.pressed]}>
                                                 <View style={styles.ring}>
-                                                    <CreatorAvatar key={creator.avatarUrl} creator={creator} backgroundColor={c.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(11,18,32,0.06)'} color={c.text} />
+                                                    <CreatorAvatar key={creator.avatarUrl} creator={creator} backgroundColor={c.chip} color={c.text} />
                                                 </View>
                                                 <Text numberOfLines={1} style={[styles.personName, { color: c.text }]}>{creator.displayName}</Text>
                                             </Pressable>
@@ -227,11 +235,11 @@ export default function InsightsScreen() {
                                                     onPress={() => toggleFollowUser(creator.id)}
                                                     style={({ pressed }) => [
                                                         styles.followDot,
-                                                        { borderColor: c.isDark ? '#080D14' : '#F7F9FC', backgroundColor: creator.isFollowing ? c.line : c.text },
+                                                        { borderColor: c.bg, backgroundColor: creator.isFollowing ? c.surface : c.accent },
                                                         pressed && styles.pressed,
                                                     ]}>
-                                                    <Ionicons name={creator.isFollowing ? 'checkmark' : 'add'} size={15}
-                                                        color={creator.isFollowing ? c.text : c.isDark ? '#07080C' : '#FFFFFF'} />
+                                                    <TechIcon name={creator.isFollowing ? 'check' : 'plus'} size={14} strokeWidth={2}
+                                                        color={creator.isFollowing ? c.text : c.onAccent} />
                                                 </Pressable>
                                             )}
                                         </View>
@@ -302,6 +310,7 @@ const styles = StyleSheet.create({
     rowDetail: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
     section: { gap: 14 },
     sectionHead: { marginHorizontal: 16, gap: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10 },
+    editorsTitle: { marginHorizontal: 16, marginBottom: -8 },
     sectionTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 26, lineHeight: 31, letterSpacing: -0.6 },
     pills: { gap: 8 },
     pill: { minHeight: 36, paddingHorizontal: 15, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },

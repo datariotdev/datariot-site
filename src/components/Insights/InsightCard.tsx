@@ -1,13 +1,14 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { OrvelisMark } from '@components/UI/OrvelisMark';
+import { TechIcon } from '@components/UI/TechIcon';
 import { CATEGORY_LABELS, readMinutes, type Insight } from '@lib/insights';
-import { InsightDataCover, posterColors } from './InsightDataCover';
-import { useInsightColors } from './insightTheme';
+import { InsightDataCover } from './InsightDataCover';
+import { ICE, INK, useInsightColors } from './insightTheme';
 
-const ORVELIS_INK = '#587EB5';
+/** White cards sit on the page with a soft shadow, never an outline. */
+export const coverLift = { boxShadow: '0 1px 2px rgba(7,8,12,0.06), 0 10px 28px rgba(7,8,12,0.07)' } as const;
 
 /** Laid out like a clip in the feed grid: 16:9 cover, title, editorial byline, an Orvelis row. */
 export function InsightCard({ insight, columns }: { insight: Insight; columns: number }) {
@@ -22,11 +23,11 @@ export function InsightCard({ insight, columns }: { insight: Insight; columns: n
                 onPress={open}
                 style={({ pressed }) => pressed && styles.pressed}
             >
-                <View style={styles.cover}>
+                <View style={[styles.cover, !c.isDark && coverLift]}>
                     <InsightDataCover insight={insight} />
-                    <View style={[styles.readTag, { backgroundColor: c.isDark ? 'rgba(217,228,255,0.1)' : 'rgba(7,8,12,0.07)' }]}>
-                        <Ionicons name="time-outline" size={12} color={posterColors('ice', c.isDark).fg} />
-                        <Text style={[styles.readTagText, { color: posterColors('ice', c.isDark).fg }]}>{readMinutes(insight)} min read</Text>
+                    <View style={[styles.readTag, { backgroundColor: c.chip }]}>
+                        <TechIcon name="history" size={13} color={c.text} strokeWidth={1.7} />
+                        <Text style={[styles.readTagText, { color: c.text }]}>{readMinutes(insight)} min read</Text>
                     </View>
                 </View>
                 <View style={styles.details}>
@@ -40,9 +41,11 @@ export function InsightCard({ insight, columns }: { insight: Insight; columns: n
             <Pressable accessibilityRole="button" accessibilityLabel={`Discuss ${insight.title} with Orvelis`}
                 onPress={() => router.push({ pathname: '/ai', params: { insight: insight.slug } })}
                 style={({ pressed }) => [styles.orvelis, pressed && styles.pressed]}>
-                <OrvelisMark size={15} color={ORVELIS_INK} />
-                <Text style={styles.orvelisLabel}>Discuss with Orvelis</Text>
-                <Ionicons name="arrow-forward" size={15} color={ORVELIS_INK} />
+                <View style={styles.orvelisChip}>
+                    <OrvelisMark size={13} color={INK} />
+                </View>
+                <Text style={[styles.orvelisLabel, { color: c.text }]}>Discuss with Orvelis</Text>
+                <TechIcon name="go" size={16} color={c.text} strokeWidth={1.7} />
             </Pressable>
         </View>
     );
@@ -60,7 +63,8 @@ const styles = StyleSheet.create({
     meta: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
     dek: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19 },
     orvelis: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 10, paddingHorizontal: 1 },
-    orvelisLabel: { flex: 1, fontSize: 11, color: ORVELIS_INK },
+    orvelisChip: { width: 24, height: 24, borderRadius: 12, backgroundColor: ICE, alignItems: 'center', justifyContent: 'center' },
+    orvelisLabel: { flex: 1, fontFamily: 'Inter_500Medium', fontSize: 12.5 },
 });
 
 /** The phone layout: a small poster beside the headline, so the list reads like a contents page. */
@@ -74,7 +78,7 @@ export function InsightRow({ insight }: { insight: Insight }) {
             onPress={() => router.push({ pathname: '/insights/[slug]', params: { slug: insight.slug } })}
             style={({ pressed }) => [rowStyles.row, pressed && styles.pressed]}
         >
-            <View style={rowStyles.thumb}>
+            <View style={[rowStyles.thumb, !c.isDark && coverLift]}>
                 <InsightDataCover insight={insight} size="mini" />
             </View>
             <View style={rowStyles.text}>

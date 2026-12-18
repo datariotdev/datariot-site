@@ -1,25 +1,25 @@
 import React, { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Insight, InsightFigure } from '@lib/insights';
-import { useInsightColors } from './insightTheme';
+import { ICE, INK, useInsightColors } from './insightTheme';
 
 /**
- * A poster made of the article's own evidence: its lead number and its figure, in the
- * platform's two colours: the logo's ice and ink. No decoration the article doesn't back up.
- * `ice` is the everyday cover; `ink` is the brighter one the featured story wears.
+ * A poster made of the article's own evidence: its lead number and its figure. Black and white:
+ * everyday covers are white cards (near-black in dark mode); the featured one is the inverted,
+ * black poster, where the logo's ice marks the story's bar. No decoration the article doesn't back up.
  */
 type Tone = 'ice' | 'ink';
-const ICE = '#D9E4FF';
-const INK = '#07080C';
 
 export function posterColors(tone: Tone, isDark: boolean) {
-    // The featured poster is the logo's ice in both themes, with ink type.
-    // Bars never go solid black: on an ice ground the story's bar is white, the rest a faint wash.
-    const onIce = { bar: '#FFFFFF', barSoft: 'rgba(7,8,12,0.1)' };
-    if (tone === 'ink') return { bg: ICE, fg: INK, soft: 'rgba(7,8,12,0.28)', muted: 'rgba(7,8,12,0.66)', ...onIce };
+    if (tone === 'ink' && !isDark) {
+        return { bg: INK, fg: '#FFFFFF', soft: 'rgba(255,255,255,0.3)', muted: 'rgba(255,255,255,0.66)', bar: ICE, barSoft: 'rgba(255,255,255,0.16)' };
+    }
+    if (tone === 'ink') {
+        return { bg: '#16181F', fg: '#FFFFFF', soft: 'rgba(255,255,255,0.26)', muted: 'rgba(255,255,255,0.62)', bar: ICE, barSoft: 'rgba(255,255,255,0.14)' };
+    }
     return isDark
-        ? { bg: '#171A23', fg: ICE, soft: 'rgba(217,228,255,0.26)', muted: 'rgba(217,228,255,0.62)', bar: ICE, barSoft: 'rgba(217,228,255,0.2)' }
-        : { bg: '#DAE6F7', fg: INK, soft: 'rgba(7,8,12,0.2)', muted: 'rgba(7,8,12,0.6)', ...onIce };
+        ? { bg: '#111318', fg: '#EEEEF0', soft: 'rgba(255,255,255,0.24)', muted: 'rgba(238,238,240,0.6)', bar: '#EEEEF0', barSoft: 'rgba(255,255,255,0.12)' }
+        : { bg: '#FFFFFF', fg: INK, soft: 'rgba(7,8,12,0.22)', muted: 'rgba(7,8,12,0.56)', bar: INK, barSoft: 'rgba(7,8,12,0.09)' };
 }
 
 export const InsightDataCover = memo(({ insight, size = 'card', tone = 'ice' }: { insight: Insight; size?: 'card' | 'hero' | 'mini'; tone?: Tone }) => {
@@ -93,7 +93,7 @@ function Figure({ figure, hero, mini = false, colors }: { figure: InsightFigure;
             {figure.bars.map(bar => <View key={bar.label} style={styles.hRow}>
                 <Text numberOfLines={1} style={[styles.hLabel, { color: c.muted }]}>{bar.label}</Text>
                 <View style={styles.hTrack}>
-                    <View style={[styles.hBar, { width: `${(bar.value / max) * 82}%`, backgroundColor: bar.highlight ? colors.bar : colors.barSoft }]} />
+                    <View style={[styles.hBar, { width: `${(bar.value / max) * 82}%`, backgroundColor: bar.highlight ? colors.bar : colors.barSoft }, !hero && styles.colThin]} />
                     <Text style={[styles.hValue, { color: bar.highlight ? ink : c.muted }]}>{bar.display}</Text>
                 </View>
             </View>)}
@@ -103,7 +103,7 @@ function Figure({ figure, hero, mini = false, colors }: { figure: InsightFigure;
     return <View style={[styles.columns, { height: hero ? 132 : mini ? 30 : 64, gap: mini ? 3 : 6 }]}>
         {figure.bars.map(bar => <View key={bar.label} style={styles.column}>
             {hero && <Text style={[styles.colValue, { color: bar.highlight ? ink : c.muted }]}>{bar.display}</Text>}
-            <View style={[styles.col, { height: `${(bar.value / max) * (hero ? 72 : 100)}%`, backgroundColor: bar.highlight ? colors.bar : colors.barSoft, borderRadius: hero ? 6 : 3 }]} />
+            <View style={[styles.col, { height: `${(bar.value / max) * (hero ? 72 : 100)}%`, backgroundColor: bar.highlight ? colors.bar : colors.barSoft }, !hero && styles.colThin]} />
             {hero && <Text numberOfLines={1} style={[styles.colLabel, { color: c.muted }]}>{bar.label.replace(/^(\d{4})–\d{4}$/, '$1')}</Text>}
         </View>)}
     </View>;
@@ -127,14 +127,15 @@ const styles = StyleSheet.create({
     source: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 15 },
     columns: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
     column: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'flex-end', gap: 5, minWidth: 0 },
-    col: { width: '100%' },
+    col: { width: '100%', maxWidth: 26, borderRadius: 999 },
+    colThin: { maxWidth: 8, borderRadius: 4, minHeight: 4 },
     colValue: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
     colLabel: { fontFamily: 'Inter_400Regular', fontSize: 9.5 },
     rows: { gap: 10 },
     hRow: { gap: 4 },
     hLabel: { fontFamily: 'Inter_400Regular', fontSize: 11 },
     hTrack: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    hBar: { height: 12, borderRadius: 4 },
+    hBar: { height: 10, borderRadius: 999 },
     hValue: { fontFamily: 'Inter_600SemiBold', fontSize: 11 },
     traces: { gap: 10 },
     traceRow: { gap: 3 },

@@ -8,7 +8,7 @@ import { Feather } from '@expo/vector-icons';
  */
 export type TechIconName =
   | 'history' | 'guide' | 'clip' | 'deep' | 'send' | 'go' | 'simple' | 'quiz' | 'new'
-  | 'home' | 'insights' | 'chat' | 'plus' | 'close';
+  | 'home' | 'insights' | 'chat' | 'plus' | 'close' | 'search' | 'check' | 'external' | 'wire';
 
 const DOT = { strokeLinecap: 'round', strokeWidth: 2.2 } as const;
 
@@ -65,12 +65,26 @@ const paths: Record<TechIconName, React.ReactNode> = {
   </>,
   plus: <path d="M12 6v12M6 12h12" />,
   close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
+  search: <>
+    <circle cx="10.5" cy="10.5" r="6" />
+    <path d="M15 15l5 5" />
+    <path d="M8 10.5h.01" {...DOT} />
+  </>,
+  check: <path d="M5 12.5l4.2 4.2L19 7" />,
+  external: <>
+    <path d="M18 13.5V20H4V6h6.5" />
+    <path d="M14 4h6v6M20 4l-8.5 8.5" />
+  </>,
+  wire: <>
+    <path d="M3 12h3.5l2-5 3.5 10 2.5-7 1.5 2H21" />
+    <path d="M21 5.5v.01" {...DOT} />
+  </>,
 };
 
 const fallback: Record<TechIconName, React.ComponentProps<typeof Feather>['name']> = {
   history: 'clock', guide: 'help-circle', clip: 'film', deep: 'share-2', send: 'arrow-up', go: 'arrow-right',
   simple: 'align-left', quiz: 'bar-chart-2', new: 'edit-3', home: 'home', insights: 'file-text', chat: 'message-square',
-  plus: 'plus', close: 'x',
+  plus: 'plus', close: 'x', search: 'search', check: 'check', external: 'external-link', wire: 'activity',
 };
 
 export function TechIcon({ name, size = 22, color, strokeWidth = 1.6 }: { name: TechIconName; size?: number; color: string; strokeWidth?: number }) {
