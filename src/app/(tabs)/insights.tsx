@@ -74,13 +74,6 @@ export default function InsightsScreen() {
     const wire = useNewsWire();
     const [now] = useState(() => new Date());
     const today = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
-    const hour = now.getHours();
-    const greeting = hour < 5 ? 'Up late?' : hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : 'Good evening.';
-    const fresh = wire.items.filter(item => now.getTime() - Date.parse(item.publishedAt) < 86_400_000).length;
-    const newsrooms = new Set(wire.items.map(item => item.source)).size;
-    const ledeRest = wire.status === 'ready'
-        ? `${fresh || wire.items.length} new stories from ${newsrooms} newsrooms today, and ${INSIGHTS.length} explainers from our editors.`
-        : wire.status === 'loading' ? 'Pulling the latest from the science wire…' : `${INSIGHTS.length} explainers from our editors, each claim labelled by how sure the science is.`;
     const isUserSearch = query.startsWith('@');
     const browsing = !query && !category;
     const userSearch = useUserSearch(query, user?.id);
@@ -135,7 +128,7 @@ export default function InsightsScreen() {
                                 )}
                             </View>
                             <Text style={[styles.lede, desktop && styles.ledeDesktop, { color: c.text }]}>
-                                {greeting}<Text style={{ color: c.faint }}> {ledeRest}</Text>
+                                Science,<Text style={{ color: c.faint }}>{desktop ? ' ' : '\n'}minus the noise.</Text>
                             </Text>
                         </View>
                         {(desktop || showSearch) && (
@@ -318,8 +311,8 @@ const styles = StyleSheet.create({
     kickerDot: { width: 4, height: 4, borderRadius: 2 },
     kickerDate: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 12, letterSpacing: 1 },
     searchButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-    lede: { fontFamily: 'Outfit_600SemiBold', fontSize: 30, lineHeight: 34, letterSpacing: -1 },
-    ledeDesktop: { fontSize: 44, lineHeight: 48, letterSpacing: -1.6 },
+    lede: { fontFamily: 'Outfit_600SemiBold', fontSize: 40, lineHeight: 42, letterSpacing: -1.6 },
+    ledeDesktop: { fontSize: 56, lineHeight: 58, letterSpacing: -2.2 },
     search: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1 },
     searchDesktop: { maxWidth: 520 },
     searchInput: { flex: 1, minWidth: 0, minHeight: 46, padding: 0, fontFamily: 'Inter_400Regular', fontSize: 14, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}) },
