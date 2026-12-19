@@ -20,8 +20,9 @@ export function orvelisPalette(dark: boolean) {
     wash: dark ? '#1F2023' : '#EDEDF0',
     field: dark ? '#1B1C1F' : '#F0F0F2',
     accent: dark ? '#AACAF1' : '#4C6A93',
-    primary: dark ? LOGO_ICE : LOGO_INK,
-    onPrimary: dark ? '#17283F' : '#FFFFFF',
+    // The logo's ice with its ink on top, the same pair as the tab bar's create button.
+    primary: LOGO_ICE,
+    onPrimary: LOGO_INK,
   };
 }
 
@@ -94,19 +95,6 @@ function Squiggle({ color }: { color: string }) {
   </View>;
 }
 
-function StartHere({ color }: { color: string }) {
-  if (Platform.OS !== 'web') return null;
-  return <View pointerEvents="none" style={styles.note}>
-    <Text style={[styles.noteText, MONO_REGULAR, { color }]}>start here</Text>
-    <View style={styles.noteArrow}>
-      <svg viewBox="0 0 88 40" width="88" height="40" fill="none" style={{ display: 'block' }}>
-        <path d="M4 4 C 10 26, 40 34, 78 26" stroke={color} strokeWidth="1.6" strokeLinecap="round" />
-        <path d="M70 20 L 79 26 L 70 32" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </View>
-  </View>;
-}
-
 /** Evidence glyphs shared with Insights: full = holds up, half = a guess, empty = opinion. */
 function Glyph({ kind, c }: { kind: 'full' | 'half' | 'none'; c: ReturnType<typeof orvelisPalette> }) {
   return <View style={[styles.glyph, kind === 'none' ? { borderWidth: 2, borderColor: c.faint } : { backgroundColor: c.wash }]}>
@@ -175,7 +163,6 @@ export function OrvelisWelcome({ dark, compact, short = false, composer, context
         {composer && <View style={styles.inlineComposer}>{composer}</View>}
       </View>
       {!compact && <View style={[styles.replies, short && styles.repliesShort]}>
-        {!context && <StartHere color={c.faint} />}
         {replies.map((reply, index) => {
           const main = index === 0 && !context;
           const fg = main ? c.onPrimary : c.ink;
@@ -236,9 +223,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20, borderTopRightRadius: 20, borderBottomLeftRadius: 20, borderBottomRightRadius: 6 },
   replyText: { fontFamily: 'Inter_500Medium', fontSize: 15, letterSpacing: -.15 },
   replyNote: { fontSize: 12.5, opacity: .65 },
-  note: { position: 'absolute', left: 0, top: -8, width: 120 },
-  noteText: { fontSize: 13, letterSpacing: .2 },
-  noteArrow: { marginLeft: 30, marginTop: 2 },
   copy: { flex: 1, gap: 2 },
   detail: { fontSize: 13, lineHeight: 19, fontFamily: 'Inter_400Regular' },
   step: { flexDirection: 'row', gap: 14, paddingVertical: 10 },
