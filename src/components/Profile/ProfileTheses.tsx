@@ -5,8 +5,10 @@ import { useRouter } from 'expo-router';
 import { usePalette } from '../../design-system/palette';
 import { navigationColors } from '../Navigation/navigationColors';
 import { ProfileEmptyState } from './ProfileEmptyState';
-import { BalanceMeter, balanceVerdict } from '../Debate/BalanceMeter';
+import { BalanceMeter } from '../Debate/BalanceMeter';
 import type { Post } from '../../lib/supabase/hooks/usePosts';
+
+const PROMPTS = ['What do most people get wrong?', 'A belief you would defend on camera…', 'What did a video leave out?', 'An idea that changed your mind…'];
 
 export function ProfileTheses({ posts, loading, onDelete }: { posts: Post[]; loading: boolean; onDelete: (id: string) => void }) {
     const p = usePalette();
@@ -17,35 +19,42 @@ export function ProfileTheses({ posts, loading, onDelete }: { posts: Post[]; loa
     const sorted = useMemo(() => [...posts].sort((a, b) => sort === 'discussed' ? b.comments - a.comments : Date.parse(b.createdAt) - Date.parse(a.createdAt)), [posts, sort]);
     const totals = useMemo(() => posts.reduce((t, post) => ({ replies: t.replies + post.comments, likes: t.likes + post.likes }), { replies: 0, likes: 0 }), [posts]);
     const create = (thesis = '') => router.push({ pathname: '/publish', params: { thesis } });
+    const [prompt] = useState(() => PROMPTS[Math.floor(Date.now() / 86400000) % PROMPTS.length]);
+    const onInk = p.isDark ? colors.createInk : '#FFFFFF';
     return <View style={{ paddingBottom: 20 }}>
         {posts.length > 0 ? <>
-            <View style={s.heading}>
-                <View style={s.inline}>
-                    <Text accessibilityRole="header" style={[s.title, { color: p.text, fontFamily: p.fonts.semibold }]}>Your theses</Text>
-                    <View style={[s.count, { backgroundColor: colors.selection }]}>
-                        <Text style={{ color: colors.ink, fontFamily: p.fonts.semibold, fontSize: 13 }}>{posts.length}</Text>
-                    </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Write a thesis" onPress={() => create()}
+                style={({ pressed }) => [s.composer, { backgroundColor: p.card }, pressed && s.pressed]}>
+                <View style={[s.composerIcon, { backgroundColor: colors.selection }]}><TechIcon name="pen" size={17} color={colors.ink} /></View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[s.meta, { color: p.faint, fontSize: 10 }]}>NEW THESIS</Text>
+                    <Text numberOfLines={1} style={{ color: p.sub, fontFamily: p.fonts.regular, fontSize: 15, marginTop: 2 }}>{prompt}</Text>
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Write a thesis" onPress={() => create()}
-                    style={({ pressed }) => [s.button, { backgroundColor: pressed ? colors.createActive : colors.create }]}>
-                    <TechIcon name="pen" size={16} color={colors.createInk} />
-                    <Text style={{ color: colors.createInk, fontFamily: p.fonts.semibold, fontSize: 14 }}>Write a thesis</Text>
-                </Pressable>
+                <View style={[s.composerGo, { backgroundColor: colors.ink }]}><TechIcon name="go" size={17} color={onInk} strokeWidth={1.9} /></View>
+            </Pressable>
+
+            <View style={s.readouts}>
+                {[['THESES', posts.length], ['REPLIES', totals.replies], ['LIKES', totals.likes]].map(([label, value], i) => (
+                    <View key={label} style={[s.readout, i > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: p.border, paddingLeft: 16 }]}>
+                        <Text style={[s.readoutValue, { color: p.text }]}>{Number(value).toLocaleString()}</Text>
+                        <Text style={[s.meta, { color: p.faint, fontSize: 10 }]}>{label}</Text>
+                    </View>
+                ))}
             </View>
-            <Text style={[s.meta, { color: p.faint, marginTop: 4 }]}>{posts.length} {posts.length === 1 ? 'THESIS' : 'THESES'} · {totals.replies} REPLIES · {totals.likes} LIKES</Text>
-            <View style={[s.filters, { borderBottomColor: p.border }]}>
-                {(['latest', 'discussed'] as const).map(key => {
-                    const selected = sort === key;
-                    const color = selected ? p.text : p.faint;
-                    return <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSort(key)}
-                        style={({ pressed }) => [s.sort, pressed && s.pressed]}>
-                        <TechIcon name={key === 'latest' ? 'clock' : 'reply'} color={color} size={15} />
-                        <Text style={{ color, fontFamily: selected ? p.fonts.semibold : p.fonts.medium, fontSize: 13 }}>
-                            {key === 'latest' ? 'Latest' : 'Most discussed'}
-                        </Text>
-                        {selected && <View style={[s.sortLine, { backgroundColor: colors.ink }]} />}
-                    </Pressable>;
-                })}
+
+            <View style={s.listHead}>
+                <Text accessibilityRole="header" style={[s.title, { color: p.text, fontFamily: p.fonts.semibold }]}>Your theses</Text>
+                <View style={[s.toggle, { backgroundColor: p.soft }]}>
+                    {(['latest', 'discussed'] as const).map(key => {
+                        const selected = sort === key;
+                        return <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSort(key)}
+                            style={[s.toggleItem, selected && { backgroundColor: p.card }]}>
+                            <Text style={{ color: selected ? p.text : p.sub, fontFamily: selected ? p.fonts.semibold : p.fonts.medium, fontSize: 12.5 }}>
+                                {key === 'latest' ? 'Latest' : 'Discussed'}
+                            </Text>
+                        </Pressable>;
+                    })}
+                </View>
             </View>
         </> : !loading && <ProfileEmptyState tab="posts" onPress={() => create()} />}
         {sorted.map(post => {
@@ -53,30 +62,29 @@ export function ProfileTheses({ posts, loading, onDelete }: { posts: Post[]; loa
             const hasSignals = !!score && score.forScore + score.againstScore > 0;
             const date = new Date(post.createdAt);
             const valid = !Number.isNaN(date.getTime());
-            const status = post.comments === 0 ? 'AWAITING FIRST REPLY' : hasSignals ? balanceVerdict(score!.forPercentage) : 'OPEN';
             return <Pressable key={post.id} accessibilityRole="button" accessibilityLabel="Open thesis discussion" onPress={() => router.push(`/debate/${post.id}`)}
                 style={({ pressed }) => [s.card, { backgroundColor: p.card }, pressed && s.pressed]}>
-                <View style={s.main}>
-                    <View style={s.cardTop}>
-                        <View style={[s.statusDot, { backgroundColor: post.comments === 0 ? p.faint : colors.ink }]} />
-                        <Text numberOfLines={1} style={[s.meta, { color: p.sub, flexShrink: 1 }]}>{status}</Text>
-                        {valid && <Text style={[s.meta, { color: p.faint, marginLeft: 'auto' }]}>{date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase()}</Text>}
-                        <Pressable accessibilityRole="button" accessibilityLabel="Delete thesis" onPress={() => onDelete(post.id)} hitSlop={6}
-                            style={({ pressed }) => [s.delete, pressed && { backgroundColor: p.soft }]}>
-                            <TechIcon name="trash" size={16} color={p.faint} />
-                        </Pressable>
-                    </View>
-                    <Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 18, lineHeight: 24, letterSpacing: -0.3 }}>{post.content}</Text>
-                    {!!post.imageUrl && <Image source={{ uri: post.imageUrl }} resizeMode="cover" style={{ width: '100%', height: 170, borderRadius: 12, marginTop: 12 }} />}
-                    {hasSignals && <View style={{ marginTop: 14 }}><BalanceMeter compact forShare={score!.forPercentage} forLabel="SUPPORT" againstLabel="CHALLENGE" caption="" /></View>}
-                    <View style={s.footer}>
-                        <View style={s.inline}><TechIcon name="reply" size={15} color={p.sub} /><Text style={[s.meta, { color: p.sub }]}>{post.comments.toLocaleString()}</Text></View>
-                        <View style={s.inline}><TechIcon name="spark" size={14} color={p.sub} filled /><Text style={[s.meta, { color: p.sub }]}>{post.likes.toLocaleString()}</Text></View>
-                        {post.isAiAssisted && <Text style={[s.meta, { color: p.faint }]}>ORVELIS</Text>}
-                        <View style={[s.inline, { marginLeft: 'auto' }]}>
-                            <Text style={{ color: colors.ink, fontFamily: p.fonts.semibold, fontSize: 13 }}>Discuss</Text>
-                            <TechIcon name="out" size={15} color={colors.ink} strokeWidth={1.9} />
-                        </View>
+                <View style={s.cardTop}>
+                    <TechIcon name="quote" size={22} color={colors.ink} />
+                    {valid && <Text style={[s.meta, { color: p.faint, marginLeft: 'auto' }]}>{date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()}</Text>}
+                    <Pressable accessibilityRole="button" accessibilityLabel="Delete thesis" onPress={() => onDelete(post.id)} hitSlop={6}
+                        style={({ pressed }) => [s.delete, !valid && { marginLeft: 'auto' }, pressed && { backgroundColor: p.soft }]}>
+                        <TechIcon name="trash" size={16} color={p.faint} />
+                    </Pressable>
+                </View>
+                <Text style={[s.thesis, { color: p.text, fontFamily: p.fonts.semibold }]}>{post.content}</Text>
+                {!!post.imageUrl && <Image source={{ uri: post.imageUrl }} resizeMode="cover" style={s.image} />}
+                <View style={{ marginTop: 16 }}>
+                    <BalanceMeter compact forShare={hasSignals ? score!.forPercentage : null} forLabel="SUPPORT" againstLabel="CHALLENGE"
+                        caption={hasSignals ? undefined : post.comments ? 'NO VOTES ON ARGUMENTS YET' : 'WAITING FOR THE FIRST ARGUMENT'} />
+                </View>
+                <View style={s.footer}>
+                    <View style={s.inline}><TechIcon name="reply" size={15} color={p.sub} /><Text style={[s.meta, { color: p.sub }]}>{post.comments.toLocaleString()}</Text></View>
+                    <View style={s.inline}><TechIcon name="spark" size={14} color={p.sub} filled /><Text style={[s.meta, { color: p.sub }]}>{post.likes.toLocaleString()}</Text></View>
+                    {post.isAiAssisted && <Text style={[s.meta, { color: p.faint }]}>ORVELIS</Text>}
+                    <View style={[s.discuss, { backgroundColor: p.soft }]}>
+                        <Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 13 }}>Discuss</Text>
+                        <TechIcon name="out" size={14} color={p.text} strokeWidth={1.9} />
                     </View>
                 </View>
             </Pressable>;
@@ -94,20 +102,24 @@ export function ProfileTheses({ posts, loading, onDelete }: { posts: Post[]; loa
     </View>;
 }
 const s = StyleSheet.create({
-    heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 16 },
-    title: { fontSize: 21, lineHeight: 27, letterSpacing: -0.5 },
-    count: { minWidth: 24, minHeight: 24, borderRadius: 12, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center' },
-    button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 15, minHeight: 42, borderRadius: 24 },
-    filters: { flexDirection: 'row', gap: 18, marginTop: 12, marginBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth },
-    sort: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 },
-    sortLine: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 2 },
-    pressed: { opacity: 0.65 },
-    card: { borderRadius: 20, marginBottom: 12 },
-    main: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4 },
-    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 36 },
-    statusDot: { width: 6, height: 6, borderRadius: 3 },
-    delete: { height: 32, width: 32, marginLeft: 4, marginRight: -6, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    footer: { marginTop: 12, paddingVertical: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 },
+    composer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 12, paddingLeft: 12, borderRadius: 20 },
+    composerIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+    composerGo: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+    readouts: { flexDirection: 'row', marginTop: 18, paddingHorizontal: 4 },
+    readout: { flex: 1, gap: 2 },
+    readoutValue: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 26, lineHeight: 30, letterSpacing: -1 },
+    listHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 24, marginBottom: 12 },
+    title: { fontSize: 20, lineHeight: 26, letterSpacing: -0.4 },
+    toggle: { flexDirection: 'row', padding: 3, borderRadius: 16 },
+    toggleItem: { height: 28, paddingHorizontal: 12, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+    pressed: { opacity: 0.7 },
+    card: { borderRadius: 22, marginBottom: 12, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 12 },
+    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 },
+    delete: { height: 32, width: 32, marginRight: -8, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+    thesis: { fontSize: 20, lineHeight: 27, letterSpacing: -0.4, marginTop: 8 },
+    image: { width: '100%', height: 170, borderRadius: 14, marginTop: 12 },
+    footer: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 },
+    discuss: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 13, borderRadius: 16, marginLeft: 'auto' },
     inline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     meta: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 11, letterSpacing: 0.9 },
     prompt: { flexDirection: 'row', gap: 15, alignItems: 'center', minHeight: 54, paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth },
