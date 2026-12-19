@@ -1,12 +1,12 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { TechIcon } from '../UI/TechIcon';
 import { usePalette } from '../../design-system/palette';
 
 const tabs = [
-    { key: 'videos', label: 'Videos', icon: 'play-circle-outline', selected: 'play-circle' },
-    { key: 'posts', label: 'Theses', icon: 'note-text-outline', selected: 'note-text' },
-    { key: 'saved', label: 'Saved', icon: 'bookmark-multiple-outline', selected: 'bookmark-multiple' },
+    { key: 'videos', label: 'Videos', icon: 'play' },
+    { key: 'posts', label: 'Theses', icon: 'thesis' },
+    { key: 'saved', label: 'Saved', icon: 'bookmark' },
 ] as const;
 
 export type ProfileTab = typeof tabs[number]['key'];
@@ -30,7 +30,7 @@ export function ProfileTabs({ active, onChange, compact, showSaved = true }: Pro
                     <Pressable key={tab.key} accessibilityRole="tab" accessibilityLabel={tab.label}
                         accessibilityState={{ selected }} onPress={() => onChange(tab.key)}
                         style={({ pressed }) => [s.tab, compact && s.stretch, pressed && { opacity: 0.6 }]}>
-                        <MaterialCommunityIcons name={selected ? tab.selected : tab.icon} size={19} color={color} />
+                        <TechIcon name={tab.icon} size={19} color={color} strokeWidth={selected ? 1.9 : 1.6} />
                         <Text style={{ color, fontFamily: selected ? p.fonts.semibold : p.fonts.medium,
                             fontSize: 14, letterSpacing: -0.1, flexShrink: 1 }}>{tab.label}</Text>
                         {selected && <View style={[s.indicator, compact && s.indicatorFull, { backgroundColor: p.text }]} />}

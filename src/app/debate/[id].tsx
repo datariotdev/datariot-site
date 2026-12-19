@@ -1,45 +1,34 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, FlatList, TextInput, KeyboardAvoidingView, Platform, Pressable, ActivityIndicator, Image, Alert } from 'react-native';
-import { BlurView } from 'expo-blur';
+import React, { useState, useMemo } from 'react';
+import { View, Text, StyleSheet, FlatList, TextInput, KeyboardAvoidingView, Platform, Pressable, ActivityIndicator, Image, Alert, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter, Stack, useFocusEffect } from 'expo-router';
 import { useAuth } from '@lib/supabase/hooks/useAuth';
 import { supabase } from '@lib/supabase/client';
-import { useTheme } from '../../components/Theme/ThemeProvider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DebateCard } from '@components/Debate/DebateCard';
 import { Post } from '@lib/supabase/hooks/usePosts';
 import { useDebateArguments, Argument } from '@lib/supabase/hooks/useDebateArguments';
-import { Ionicons } from '@expo/vector-icons';
+import { usePalette } from '../../design-system/palette';
+import { LOGO_INK, navigationColors } from '../../components/Navigation/navigationColors';
+import { TechIcon } from '../../components/UI/TechIcon';
+
+const TECH = 'SpaceGrotesk_500Medium';
 
 const VoteButton = ({ isVoted, score, onPress }: { isVoted: boolean; score: number; onPress: () => void }) => {
-    const { theme, mode } = useTheme();
-    const isDark = mode === 'dark';
+    const p = usePalette();
+    const ink = navigationColors(p.isDark).ink;
     const scale = useSharedValue(1);
-
     const handlePress = () => {
-        scale.value = withSequence(
-            withTiming(1.2, { duration: 100 }),
-            withSpring(1)
-        );
+        scale.value = withSequence(withTiming(1.2, { duration: 100 }), withSpring(1));
         onPress();
     };
-
-    const animatedStyle = useAnimatedStyle(() => ({
-        transform: [{ scale: scale.value }]
-    }));
-
+    const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+    const color = isVoted ? ink : p.sub;
     return (
-        <Pressable
-            style={[styles.voteButton, isVoted && { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)' }]}
-            onPress={handlePress}
-        >
-            <Animated.View style={[styles.voteIconContainer, animatedStyle]}>
-                <Ionicons name={isVoted ? "bulb" : "bulb-outline"} size={16} color={isVoted ? "#D9E4FF" : theme.colors.text.secondary} />
-            </Animated.View>
-            <Text style={[styles.voteText, { color: isVoted ? "#D9E4FF" : theme.colors.text.secondary }]}>
-                {score} Reputation
-            </Text>
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: isVoted }} accessibilityLabel="Strong argument"
+            style={({ pressed }) => [styles.chip, isVoted && { backgroundColor: p.soft }, pressed && { opacity: 0.6 }]} onPress={handlePress}>
+            <Animated.View style={animatedStyle}><TechIcon name="bulb" size={16} color={color} filled={isVoted} strokeWidth={isVoted ? 1.4 : 1.6} /></Animated.View>
+            <Text style={[styles.chipText, { color, fontFamily: p.fonts.medium }]}>{score}</Text>
         </Pressable>
     );
 };
@@ -48,8 +37,10 @@ export default function DebateThreadScreen() {
     const { id } = useLocalSearchParams();
     const router = useRouter();
     const { user } = useAuth();
-    const { theme, mode } = useTheme();
-    const isDark = mode === 'dark';
+    const p = usePalette();
+    const ink = navigationColors(p.isDark).ink;
+    const onInk = p.isDark ? LOGO_INK : '#FFFFFF';
+    const { width } = useWindowDimensions();
     const insets = useSafeAreaInsets();
 
     const [post, setPost] = useState<Post | null>(null);
@@ -198,274 +189,220 @@ export default function DebateThreadScreen() {
         return { forCount, againstCount, forScore, againstScore, forPercentage };
     }, [argumentsList]);
 
-    const forPercentageAnim = useSharedValue(50);
-    useEffect(() => {
-        forPercentageAnim.value = withSpring(stats.forPercentage, { damping: 15 });
-    }, [stats.forPercentage]);
+    const forShare = Math.round(stats.forPercentage);
 
-    const forStyle = useAnimatedStyle(() => ({
-        width: `${forPercentageAnim.value}%`
-    }));
-
-    const againstStyle = useAnimatedStyle(() => ({
-        width: `${100 - forPercentageAnim.value}%`
-    }));
+    const sideColor = (side: Argument['side']) => side === 'FOR' ? ink : p.faint;
 
     const renderArgument = ({ item }: { item: Argument }) => {
-        const isFor = item.side === 'FOR';
-        const colorMain = isFor ? "#D9E4FF" : "#FFFFFF";
-        const bgLabel = isFor ? 'rgba(217, 228, 255, 0.15)' : 'rgba(255, 255, 255, 0.15)';
-
+        const color = sideColor(item.side);
         return (
-            <View style={[styles.argumentCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : '#FFF' }]}>
-                {/* Left Line Indicator */}
-                <View style={[styles.sideIndicator, { backgroundColor: colorMain }]} />
-
-                <View style={styles.argumentContent}>
-                    <View style={styles.argHeader}>
-                        <View style={styles.argAuthorRow}>
-                            {item.authorAvatar ? (
-                                <Image source={{ uri: item.authorAvatar }} style={styles.argAvatarImage} />
-                            ) : (
-                                <View style={[styles.argAvatar, { backgroundColor: isDark ? '#333' : '#E5E5E5' }]}>
-                                    <Text style={{ fontSize: 12, fontWeight: 'bold', color: theme.colors.text.primary }}>{item.authorName[0].toUpperCase()}</Text>
-                                </View>
-                            )}
-                            <Text style={[styles.argAuthorName, { color: theme.colors.text.primary }]}>{item.authorName}</Text>
-                            <View style={[styles.sideBadge, { backgroundColor: bgLabel }]}>
-                                <Text style={[styles.sideBadgeText, { color: colorMain }]}>{item.side}</Text>
-                            </View>
-                        </View>
-
-                        <View style={styles.argHeaderRight}>
-                            <Text style={styles.argDate}>{item.timestamp}</Text>
-                            {user && item.authorId === user.id && (
-                                <Pressable
-                                    onPress={() => {
-                                        Alert.alert("Delete Argument", "Are you sure you want to delete your argument?", [
-                                            { text: "Cancel", style: "cancel" },
-                                            { text: "Delete", style: "destructive", onPress: () => deleteArgument(item.id) }
-                                        ]);
-                                    }}
-                                    style={({ pressed }) => [styles.argDeleteBtn, pressed && { opacity: 0.6 }]}
-                                >
-                                    <Ionicons name="trash-bin-outline" size={16} color="#EF4444" />
-                                </Pressable>
-                            )}
-                        </View>
-                    </View>
-
-                    <Text style={[styles.argText, { color: theme.colors.text.primary }]}>{item.content}</Text>
-
-                    {item.videoUrl && (
-                        <View style={styles.argVideoContainer}>
-                            <Image
-                                source={{ uri: item.videoUrl.replace('.mp4', '.jpg') }}
-                                style={styles.argVideoThumbnail}
-                            />
-                            <View style={styles.playOverlay}>
-                                <Ionicons name="play" size={24} color="#FFF" />
-                            </View>
-                        </View>
-                    )}
-
-                    <View style={styles.argFooter}>
-                        <VoteButton
-                            isVoted={item.isVoted}
-                            score={item.strength}
-                            onPress={() => toggleVoteArgument(item.id)}
-                        />
-                        <Pressable style={styles.replyBtn} onPress={() => handleReply(item)}>
-                            <Ionicons name="chatbubble-outline" size={14} color={theme.colors.text.secondary} />
-                            <Text style={[styles.replyBtnText, { color: theme.colors.text.secondary }]}>Reply</Text>
+            <View style={[styles.argumentCard, { backgroundColor: p.card, borderColor: p.border }]}>
+                <View style={[styles.sideIndicator, { backgroundColor: color }]} />
+                <View style={styles.argHeader}>
+                    {item.authorAvatar
+                        ? <Image source={{ uri: item.authorAvatar }} style={styles.argAvatar} />
+                        : <View style={[styles.argAvatar, { backgroundColor: p.soft }]}>
+                            <Text style={{ fontSize: 11, fontFamily: p.fonts.semibold, color: p.text }}>{(item.authorName?.[0] ?? '?').toUpperCase()}</Text>
+                        </View>}
+                    <Text numberOfLines={1} style={[styles.argAuthorName, { color: p.text, fontFamily: p.fonts.semibold }]}>{item.authorName}</Text>
+                    <Text style={[styles.meta, { color: item.side === 'FOR' ? ink : p.sub }]}>{item.side}</Text>
+                    <Text numberOfLines={1} style={[styles.meta, styles.argDate, { color: p.faint }]}>{item.timestamp}</Text>
+                    {user && item.authorId === user.id && (
+                        <Pressable accessibilityRole="button" accessibilityLabel="Delete argument"
+                            onPress={() => Alert.alert('Delete argument', 'Are you sure you want to delete your argument?', [
+                                { text: 'Cancel', style: 'cancel' },
+                                { text: 'Delete', style: 'destructive', onPress: () => deleteArgument(item.id) },
+                            ])}
+                            style={({ pressed }) => [styles.argDeleteBtn, pressed && { backgroundColor: p.soft }]}>
+                            <TechIcon name="trash" size={15} color={p.faint} />
                         </Pressable>
+                    )}
+                </View>
+
+                <Text style={[styles.argText, { color: p.text, fontFamily: p.fonts.regular }]}>{item.content}</Text>
+
+                {item.videoUrl && (
+                    <View style={[styles.argVideoContainer, { backgroundColor: p.soft }]}>
+                        <Image source={{ uri: item.videoUrl.replace('.mp4', '.jpg') }} style={styles.argVideoThumbnail} />
+                        <View style={styles.playOverlay}><TechIcon name="play" size={28} color="#FFFFFF" /></View>
                     </View>
+                )}
+
+                <View style={styles.argFooter}>
+                    <VoteButton isVoted={item.isVoted} score={item.strength} onPress={() => toggleVoteArgument(item.id)} />
+                    <Pressable accessibilityRole="button" style={({ pressed }) => [styles.chip, pressed && { opacity: 0.6 }]} onPress={() => handleReply(item)}>
+                        <TechIcon name="reply" size={15} color={p.sub} />
+                        <Text style={[styles.chipText, { color: p.sub, fontFamily: p.fonts.medium }]}>Reply</Text>
+                    </Pressable>
                 </View>
             </View>
         );
     };
 
+    const header = (
+        <View style={styles.listHeader}>
+            {loadingPost ? (
+                <ActivityIndicator color={ink} style={{ marginVertical: 40 }} />
+            ) : post ? (
+                <View>
+                    <DebateCard item={post} isOwnPost={post.userId === user?.id}
+                        onDelete={post.userId === user?.id ? confirmDeletePost : undefined} />
+                    {deleting && <ActivityIndicator color={p.danger} style={{ marginTop: 8 }} />}
+
+                    {argumentsList.length > 0 && (
+                        <View style={[styles.statsContainer, { backgroundColor: p.card, borderColor: p.border }]}>
+                            <View style={styles.between}>
+                                <Text style={[styles.meta, { color: p.faint }]}>LOGIC BALANCE</Text>
+                                <Text style={[styles.meta, { color: p.faint }]}>{stats.forScore + stats.againstScore} PTS</Text>
+                            </View>
+                            <View style={styles.between}>
+                                <Text style={[styles.bigScore, { color: ink }]}>{forShare}<Text style={styles.bigUnit}>%</Text></Text>
+                                <Text style={[styles.bigScore, { color: p.sub }]}>{100 - forShare}<Text style={styles.bigUnit}>%</Text></Text>
+                            </View>
+                            <View style={styles.segments}>
+                                {Array.from({ length: 20 }, (_, i) => (
+                                    <View key={i} style={[styles.segment, { backgroundColor: i < Math.round(forShare / 5) ? ink : p.soft }]} />
+                                ))}
+                            </View>
+                            <View style={styles.between}>
+                                <Text style={[styles.meta, { color: p.sub }]}>FOR · {stats.forCount}</Text>
+                                <Text style={[styles.meta, { color: p.sub }]}>{stats.againstCount} · AGAINST</Text>
+                            </View>
+                        </View>
+                    )}
+                </View>
+            ) : (
+                <Text style={[styles.errorText, { color: p.sub, fontFamily: p.fonts.regular }]}>Thesis not found.</Text>
+            )}
+            <View style={styles.sectionTitleRow}>
+                <Text style={[styles.sectionTitle, { color: p.text, fontFamily: p.fonts.semibold }]}>Arguments</Text>
+                <View style={[styles.argCountBadge, { backgroundColor: p.soft }]}>
+                    <Text style={{ color: p.sub, fontFamily: p.fonts.semibold, fontSize: 12 }}>{argumentsList.length}</Text>
+                </View>
+                <Text style={[styles.meta, { color: p.faint, marginLeft: 'auto' }]}>BY STRENGTH</Text>
+            </View>
+        </View>
+    );
+
+    const empty = !loading ? (
+        <View style={[styles.empty, { borderColor: p.border }]}>
+            <TechIcon name="reply" size={22} color={p.faint} />
+            <Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 15 }}>No arguments yet</Text>
+            <Text style={{ color: p.sub, fontFamily: p.fonts.regular, fontSize: 13, textAlign: 'center' }}>Pick a side below and make the first case.</Text>
+        </View>
+    ) : <ActivityIndicator color={ink} style={{ marginVertical: 30 }} />;
+
+    const openVideo = (side: 'FOR' | 'AGAINST') => router.push({ pathname: '/(tabs)/create', params: { debateId: id, side } });
+    const narrow = width < 370;
+    const canSend = !!newArgument.trim() && !posting;
+
     return (
-        <KeyboardAvoidingView
-            style={[styles.container, { backgroundColor: theme.colors.background.primary }]}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
-        >
+        <KeyboardAvoidingView style={[styles.container, { backgroundColor: p.bg }]}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
             <Stack.Screen options={{ headerShown: false }} />
 
-            {/* Header */}
-            <View style={[styles.header, { paddingTop: insets.top + 10, borderBottomColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' }]}>
-                <Pressable onPress={() => router.back()} style={styles.backButton}>
-                    <Ionicons name="arrow-back" size={24} color={theme.colors.text.primary} />
+            <View style={[styles.header, { paddingTop: insets.top + 6, borderBottomColor: p.border }]}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()}
+                    style={({ pressed }) => [styles.iconButton, { marginLeft: -8 }, pressed && { backgroundColor: p.soft }]}>
+                    <TechIcon name="back" size={22} color={p.text} />
                 </Pressable>
-                <Text style={[styles.headerTitle, { color: theme.colors.text.primary }]}>Debate Thread</Text>
-                {post && (
-                    <Pressable onPress={handleLikePost} style={styles.headerLikeBtn}>
-                        <Text style={{ fontSize: 18, color: post.isLiked ? "#D9E4FF" : theme.colors.text.secondary }}>✦</Text>
-                        <Text style={[styles.headerLikeCount, { color: post.isLiked ? "#D9E4FF" : theme.colors.text.secondary }]}>{post.likes}</Text>
+                <View style={styles.headerCenter}>
+                    <Text style={[styles.headerTitle, { color: p.text, fontFamily: p.fonts.semibold }]}>Debate</Text>
+                    <Text style={[styles.meta, { color: p.faint }]}>{argumentsList.length} {argumentsList.length === 1 ? 'ARGUMENT' : 'ARGUMENTS'}</Text>
+                </View>
+                {post ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel={post.isLiked ? 'Unlike thesis' : 'Like thesis'} accessibilityState={{ selected: post.isLiked }}
+                        onPress={handleLikePost}
+                        style={({ pressed }) => [styles.likeButton, { borderColor: post.isLiked ? ink : p.border, backgroundColor: post.isLiked ? p.soft : 'transparent' }, pressed && { opacity: 0.6 }]}>
+                        <TechIcon name="spark" size={15} color={post.isLiked ? ink : p.sub} filled={post.isLiked} />
+                        <Text style={{ color: post.isLiked ? ink : p.sub, fontFamily: p.fonts.semibold, fontSize: 13 }}>{post.likes}</Text>
                     </Pressable>
-                )}
-                {!post && <View style={{ width: 40 }} />}
+                ) : <View style={{ width: 40 }} />}
             </View>
 
             <FlatList
                 data={argumentsList}
                 keyExtractor={item => item.id}
                 renderItem={renderArgument}
-                contentContainerStyle={[styles.listContent, { paddingBottom: 140 }]}
-                ListHeaderComponent={() => (
-                    <View style={styles.listHeader}>
-                        {loadingPost ? (
-                            <ActivityIndicator color="#D9E4FF" />
-                        ) : post ? (
-                            <View>
-                                <DebateCard
-                                    item={post}
-                                    isOwnPost={post.userId === user?.id}
-                                    onDelete={post.userId === user?.id ? confirmDeletePost : undefined}
-                                />
-                                {deleting && <ActivityIndicator color="#EF4444" style={{ marginTop: 8 }} />}
-
-                                {/* Stats Bar */}
-                                {argumentsList.length > 0 && (
-                                    <View style={[styles.statsContainer, { backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : '#FFF' }]}>
-                                        <Text style={[styles.statsTitle, { color: theme.colors.text.primary }]}>Logic Balance</Text>
-
-                                        <View style={styles.statsBarRow}>
-                                            <Text style={[styles.statsCount, { color: '#D9E4FF', width: 40 }]}>{stats.forScore}</Text>
-
-                                            <View style={styles.progressBarContainer}>
-                                                <Animated.View style={[styles.progressBarFillFor, forStyle]} />
-                                                <Animated.View style={[styles.progressBarFillAgainst, againstStyle]} />
-                                            </View>
-
-                                            <Text style={[styles.statsCount, { color: '#FFFFFF', textAlign: 'right', width: 40 }]}>{stats.againstScore}</Text>
-                                        </View>
-
-                                        <View style={styles.statsLabelRow}>
-                                            <Text style={[styles.statsLabel, { color: theme.colors.text.secondary }]}>FOR ({stats.forCount})</Text>
-                                            <Text style={[styles.statsLabel, { color: theme.colors.text.secondary }]}>AGAINST ({stats.againstCount})</Text>
-                                        </View>
-                                    </View>
-                                )}
-                            </View>
-                        ) : (
-                            <Text style={[styles.errorText, { color: theme.colors.text.secondary }]}>Thesis not found.</Text>
-                        )}
-                        <View style={styles.sectionTitleRow}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                                <Text style={[styles.sectionTitle, { color: theme.colors.text.primary }]}>Arguments</Text>
-                                <View style={[styles.argCountBadge, { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)' }]}>
-                                    <Text style={[styles.argCountText, { color: theme.colors.text.secondary }]}>{argumentsList.length}</Text>
-                                </View>
-                            </View>
-                            <Text style={styles.sortText}>BY STRENGTH</Text>
-                        </View>
-                    </View>
-                )}
-                ListEmptyComponent={() => (
-                    !loading && <Text style={[styles.emptyText, { color: theme.colors.text.secondary }]}>No arguments yet. Be the first to logic test this.</Text>
-                )}
+                style={{ flex: 1 }}
+                contentContainerStyle={[styles.listContent, { paddingBottom: 190 + insets.bottom }]}
+                ListHeaderComponent={header}
+                ListEmptyComponent={empty}
             />
 
-            {/* Input Bar */}
-            <View style={[
-                styles.inputWrapper,
-                { borderTopColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' }
-            ]}>
-                <BlurView
-                    intensity={Platform.OS === 'ios' ? 80 : 100}
-                    tint={isDark ? 'dark' : 'light'}
-                    style={[
-                        styles.inputContainer,
-                        {
-                            paddingBottom: Platform.OS === 'ios' ? Math.max(insets.bottom, 16) : 16 + insets.bottom
-                        }
-                    ]}
-                >
+            <View style={[styles.dock, { backgroundColor: p.bg, borderTopColor: p.border, paddingBottom: 12 + insets.bottom }]}>
+                <View style={styles.dockInner}>
                     {selectedSide === null ? (
-                        <View style={styles.sideSelector}>
-                            <Text style={[styles.promptText, { color: theme.colors.text.primary }]}>Take a stance:</Text>
+                        <>
+                            <Text style={[styles.meta, { color: p.faint, marginBottom: 10 }]}>TAKE A STANCE</Text>
                             <View style={styles.stanceButtons}>
-                                <Pressable style={[styles.stanceBtn, { backgroundColor: 'rgba(217, 228, 255, 0.15)' }]} onPress={() => setSelectedSide('FOR')}>
-                                    <Text style={[styles.stanceBtnText, { color: '#D9E4FF' }]}>Argue FOR</Text>
+                                <Pressable accessibilityRole="button" accessibilityLabel="Argue for" onPress={() => setSelectedSide('FOR')}
+                                    style={({ pressed }) => [styles.stanceBtn, { backgroundColor: ink }, pressed && { opacity: 0.8 }]}>
+                                    <TechIcon name="check" size={17} color={onInk} strokeWidth={2} />
+                                    <Text style={[styles.stanceText, { color: onInk, fontFamily: p.fonts.semibold }]}>Argue for</Text>
                                 </Pressable>
-                                <Pressable style={[styles.stanceBtn, { backgroundColor: 'rgba(255, 255, 255, 0.15)' }]} onPress={() => setSelectedSide('AGAINST')}>
-                                    <Text style={[styles.stanceBtnText, { color: '#FFFFFF' }]}>Argue AGAINST</Text>
-                                </Pressable>
-                            </View>
-
-                            <View style={styles.videoResponseRow}>
-                                <Pressable
-                                    style={styles.videoResponseBtn}
-                                    onPress={() => router.push({
-                                        pathname: '/(tabs)/create',
-                                        params: { debateId: id, side: 'FOR' }
-                                    })}
-                                >
-                                    <Ionicons name="videocam" size={16} color="#D9E4FF" />
-                                    <Text style={[styles.videoResponseBtnText, { color: '#D9E4FF' }]}>Video FOR</Text>
-                                </Pressable>
-                                <Pressable
-                                    style={styles.videoResponseBtn}
-                                    onPress={() => router.push({
-                                        pathname: '/(tabs)/create',
-                                        params: { debateId: id, side: 'AGAINST' }
-                                    })}
-                                >
-                                    <Ionicons name="videocam" size={16} color="#FFFFFF" />
-                                    <Text style={[styles.videoResponseBtnText, { color: '#FFFFFF' }]}>Video AGAINST</Text>
+                                <Pressable accessibilityRole="button" accessibilityLabel="Argue against" onPress={() => setSelectedSide('AGAINST')}
+                                    style={({ pressed }) => [styles.stanceBtn, { backgroundColor: p.soft }, pressed && { opacity: 0.7 }]}>
+                                    <TechIcon name="close" size={17} color={p.text} strokeWidth={2} />
+                                    <Text style={[styles.stanceText, { color: p.text, fontFamily: p.fonts.semibold }]}>Argue against</Text>
                                 </Pressable>
                             </View>
-                        </View>
-                    ) : (
-                        <View>
-                            {replyingTo && (
-                                <View style={[styles.replyingBar, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F0F0F0' }]}>
-                                    <Text style={[styles.replyingText, { color: theme.colors.text.secondary }]} numberOfLines={1}>
-                                        Replying to <Text style={{ fontWeight: '700' }}>{replyingTo.authorName}</Text>: {replyingTo.content}
-                                    </Text>
-                                    <Pressable onPress={() => { setReplyingTo(null); setSelectedSide(null); }}>
-                                        <Ionicons name="close" size={18} color={theme.colors.text.muted} />
+                            <View style={styles.videoRow}>
+                                <TechIcon name="clip" size={16} color={p.sub} />
+                                <Text style={{ color: p.sub, fontFamily: p.fonts.regular, fontSize: 13 }}>{narrow ? 'Video:' : 'Answer with a video:'}</Text>
+                                {(['FOR', 'AGAINST'] as const).map(side => (
+                                    <Pressable key={side} accessibilityRole="button" accessibilityLabel={`Video ${side.toLowerCase()}`} onPress={() => openVideo(side)}
+                                        style={({ pressed }) => [styles.videoLink, { borderColor: p.border }, pressed && { backgroundColor: p.soft }]}>
+                                        <View style={[styles.dot, { backgroundColor: sideColor(side) }]} />
+                                        <Text style={{ color: p.text, fontFamily: p.fonts.medium, fontSize: 13 }}>{side === 'FOR' ? 'For' : 'Against'}</Text>
                                     </Pressable>
+                                ))}
+                            </View>
+                        </>
+                    ) : (
+                        <>
+                            {replyingTo && (
+                                <View style={[styles.replyingBar, { backgroundColor: p.soft }]}>
+                                    <TechIcon name="reply" size={14} color={p.sub} />
+                                    <Text style={{ color: p.sub, fontSize: 13, flex: 1, fontFamily: p.fonts.regular }} numberOfLines={1}>
+                                        <Text style={{ fontFamily: p.fonts.semibold, color: p.text }}>{replyingTo.authorName}</Text>: {replyingTo.content}
+                                    </Text>
                                 </View>
                             )}
-                            <View style={styles.typeRow}>
-                                <View style={[
-                                    styles.sideBadgeInput,
-                                    { backgroundColor: selectedSide === 'FOR' ? 'rgba(217, 228, 255, 0.1)' : 'rgba(255, 255, 255, 0.1)' }
-                                ]}>
-                                    <Text style={[
-                                        styles.sideBadgeText,
-                                        { color: selectedSide === 'FOR' ? '#000000' : '#FFFFFF' }
-                                    ]}>{selectedSide}</Text>
+                            <View style={styles.typeHead}>
+                                <View style={[styles.sideChip, { backgroundColor: selectedSide === 'FOR' ? ink : p.soft }]}>
+                                    <TechIcon name={selectedSide === 'FOR' ? 'check' : 'close'} size={13} strokeWidth={2.2} color={selectedSide === 'FOR' ? onInk : p.text} />
+                                    <Text style={[styles.meta, { color: selectedSide === 'FOR' ? onInk : p.text }]}>{selectedSide}</Text>
                                 </View>
-
+                                <Pressable accessibilityRole="button" accessibilityLabel="Switch side"
+                                    onPress={() => setSelectedSide(selectedSide === 'FOR' ? 'AGAINST' : 'FOR')} hitSlop={8}>
+                                    <Text style={{ color: p.sub, fontFamily: p.fonts.medium, fontSize: 13 }}>Switch side</Text>
+                                </Pressable>
+                                <Pressable accessibilityRole="button" accessibilityLabel="Cancel" style={({ pressed }) => [styles.iconButton, { marginLeft: 'auto', marginRight: -8 }, pressed && { backgroundColor: p.soft }]}
+                                    onPress={() => { setSelectedSide(null); setReplyingTo(null); setNewArgument(''); }}>
+                                    <TechIcon name="close" size={18} color={p.sub} />
+                                </Pressable>
+                            </View>
+                            <View style={[styles.typeRow, { backgroundColor: p.soft }]}>
                                 <TextInput
-                                    style={[styles.textInput, { color: theme.colors.text.primary, backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F5F5F5' }]}
-                                    placeholder="Write your logical argument..."
-                                    placeholderTextColor={theme.colors.text.muted}
+                                    style={[styles.textInput, { color: p.text, fontFamily: p.fonts.regular }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+                                    placeholder={selectedSide === 'FOR' ? 'Why is this true?' : 'Where does this break?'}
+                                    placeholderTextColor={p.faint}
                                     value={newArgument}
                                     onChangeText={setNewArgument}
                                     multiline
+                                    autoFocus
                                     maxLength={500}
                                 />
-
-                                <Pressable
-                                    style={[styles.sendButton, (!newArgument.trim() || posting) && { opacity: 0.5 }]}
-                                    onPress={handlePostArgument}
-                                    disabled={!newArgument.trim() || posting}
-                                >
-                                    {posting ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="send" size={20} color="#fff" />}
-                                </Pressable>
-
-                                <Pressable style={styles.cancelSideBtn} onPress={() => { setSelectedSide(null); setReplyingTo(null); }}>
-                                    <Ionicons name="close-circle" size={24} color={theme.colors.text.muted} />
+                                <Pressable accessibilityRole="button" accessibilityLabel="Post argument" onPress={handlePostArgument} disabled={!canSend}
+                                    style={[styles.sendButton, { backgroundColor: canSend ? ink : 'transparent' }]}>
+                                    {posting ? <ActivityIndicator size="small" color={onInk} /> : <TechIcon name="send" size={19} color={canSend ? onInk : p.faint} strokeWidth={1.9} />}
                                 </Pressable>
                             </View>
-                        </View>
+                            <Text style={[styles.meta, { color: p.faint, alignSelf: 'flex-end', marginTop: 6 }]}>{newArgument.length}/500</Text>
+                        </>
                     )}
-                </BlurView>
+                </View>
             </View>
         </KeyboardAvoidingView>
     );
@@ -473,339 +410,56 @@ export default function DebateThreadScreen() {
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 16,
-        paddingBottom: 16,
-        borderBottomWidth: 1,
-    },
-    backButton: { padding: 8, marginLeft: -8 },
-    headerTitle: { fontSize: 18, fontWeight: 'bold' },
-    videoResponseRow: {
-        flexDirection: 'row',
-        gap: 12,
-        marginTop: 12,
-    },
-    videoResponseBtn: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 8,
-        paddingVertical: 10,
-        borderRadius: 12,
-        backgroundColor: 'rgba(255, 255, 255, 0.1)',
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.1)',
-    },
-    videoResponseBtnText: {
-        fontSize: 13,
-        fontWeight: 'bold',
-    },
-    argVideoContainer: {
-        width: '100%',
-        height: 180,
-        borderRadius: 12,
-        overflow: 'hidden',
-        marginBottom: 12,
-        backgroundColor: '#000',
-    },
-    argVideoThumbnail: {
-        width: '100%',
-        height: '100%',
-    },
-    playOverlay: {
-        ...StyleSheet.absoluteFill,
-        justifyContent: 'center',
-        alignItems: 'center',
-        backgroundColor: 'rgba(0,0,0,0.2)',
-    },
-    headerLikeBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 16,
-    },
-    headerLikeCount: {
-        fontSize: 14,
-        fontWeight: '700',
-    },
-    listContent: {},
-    listHeader: { paddingVertical: 16 },
+    header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+    headerCenter: { flex: 1, alignItems: 'center', gap: 1 },
+    headerTitle: { fontSize: 17, letterSpacing: -0.2 },
+    iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+    likeButton: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1 },
+    meta: { fontFamily: TECH, fontSize: 11, letterSpacing: 0.9 },
+    between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+    listContent: { width: '100%', maxWidth: 680, alignSelf: 'center' },
+    listHeader: { paddingTop: 16 },
     errorText: { textAlign: 'center', marginVertical: 20 },
 
-    sectionTitleRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'flex-end',
-        paddingHorizontal: 24,
-        marginTop: 24,
-        marginBottom: 16,
-    },
-    sectionTitle: {
-        fontSize: 18,
-        fontWeight: '800',
-    },
-    sortText: {
-        fontSize: 12,
-        color: '#D9E4FF',
-        fontWeight: 'bold',
-    },
-    argCountBadge: {
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 10,
-    },
-    argCountText: {
-        fontSize: 12,
-        fontWeight: '700',
-    },
-    emptyText: {
-        textAlign: 'center',
-        paddingVertical: 40,
-        fontSize: 14,
-    },
+    statsContainer: { marginHorizontal: 16, marginTop: 10, paddingHorizontal: 18, paddingVertical: 14, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, gap: 8 },
+    bigScore: { fontFamily: TECH, fontSize: 28, letterSpacing: -1 },
+    bigUnit: { fontSize: 15, letterSpacing: 0 },
+    segments: { flexDirection: 'row', gap: 3 },
+    segment: { flex: 1, height: 10 },
 
-    // Argument Cards
-    argumentCard: {
-        flexDirection: 'row',
-        marginHorizontal: 16,
-        marginBottom: 12,
-        borderRadius: 16,
-        overflow: 'hidden',
-        borderWidth: 1,
-        borderColor: 'rgba(128,128,128,0.1)'
-    },
-    sideIndicator: {
-        width: 4,
-    },
-    argumentContent: {
-        flex: 1,
-        padding: 12,
-    },
-    argHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 8,
-    },
-    argAuthorRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-    },
-    argAvatar: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        justifyContent: 'center',
-        alignItems: 'center',
-        overflow: 'hidden',
-    },
-    argAvatarImage: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-    },
-    argAuthorName: {
-        fontWeight: '600',
-        fontSize: 14,
-    },
-    sideBadge: {
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-        borderRadius: 4,
-    },
-    sideBadgeText: {
-        fontSize: 10,
-        fontWeight: 'bold',
-    },
-    argDate: {
-        fontSize: 12,
-        color: 'gray',
-    },
-    argHeaderRight: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-    },
-    argDeleteBtn: {
-        padding: 4,
-        backgroundColor: 'rgba(239,68,68,0.1)',
-        borderRadius: 12,
-    },
-    argText: {
-        fontSize: 15,
-        lineHeight: 22,
-        marginBottom: 12,
-    },
-    argFooter: {
-        flexDirection: 'row',
-        justifyContent: 'flex-start',
-        alignItems: 'center',
-        gap: 12,
-    },
-    replyBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 12,
-    },
-    replyBtnText: {
-        fontSize: 13,
-        fontWeight: '600',
-    },
-    voteButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 12,
-    },
-    voteIconContainer: {
-        width: 16,
-        height: 16,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    voteText: {
-        fontSize: 13,
-        fontWeight: '600',
-    },
+    sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, marginTop: 26, marginBottom: 12 },
+    sectionTitle: { fontSize: 18, letterSpacing: -0.3 },
+    argCountBadge: { minWidth: 22, height: 22, paddingHorizontal: 7, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+    empty: { marginHorizontal: 16, paddingVertical: 28, paddingHorizontal: 20, borderRadius: 20, borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', gap: 6 },
 
-    // Input Bar 
-    inputWrapper: {
-        position: 'absolute',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        borderTopWidth: 1,
-        overflow: 'hidden',
-    },
-    inputContainer: {
-        padding: 16,
-    },
-    sideSelector: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-    },
-    promptText: {
-        fontSize: 14,
-        fontWeight: '600',
-    },
-    stanceButtons: {
-        flexDirection: 'row',
-        gap: 8,
-    },
-    stanceBtn: {
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: 20,
-    },
-    stanceBtnText: {
-        fontWeight: 'bold',
-        fontSize: 13,
-    },
-    typeRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-    },
-    sideBadgeInput: {
-        paddingHorizontal: 8,
-        paddingVertical: 6,
-        borderRadius: 6,
-    },
-    textInput: {
-        flex: 1,
-        minHeight: 40,
-        maxHeight: 100,
-        borderRadius: 20,
-        paddingHorizontal: 16,
-        paddingTop: 10,
-        fontSize: 15,
-    },
-    sendButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: '#D9E4FF',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    cancelSideBtn: {
-        padding: 4,
-    },
-    replyingBar: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 12,
-        marginBottom: 8,
-        gap: 8,
-    },
-    replyingText: {
-        fontSize: 13,
-        flex: 1,
-    },
+    argumentCard: { marginHorizontal: 16, marginBottom: 10, borderRadius: 18, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, paddingLeft: 18, paddingRight: 14, paddingTop: 12, paddingBottom: 6 },
+    sideIndicator: { position: 'absolute', left: 0, top: 14, width: 3, height: 22 },
+    argHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 30 },
+    argAvatar: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    argAuthorName: { fontSize: 14, flexShrink: 1 },
+    argDate: { marginLeft: 'auto', flexShrink: 1 },
+    argDeleteBtn: { width: 32, height: 32, marginRight: -6, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+    argText: { fontSize: 15, lineHeight: 22, marginTop: 6 },
+    argVideoContainer: { width: '100%', height: 180, borderRadius: 12, overflow: 'hidden', marginTop: 10 },
+    argVideoThumbnail: { width: '100%', height: '100%' },
+    playOverlay: { ...StyleSheet.absoluteFill, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.25)' },
+    argFooter: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6, marginLeft: -10 },
+    chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 10, borderRadius: 17 },
+    chipText: { fontSize: 13 },
 
-    // Stats
-    statsContainer: {
-        marginHorizontal: 16,
-        marginTop: 8,
-        padding: 16,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: 'rgba(128,128,128,0.1)'
-    },
-    statsTitle: {
-        fontSize: 14,
-        fontWeight: 'bold',
-        marginBottom: 12,
-        textAlign: 'center',
-    },
-    statsBarRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        marginBottom: 8,
-    },
-    progressBarContainer: {
-        flex: 1,
-        height: 8,
-        borderRadius: 4,
-        flexDirection: 'row',
-        overflow: 'hidden',
-    },
-    progressBarFillFor: {
-        backgroundColor: '#D9E4FF',
-        height: '100%',
-    },
-    progressBarFillAgainst: {
-        backgroundColor: '#FFFFFF',
-        height: '100%',
-    },
-    statsCount: {
-        fontSize: 14,
-        fontWeight: 'bold',
-    },
-    statsLabelRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        paddingHorizontal: 52, // Align with edges of progress bar roughly
-    },
-    statsLabel: {
-        fontSize: 10,
-        fontWeight: '600',
-    }
+    dock: { position: 'absolute', bottom: 0, left: 0, right: 0, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, paddingHorizontal: 16 },
+    dockInner: { width: '100%', maxWidth: 648, alignSelf: 'center' },
+    stanceButtons: { flexDirection: 'row', gap: 8 },
+    stanceBtn: { flex: 1, minWidth: 0, height: 46, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+    stanceText: { fontSize: 15 },
+    videoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap' },
+    videoLink: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 11, borderRadius: 15, borderWidth: 1 },
+    dot: { width: 6, height: 6, borderRadius: 3 },
+
+    replyingBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, marginBottom: 8 },
+    typeHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 6 },
+    sideChip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 26, paddingHorizontal: 9, borderRadius: 13 },
+    typeRow: { flexDirection: 'row', alignItems: 'flex-end', borderRadius: 18, paddingLeft: 14, paddingRight: 5, paddingVertical: 5 },
+    textInput: { flex: 1, minHeight: 38, maxHeight: 110, fontSize: 15, paddingTop: 9, paddingBottom: 9 },
+    sendButton: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
 });

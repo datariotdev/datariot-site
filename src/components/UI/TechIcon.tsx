@@ -8,7 +8,8 @@ import { Feather } from '@expo/vector-icons';
  */
 export type TechIconName =
   | 'history' | 'guide' | 'clip' | 'deep' | 'send' | 'go' | 'simple' | 'quiz' | 'new'
-  | 'home' | 'insights' | 'chat' | 'plus' | 'close' | 'search' | 'check' | 'external' | 'wire';
+  | 'home' | 'insights' | 'chat' | 'plus' | 'close' | 'search' | 'check' | 'external' | 'wire'
+  | 'back' | 'trash' | 'quote' | 'heart' | 'reply' | 'play' | 'thesis' | 'bookmark' | 'pen' | 'out' | 'spark' | 'bulb' | 'clock';
 
 const DOT = { strokeLinecap: 'round', strokeWidth: 2.2 } as const;
 
@@ -79,19 +80,61 @@ const paths: Record<TechIconName, React.ReactNode> = {
     <path d="M3 12h3.5l2-5 3.5 10 2.5-7 1.5 2H21" />
     <path d="M21 5.5v.01" {...DOT} />
   </>,
+  back: <>
+    <path d="M20.5 12h.01M17 12h.01" {...DOT} />
+    <path d="M13.5 12H4M8.5 7.5 4 12l4.5 4.5" />
+  </>,
+  trash: <>
+    <path d="M4 6.5h16M9.5 6.5V4h5v2.5M6.5 6.5l1 13.5h9l1-13.5" />
+    <path d="M10.5 10.5v6M13.5 10.5v6" />
+  </>,
+  quote: <path d="M4 6h6v6l-3 6H5l2-6H4zM14 6h6v6l-3 6h-2l2-6h-3z" fill="currentColor" stroke="none" />,
+  heart: <path d="M12 19.5 4.6 12.1a4.3 4.3 0 0 1 6.1-6.1L12 7.3l1.3-1.3a4.3 4.3 0 0 1 6.1 6.1z" />,
+  reply: <>
+    <path d="M4 5h16v11H9.5L4 20z" /><path d="M8 10.5h8" />
+  </>,
+  play: <>
+    <rect x="3.5" y="4.5" width="17" height="15" />
+    <path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none" />
+  </>,
+  thesis: <>
+    <path d="M6 3h8.5L19 7.5V21H6z" /><path d="M14.5 3v4.5H19" />
+    <path d="M8.8 10.5h2.8v2.8l-1.4 2.2H9l.9-2.2H8.8zM13 10.5h2.8v2.8l-1.4 2.2h-1.2l.9-2.2H13z" fill="currentColor" stroke="none" />
+    <path d="M9 18.5h6.5" />
+  </>,
+  bookmark: <>
+    <path d="M6 3.5h12V21l-6-4.5L6 21z" />
+    <circle cx="12" cy="9.5" r="1.6" fill="currentColor" stroke="none" />
+  </>,
+  pen: <>
+    <path d="M4.5 19.5l1-4.5L15.5 5l3.5 3.5-10 10z" /><path d="M13 7.5l3.5 3.5" />
+  </>,
+  out: <>
+    <path d="M7 17 17 7M9 7h8v8" />
+  </>,
+  spark: <path d="M12 3.5c.6 4.6 3.9 7.9 8.5 8.5-4.6.6-7.9 3.9-8.5 8.5-.6-4.6-3.9-7.9-8.5-8.5 4.6-.6 7.9-3.9 8.5-8.5z" />,
+  bulb: <>
+    <path d="M9.5 17.5h5M10.5 20.5h3" />
+    <path d="M12 3.5a5.5 5.5 0 0 0-3.2 10c.5.4.7.9.7 1.5h5c0-.6.2-1.1.7-1.5A5.5 5.5 0 0 0 12 3.5z" />
+  </>,
+  clock: <>
+    <circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3.4 2.2" />
+  </>,
 };
 
 const fallback: Record<TechIconName, React.ComponentProps<typeof Feather>['name']> = {
   history: 'clock', guide: 'help-circle', clip: 'film', deep: 'share-2', send: 'arrow-up', go: 'arrow-right',
   simple: 'align-left', quiz: 'bar-chart-2', new: 'edit-3', home: 'home', insights: 'file-text', chat: 'message-square',
   plus: 'plus', close: 'x', search: 'search', check: 'check', external: 'external-link', wire: 'activity',
+  back: 'arrow-left', trash: 'trash-2', quote: 'message-square', heart: 'heart', reply: 'message-square', play: 'play-circle',
+  thesis: 'file-text', bookmark: 'bookmark', pen: 'edit-3', out: 'arrow-up-right', spark: 'star', bulb: 'zap', clock: 'clock',
 };
 
-export function TechIcon({ name, size = 22, color, strokeWidth = 1.6 }: { name: TechIconName; size?: number; color: string; strokeWidth?: number }) {
+export function TechIcon({ name, size = 22, color, strokeWidth = 1.6, filled = false }: { name: TechIconName; size?: number; color: string; strokeWidth?: number; filled?: boolean }) {
   if (Platform.OS !== 'web') return <Feather name={fallback[name]} size={size} color={color} />;
   return (
     <View style={{ width: size, height: size }} aria-hidden>
-      <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} strokeWidth={strokeWidth}
+      <svg viewBox="0 0 24 24" width={size} height={size} fill={filled ? color : 'none'} stroke={color} strokeWidth={strokeWidth}
         strokeLinecap="square" strokeLinejoin="miter" style={{ display: 'block', color }}>
         {paths[name]}
       </svg>

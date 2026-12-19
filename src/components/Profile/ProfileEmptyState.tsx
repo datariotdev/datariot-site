@@ -1,14 +1,14 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Feather, Ionicons } from '@expo/vector-icons';
+import { TechIcon } from '../UI/TechIcon';
 import { usePalette } from '../../design-system/palette';
 import { navigationColors } from '../Navigation/navigationColors';
 import type { ProfileTab } from './ProfileTabs';
 
 const states = {
     videos: { icon: 'play', title: 'No clips yet', action: 'Create clip', button: 'plus' },
-    posts: { icon: 'chatbubbles', title: 'No theses yet', action: 'Write a thesis', button: 'edit-3' },
-    saved: { icon: 'bookmark', title: 'No saved clips', action: 'Explore feed', button: 'arrow-right' },
+    posts: { icon: 'quote', title: 'No theses yet', action: 'Write a thesis', button: 'pen' },
+    saved: { icon: 'bookmark', title: 'No saved clips', action: 'Explore feed', button: 'go' },
 } as const;
 
 export function ProfileEmptyState({ tab, onPress }: { tab: ProfileTab; onPress: () => void }) {
@@ -21,13 +21,13 @@ export function ProfileEmptyState({ tab, onPress }: { tab: ProfileTab; onPress: 
                 <View style={[s.cover, s.left, { backgroundColor: colors.tile }]} />
                 <View style={[s.cover, s.right, { backgroundColor: colors.selection }]} />
                 <View style={[s.cover, s.front, { backgroundColor: p.card, borderColor: colors.tile }]}>
-                    <Ionicons name={state.icon} size={21} color={colors.ink} />
+                    <TechIcon name={state.icon} size={21} color={colors.ink} />
                 </View>
             </View>
             <Text accessibilityRole="header" style={[s.title, { color: p.text, fontFamily: p.fonts.semibold }]}>{state.title}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel={state.action} onPress={onPress}
                 style={({ pressed }) => [s.action, { backgroundColor: pressed ? colors.createActive : colors.create }]}>
-                <Feather name={state.button} color={colors.createInk} size={17} />
+                <TechIcon name={state.button} color={colors.createInk} size={17} />
                 <Text style={{ color: colors.createInk, fontFamily: p.fonts.semibold, fontSize: 14 }}>{state.action}</Text>
             </Pressable>
         </View>
