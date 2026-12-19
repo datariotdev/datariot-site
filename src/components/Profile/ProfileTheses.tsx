@@ -71,7 +71,7 @@ export function ProfileTheses({ posts, loading, onDelete }: { posts: Post[]; loa
                     {hasSignals && <View style={{ marginTop: 14 }}><BalanceMeter compact forShare={score!.forPercentage} forLabel="SUPPORT" againstLabel="CHALLENGE" caption="" /></View>}
                     <View style={s.footer}>
                         <View style={s.inline}><TechIcon name="reply" size={15} color={p.sub} /><Text style={[s.meta, { color: p.sub }]}>{post.comments.toLocaleString()}</Text></View>
-                        <View style={s.inline}><TechIcon name="heart" size={15} color={p.sub} /><Text style={[s.meta, { color: p.sub }]}>{post.likes.toLocaleString()}</Text></View>
+                        <View style={s.inline}><TechIcon name="spark" size={14} color={p.sub} filled /><Text style={[s.meta, { color: p.sub }]}>{post.likes.toLocaleString()}</Text></View>
                         {post.isAiAssisted && <Text style={[s.meta, { color: p.faint }]}>ORVELIS</Text>}
                         <View style={[s.inline, { marginLeft: 'auto' }]}>
                             <Text style={{ color: colors.ink, fontFamily: p.fonts.semibold, fontSize: 13 }}>Discuss</Text>

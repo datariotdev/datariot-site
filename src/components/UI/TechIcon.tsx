@@ -9,7 +9,7 @@ import { Feather } from '@expo/vector-icons';
 export type TechIconName =
   | 'history' | 'guide' | 'clip' | 'deep' | 'send' | 'go' | 'simple' | 'quiz' | 'new'
   | 'home' | 'insights' | 'chat' | 'plus' | 'close' | 'search' | 'check' | 'external' | 'wire'
-  | 'back' | 'trash' | 'quote' | 'heart' | 'reply' | 'play' | 'thesis' | 'bookmark' | 'pen' | 'out' | 'spark' | 'bulb' | 'clock';
+  | 'back' | 'trash' | 'quote' | 'reply' | 'play' | 'thesis' | 'bookmark' | 'pen' | 'out' | 'spark' | 'bulb' | 'clock';
 
 const DOT = { strokeLinecap: 'round', strokeWidth: 2.2 } as const;
 
@@ -89,7 +89,6 @@ const paths: Record<TechIconName, React.ReactNode> = {
     <path d="M10.5 10.5v6M13.5 10.5v6" />
   </>,
   quote: <path d="M4 6h6v6l-3 6H5l2-6H4zM14 6h6v6l-3 6h-2l2-6h-3z" fill="currentColor" stroke="none" />,
-  heart: <path d="M12 19.5 4.6 12.1a4.3 4.3 0 0 1 6.1-6.1L12 7.3l1.3-1.3a4.3 4.3 0 0 1 6.1 6.1z" />,
   reply: <>
     <path d="M4 5h16v11H9.5L4 20z" /><path d="M8 10.5h8" />
   </>,
@@ -126,7 +125,7 @@ const fallback: Record<TechIconName, React.ComponentProps<typeof Feather>['name'
   history: 'clock', guide: 'help-circle', clip: 'film', deep: 'share-2', send: 'arrow-up', go: 'arrow-right',
   simple: 'align-left', quiz: 'bar-chart-2', new: 'edit-3', home: 'home', insights: 'file-text', chat: 'message-square',
   plus: 'plus', close: 'x', search: 'search', check: 'check', external: 'external-link', wire: 'activity',
-  back: 'arrow-left', trash: 'trash-2', quote: 'message-square', heart: 'heart', reply: 'message-square', play: 'play-circle',
+  back: 'arrow-left', trash: 'trash-2', quote: 'message-square', reply: 'message-square', play: 'play-circle',
   thesis: 'file-text', bookmark: 'bookmark', pen: 'edit-3', out: 'arrow-up-right', spark: 'star', bulb: 'zap', clock: 'clock',
 };
 

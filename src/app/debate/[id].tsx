@@ -322,7 +322,7 @@ export default function DebateThreadScreen() {
                     <Pressable accessibilityRole="button" accessibilityLabel={post.isLiked ? 'Unlike thesis' : 'Like thesis'} accessibilityState={{ selected: post.isLiked }}
                         onPress={handleLikePost}
                         style={({ pressed }) => [styles.likeButton, { borderColor: post.isLiked ? ink : p.border, backgroundColor: post.isLiked ? p.soft : 'transparent' }, pressed && { opacity: 0.6 }]}>
-                        <TechIcon name="spark" size={15} color={post.isLiked ? ink : p.sub} filled={post.isLiked} />
+                        <TechIcon name="spark" size={15} color={post.isLiked ? ink : p.sub} filled />
                         <Text style={{ color: post.isLiked ? ink : p.sub, fontFamily: p.fonts.semibold, fontSize: 13 }}>{post.likes}</Text>
                     </Pressable>
                 ) : <View style={{ width: 40 }} />}
