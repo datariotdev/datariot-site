@@ -192,6 +192,8 @@ export async function analyzeClip(clip: Clip, userId: string) {
   }
 }
 
+// How chat answers about a clip should sound to the viewer (the reusable analysis keeps its own format).
+const voice = `Talk to the viewer like a sharp friend who just watched the clip with them. Never mention the analysis, notes, source material, JSON, field names or labels such as supported_in_clip, needs_context or no_checkable_claim; say what you saw in the clip instead. Open with a one-sentence direct answer. Then add at most four short bullets, each starting with a bolded 2-4 word lead, only when they add something. Keep it under 110 words; up to 180 when the viewer asks you to think carefully or go deeper. Plain words, no preamble, no repeated caveats. Mark clearly what the clip shows versus what you know from elsewhere.`;
 export async function answerClip(clip: Clip, userId: string, prompt: string, history: History, seconds: number, action: string) {
   const { analysis } = await analyzeClip(clip, userId);
   await takeBudget(userId);
@@ -201,9 +203,9 @@ export async function answerClip(clip: Clip, userId: string, prompt: string, his
     : action === 'explain' ? 'Explain this moment in plain language with one concrete example. Stay close to the actual clip.'
     : 'Answer the question about the clip. Use the supplied actual-video analysis and distinguish background knowledge from observations.';
   const { c, content } = candidate(await google(`v1beta/models/${encodeURIComponent(model())}:generateContent`, {
-    systemInstruction: { parts: [{ text: `${guidance} ${task}` }] },
+    systemInstruction: { parts: [{ text: `${guidance} ${task} ${voice}` }] },
     contents: [...history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      { role: 'user', parts: [{ text: `Clip analysis (source material): ${JSON.stringify(analysis)}\nPlayback time: ${seconds} seconds\nViewer question: ${prompt}` }] }],
+      { role: 'user', parts: [{ text: `What you noticed while watching the clip (private notes, never quote or name them): ${JSON.stringify(analysis)}\nPlayback time: ${seconds} seconds\nViewer question: ${prompt}` }] }],
     ...(check ? { tools: [{ google_search: {} }] } : {}),
     generationConfig: { maxOutputTokens: 2200, thinkingConfig: { thinkingLevel: 'LOW' } },
   }));
