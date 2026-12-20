@@ -2,6 +2,7 @@ import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, Modal, Pressable, ScrollView, KeyboardAvoidingView, Platform, StyleSheet, Keyboard } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { FadeInDown, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { OrvelisGuide, OrvelisWelcome, orvelisPalette } from '../../components/AI/OrvelisWelcome';
@@ -18,11 +19,28 @@ type Message = { id: string; role: 'user' | 'assistant'; content: string; prompt
 let counter = 0;
 const makeId = () => String(Date.now()) + '-' + ++counter;
 const ICE = '#7DA5D9';
-const FOLLOW_UPS = [
-  { label: 'Make it simpler', prompt: 'Explain your last answer more simply, without losing the important details.' },
-  { label: 'Give me an example', prompt: 'Give me a concrete, everyday example of the idea in your last answer.' },
-  { label: 'Quiz me', prompt: 'Check my understanding of what we just discussed. Ask one question at a time and wait for my answer before explaining.' },
-] as const;
+
+/** Answers use light Markdown: render **bold**, headings and bullet lines instead of showing the marks. */
+function RichText({ text, color }: { text: string; color: string }) {
+  const inline = (line: string, key: string) => line.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    /^\*\*[^*]+\*\*$/.test(part)
+      ? <Text key={key + i} style={{ fontFamily: 'Inter_600SemiBold' }}>{part.slice(2, -2)}</Text>
+      : part);
+  return <View style={{ gap: 8 }}>
+    {text.replace(/\n{3,}/g, '\n\n').split('\n').map((raw, i) => {
+      const line = raw.trimEnd();
+      if (!line.trim()) return null;
+      const heading = /^#{1,4}\s+(.*)$/.exec(line);
+      if (heading) return <Text key={i} selectable style={{ color, fontFamily: 'Inter_600SemiBold', fontSize: 15, lineHeight: 22, marginTop: 4 }}>{inline(heading[1].replace(/\*\*/g, ''), 'h' + i)}</Text>;
+      const bullet = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(line);
+      if (bullet) return <View key={i} style={{ flexDirection: 'row', gap: 9, paddingLeft: 2 }}>
+        <Text style={{ color, fontSize: 14, lineHeight: 22 }}>{/^\s*\d/.test(line) ? line.trim().split(/\s/)[0] : '•'}</Text>
+        <Text selectable style={{ color, fontSize: 14, lineHeight: 22, flex: 1 }}>{inline(bullet[1], 'b' + i)}</Text>
+      </View>;
+      return <Text key={i} selectable style={{ color, fontSize: 14, lineHeight: 22 }}>{inline(line, 'p' + i)}</Text>;
+    })}
+  </View>;
+}
 
 export default function AIScreen() {
   const router = useRouter();
@@ -44,6 +62,8 @@ export default function AIScreen() {
   const [loading, setLoading] = useState(false);
   // True while Orvelis is still watching a freshly picked clip, before it can answer.
   const [watching, setWatching] = useState(false);
+  // In a conversation the composer folds into a floating chat button until the reader wants another question.
+  const [dockOpen, setDockOpen] = useState(true);
   const [deepThink, setDeepThink] = useState(false);
   const [history, setHistory] = useState<Message[][]>([]);
   const [showHistory, setShowHistory] = useState(false);
@@ -105,6 +125,7 @@ export default function AIScreen() {
     setDraft('');
     setArticle(null);
     setDeepThink(false);
+    setDockOpen(true);
     welcomeScroll.current?.scrollTo({ y: 0, animated: false });
     setClip(null);
     setShowHistory(false);
@@ -115,6 +136,8 @@ export default function AIScreen() {
     if (!question || busy.current) return;
     busy.current = true;
     setDraft('');
+    setDockOpen(false);
+    Keyboard.dismiss();
     const previous = messages.map(m => ({ role: m.role, content: m.prompt ?? m.content }));
     const withContext = article && !messages.some(m => m.prompt) ? `Reader's question: ${question}\n\n${orvelisContext(article)}` : undefined;
     setMessages(prev => [...prev, { id: makeId(), role: 'user', content: question, prompt: withContext, clip: clip ?? undefined }]);
@@ -130,6 +153,7 @@ export default function AIScreen() {
       setMessages(prev => [...prev, { id: makeId(), role: 'assistant', content: answer }]);
     } catch (error) {
       setDraft(question);
+      setDockOpen(true);
       setMessages(prev => [...prev, { id: makeId(), role: 'assistant', content: orvelisErrorMessage(error), error: true }]);
     } finally {
       busy.current = false;
@@ -217,7 +241,7 @@ export default function AIScreen() {
               ListHeaderComponent={<Text style={[styles.sectionTitle, { color: muted }]}>RECENT CONVERSATIONS</Text>}
               ListEmptyComponent={<Text style={{ color: muted, marginTop: 24 }}>Start a new chat to keep your previous conversation here for this session.</Text>}
               renderItem={({ item, index }) => (
-                <TouchableOpacity style={[styles.historyRow, { borderBottomColor: border }]} onPress={() => { if (messages.length) setHistory(prev => [messages, ...prev.filter((_, i) => i !== index)]); else setHistory(prev => prev.filter((_, i) => i !== index)); setMessages(item); setClip(item[0]?.clip ?? null); setArticle(null); setDraft(''); setShowHistory(false); }}>
+                <TouchableOpacity style={[styles.historyRow, { borderBottomColor: border }]} onPress={() => { if (messages.length) setHistory(prev => [messages, ...prev.filter((_, i) => i !== index)]); else setHistory(prev => prev.filter((_, i) => i !== index)); setMessages(item); setDockOpen(false); setClip(item[0]?.clip ?? null); setArticle(null); setDraft(''); setShowHistory(false); }}>
                   <Feather name="message-circle" size={17} color={muted} />
                   <Text numberOfLines={1} style={{ color: ink, flex: 1, fontSize: 14 }}>{item.find(m => m.role === 'user')?.content ?? 'Conversation'}</Text>
                   <Feather name="chevron-right" size={16} color={muted} />
@@ -232,12 +256,13 @@ export default function AIScreen() {
                 onBrowseVideos={() => { Keyboard.dismiss(); setChoosingVideo(true); }} />
             </ScrollView>
           ) : (
-            <FlatList ref={list} style={styles.body} data={messages} keyExtractor={m => m.id} contentContainerStyle={styles.chatList}
+            <FlatList ref={list} style={styles.body} data={messages} keyExtractor={m => m.id} contentContainerStyle={[styles.chatList, !dockOpen && { paddingBottom: 92 }]}
+              onScrollBeginDrag={() => { if (dockOpen && !draft.trim() && !loading) { Keyboard.dismiss(); setDockOpen(false); } }}
               onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
               renderItem={({ item }) => (
                 <View style={[styles.message, item.role === 'user' ? { alignSelf: 'flex-end', backgroundColor: wash, borderRadius: 18, padding: 13, maxWidth: '87%' } : { alignSelf: 'stretch' }]}>
                   {item.role === 'assistant' && <View style={styles.assistantLabel}><OrvelisMark size={18} color={ICE} /><Text style={{ color: muted, fontSize: 11, fontWeight: '600', letterSpacing: 1 }}>ORVELIS</Text></View>}
-                  <Text selectable style={{ color: ink, fontSize: 14, lineHeight: 22 }}>{item.content}</Text>
+                  {item.role === 'assistant' && !item.error ? <RichText text={item.content} color={ink} /> : <Text selectable style={{ color: ink, fontSize: 14, lineHeight: 22 }}>{item.content}</Text>}
                 </View>
               )}
               ListFooterComponent={loading ? <View accessibilityRole="progressbar" accessibilityLabel="Orvelis is thinking" style={styles.thinking}><OrvelisMark size={18} thinking color={ICE} /><Text style={{ color: muted, fontSize: 12 }}>{watching ? 'Watching the clip…' : deepThink ? 'Looking a little deeper…' : 'Thinking it through…'}</Text></View> : undefined}
@@ -245,14 +270,17 @@ export default function AIScreen() {
           )}
 
           {isWelcome && !composerInline && composer}
-          {!isWelcome && !showHistory && <>
-            {!loading && messages[messages.length - 1]?.role === 'assistant' && !messages[messages.length - 1]?.error && <View style={styles.followUps}>
-              {FOLLOW_UPS.map(item => <TouchableOpacity key={item.label} accessibilityRole="button" onPress={() => choosePrompt(item.prompt)} style={[styles.followUp, { borderColor: border, backgroundColor: surface }]}>
-                <Text style={{ color: ink, fontSize: 11 }}>{item.label}</Text><Feather name="arrow-up-right" size={13} color={muted} />
-              </TouchableOpacity>)}
-            </View>}
-            {composer}
-          </>}
+          {!isWelcome && !showHistory && (dockOpen
+            ? <Animated.View key="dock" entering={FadeInDown.springify().damping(18).stiffness(220)} exiting={FadeOut.duration(120)}>{composer}</Animated.View>
+            : <Animated.View key="fab" entering={ZoomIn.springify().damping(14).stiffness(260)} exiting={FadeOut.duration(100)}
+                style={[styles.fabWrap, { bottom: (composerInline ? 0 : bottomComposerMargin) + 14 }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={clip ? 'Ask another question about this video' : 'Ask another question'}
+                onPress={() => { setDockOpen(true); setTimeout(() => input.current?.focus(), 260); }}
+                style={({ pressed }) => [styles.fab, { backgroundColor: primary, transform: [{ scale: pressed ? .94 : 1 }] }]}>
+                <TechIcon name="chat" size={22} color={onPrimary} />
+                {clip && <View style={[styles.fabBadge, { backgroundColor: onPrimary, borderColor: primary }]}><TechIcon name="clip" size={10} color={primary} /></View>}
+              </Pressable>
+            </Animated.View>)}
         </KeyboardAvoidingView>
       </SafeAreaView>
       {choosingVideo && <OrvelisVideoPicker dark={dark} onClose={() => setChoosingVideo(false)}
@@ -286,8 +314,10 @@ const styles = StyleSheet.create({
   composerHint: { fontSize: 12, lineHeight: 17, marginTop: 8 },
   context: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 10 },
   contextText: { flexShrink: 1, fontSize: 12, fontWeight: '600' },
-  followUps: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, paddingHorizontal: 18, paddingBottom: 10 },
-  followUp: { minHeight: 36, borderRadius: 18, borderWidth: 1, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  fabWrap: { position: 'absolute', right: 18 },
+  fab: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center',
+    ...(Platform.OS === 'web' ? { boxShadow: '0 10px 28px rgba(20, 32, 52, .22), 0 2px 6px rgba(20, 32, 52, .12)' } : { elevation: 8 }) },
+  fabBadge: { position: 'absolute', right: -2, top: -2, width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   guideBackdrop: { flex: 1, backgroundColor: 'rgba(15, 25, 40, .28)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 18 },
   guideSheet: { width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, borderWidth: 1, overflow: 'hidden' },
   guideHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 22, paddingRight: 14, paddingTop: 14, paddingBottom: 8 },
