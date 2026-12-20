@@ -20,6 +20,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useIsFocused } from 'expo-router';
 import { enterVideoFullscreen, isVideoFullscreen } from '../../lib/utils/videoFullscreen';
 import { encodeVideoUrl } from '../../lib/utils/url';
+import { isAutoplayBlocked, prefersMuted, rememberMuted } from '../../lib/utils/soundPreference';
 import { editorialPresentation, getEditorialFrameLayout } from '../../lib/utils/editorialPresentation';
 import { theme } from '../../design-system/theme';
 import { VideoControls } from '../VideoPlayer/VideoControls';
@@ -68,6 +69,7 @@ function FullScreenVideoItem({
     rate,
     restart,
     onToggleMute,
+    onAutoplayBlocked,
     onLike,
     onComment,
     onSave,
@@ -89,6 +91,8 @@ function FullScreenVideoItem({
     rate: number;
     restart: { id: string } | null;
     onToggleMute: () => void;
+    /** The browser would not start this clip with sound, so it should play muted instead */
+    onAutoplayBlocked: () => void;
     onLike: () => void;
     onComment: () => void;
     onSave: () => void;
@@ -146,6 +150,25 @@ function FullScreenVideoItem({
         player.muted = muted;
         player.playbackRate = rate;
     }, [muted, player, rate]);
+
+    // On the web, start with sound. Browsers can refuse that until the page has been tapped;
+    // then the clip carries on muted instead of standing still.
+    const stage = useRef<React.ElementRef<typeof View>>(null);
+    useEffect(() => {
+        if (Platform.OS !== 'web' || !isActive || isPaused) return;
+        const element = (stage.current as unknown as HTMLElement | null)?.querySelector?.('video');
+        if (!element) return;
+        let cancelled = false;
+        element.play().catch(error => {
+            if (cancelled) return;
+            if (!element.muted && isAutoplayBlocked(error)) {
+                element.muted = true;
+                onAutoplayBlocked();
+                void element.play().catch(() => {});
+            }
+        });
+        return () => { cancelled = true; };
+    }, [isActive, isPaused, muted, onAutoplayBlocked]);
 
     useEffect(() => {
         if (!restart) return;
@@ -209,7 +232,7 @@ function FullScreenVideoItem({
                 />
             )}
 
-            <View style={styles.stage}>
+            <View ref={stage} style={styles.stage}>
                 <GestureDetector gesture={doubleTap} touchAction="pan-y">
                     <Pressable
                         accessibilityRole="button"
@@ -404,7 +427,7 @@ function FullScreenVideoSession({
     const [seekRequest, setSeekRequest] = useState<{ id: string; seconds: number; nonce: number }>();
     const [moreOptionsId, setMoreOptionsId] = useState(openOptionsOnMount ? initialVideoId : null);
     const [clearDisplay, setClearDisplay] = useState(false);
-    const [muted, setMuted] = useState(Platform.OS === 'web');
+    const [muted, setMuted] = useState(() => Platform.OS === 'web' && prefersMuted());
     const [rate, setRate] = useState(1);
     const [restart, setRestart] = useState<{ id: string } | null>(null);
     const moreOptionsVideo = videos.find(item => item.id === moreOptionsId);
@@ -450,7 +473,8 @@ function FullScreenVideoSession({
         exitingClip.current = null;
         setViewportHeight(height);
     };
-    const toggleMute = () => setMuted(current => !current);
+    const toggleMute = () => { rememberMuted(!muted); setMuted(!muted); };
+    const autoplayBlocked = useCallback(() => setMuted(true), []);
     const openAnalysis = (video: FeedVideo) => {
         setAnalysisSeconds(playbackTime.current.videoId === video.id ? playbackTime.current.seconds : 0);
         setDeepDiveVideo(video);
@@ -557,6 +581,7 @@ function FullScreenVideoSession({
                             rate={rate}
                             restart={restart?.id === item.id ? restart : null}
                             onToggleMute={toggleMute}
+                            onAutoplayBlocked={autoplayBlocked}
                             onLike={() => onLike(item.id)}
                             onComment={() => setCommentSheet({ videoId: item.id, compose: false })}
                             onComposeComment={() => setCommentSheet({ videoId: item.id, compose: true })}

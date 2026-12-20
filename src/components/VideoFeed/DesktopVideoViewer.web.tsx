@@ -10,6 +10,7 @@ import { DeepDiveModal } from './DeepDiveModal';
 import { MoreOptionsModal } from './MoreOptionsModal';
 import { enterVideoFullscreen, isVideoFullscreen } from '../../lib/utils/videoFullscreen';
 import { encodeVideoUrl } from '../../lib/utils/url';
+import { isAutoplayBlocked, prefersMuted, rememberMuted } from '../../lib/utils/soundPreference';
 import { adjacentDesktopVideoId, createDesktopWheelGesture } from '../../lib/utils/desktopVideoNavigation';
 import type { Video } from '../../lib/supabase/hooks/useVideos';
 import type { FullScreenVideoModalProps } from './FullScreenVideoModal';
@@ -22,6 +23,8 @@ type PlayerProps = {
     current: boolean; preload: 'auto' | 'none'; onStarted: () => void;
     video: Video; active: boolean; muted: boolean; rate: number; clear: boolean;
     onFullscreen: () => void; onToggleMute: () => void; onTime: (seconds: number) => void;
+    /** The browser would not start this clip with sound, so it plays muted instead */
+    onAutoplayBlocked: () => void;
 };
 function time(seconds: number) {
     const value = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
@@ -33,7 +36,7 @@ function Icon({ name, size = 20 }: { name: React.ComponentProps<typeof Feather>[
 }
 
 const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlayer({
-    video, current, preload, onStarted, active, muted, rate, clear, onFullscreen, onToggleMute, onTime,
+    video, current, preload, onStarted, active, muted, rate, clear, onFullscreen, onToggleMute, onTime, onAutoplayBlocked,
 }, ref) {
     const media = useRef<HTMLVideoElement>(null);
     const [paused, setPaused] = useState(false);
@@ -42,7 +45,18 @@ const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlay
     const [failed, setFailed] = useState(false);
     const [position, setPosition] = useState(0);
     const [duration, setDuration] = useState(0);
-    const play = () => { void media.current?.play().catch(() => setPaused(true)); };
+    const autoplayBlocked = useRef(onAutoplayBlocked);
+    useEffect(() => { autoplayBlocked.current = onAutoplayBlocked; }, [onAutoplayBlocked]);
+    // Start with sound; if the browser refuses, keep the clip running muted rather than stopped.
+    const start = (element: HTMLVideoElement, isCancelled: () => boolean = () => false) => element.play().catch(error => {
+        if (isCancelled()) return;
+        if (!element.muted && isAutoplayBlocked(error)) {
+            element.muted = true;
+            autoplayBlocked.current();
+            void element.play().catch(() => { if (!isCancelled()) setPaused(true); });
+        } else setPaused(true);
+    });
+    const play = () => { if (media.current) void start(media.current); };
     const toggle = () => {
         const element = media.current;
         if (!element) return;
@@ -63,7 +77,7 @@ const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlay
         const element = media.current;
         if (!element) return;
         let cancelled = false;
-        if (active) { void element.play().catch(() => { if (!cancelled) setPaused(true); }); }
+        if (active) { void start(element, () => cancelled); }
         else {
             element.pause();
             if (!current && element.currentTime > 0) element.currentTime = 0;
@@ -131,7 +145,8 @@ export function DesktopVideoViewer({
     const router = useRouter();
     const [selectedId, setSelectedId] = useState(initialVideoId ?? videos[0]?.id ?? '');
     const [startedId, setStartedId] = useState('');
-    const [muted, setMuted] = useState(true);
+    const [muted, setMuted] = useState(prefersMuted);
+    const toggleMute = () => { rememberMuted(!muted); setMuted(!muted); };
     const [rate, setRate] = useState(1);
     const [clear, setClear] = useState(false);
     const [options, setOptions] = useState(openOptionsOnMount);
@@ -208,6 +223,7 @@ export function DesktopVideoViewer({
         try {
             await enterVideoFullscreen(player.current?.videoElement() ?? null, element => {
                 setMuted(element.muted);
+                rememberMuted(element.muted);
                 setRate(element.playbackRate);
             });
         } catch {
@@ -270,7 +286,8 @@ export function DesktopVideoViewer({
                         return <DesktopPlayer key={clip.id} ref={current ? player : undefined} video={clip}
                             current={current} preload={current || warm ? 'auto' : 'none'} onStarted={() => setStartedId(clip.id)}
                             onFullscreen={openFullscreen} active={current && !locked} muted={muted} rate={rate} clear={clear}
-                            onToggleMute={() => setMuted(value => !value)} onTime={seconds => { playback.current = seconds; }} />;
+                            onToggleMute={toggleMute} onAutoplayBlocked={() => setMuted(true)}
+                            onTime={seconds => { playback.current = seconds; }} />;
                     })}
                 </div>
                 {!clear && <aside className="dv-details">
@@ -319,7 +336,7 @@ export function DesktopVideoViewer({
                 onFullscreen={openFullscreen} fullscreenFailed={fullscreenFailed}
                 onClearDisplay={() => { setOptions(false); setClear(true); }}
                 onRestart={() => { setOptions(false); player.current?.restart(); }}
-                onToggleMute={() => { setOptions(false); setMuted(value => !value); }}
+                onToggleMute={() => { setOptions(false); toggleMute(); }}
                 onRateChange={value => { setRate(value); setOptions(false); }}
                 onComments={() => { setOptions(false); setComments({ id: video.id, compose: false }); }}
                 onAuthor={video.authorId ? () => { setOptions(false); openAuthor(); } : undefined}
