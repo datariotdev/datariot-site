@@ -2777,7 +2777,7 @@
         }
 
         [data-theme="light"] .bird {
-            color: rgba(18, 30, 60, 0.85);
+            color: rgba(7, 8, 12, 0.85);
             filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.15));
         }
 
@@ -3089,7 +3089,7 @@
 
         #hero .bird {
             left: 0;
-            color: rgba(18, 30, 60, .55);
+            color: rgba(7, 8, 12, .55);
             filter: none;
         }
 
@@ -4399,6 +4399,33 @@
         html[data-theme="light"] #debates .osx-note { color: #3A4252; opacity: 1; }
         html[data-theme="light"] #faq .faq__n { color: rgba(7, 8, 12, .72); }
         html[data-theme="light"] #beta .dcx-board { border-color: rgba(7, 8, 12, .1); }
+
+        /* No stray blues in the light theme: accents use the two inks of the mark,
+           #07080C for actions and #3A4252 for the second line of a headline. */
+        html[data-theme="light"] #ai-core.orvelis-guide {
+            --orv-ink: #07080C;
+            --orv-muted: #3A4252;
+            --orv-accent: #07080C;
+            --orv-ice: #3A4252;
+            --orv-line: rgba(7, 8, 12, .12);
+        }
+        html[data-theme="light"] body #ai-core .orv__title span { color: #3A4252; }
+        html[data-theme="light"] body #ai-core .orv__mark .orv-ice,
+        html[data-theme="light"] body #ai-core .orv__sheet-mark .orv-ice { stroke: #9AA7BD; }
+        html[data-theme="light"] body #ai-core .orv__cta { background: #07080C; color: #FFFFFF; }
+        html[data-theme="light"] #features.reply-network,
+        html[data-theme="light"] #catch.dt-signal {
+            --flow-ink: #07080C;
+            --flow-muted: #3A4252;
+            --flow-accent: #3A4252;
+            --flow-line: rgba(7, 8, 12, .16);
+            --flow-wash: rgba(7, 8, 12, .04);
+        }
+        html[data-theme="light"] body #manifesto .feed-stage__intro h2 span,
+        html[data-theme="light"] body #manifesto .fw-title h2 span { color: #3A4252; }
+        html[data-theme="light"] body #features .rx3 { --sub: #3A4252; }
+        html[data-theme="light"] body #debates .osx { --sub: #3A4252; }
+        html[data-theme="light"] body #global.world-feed { --ink: #07080C; --sub: #3A4252; --accent: #07080C; }
     </style>
 </head>
 
