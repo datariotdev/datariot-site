@@ -3,13 +3,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, Modal, Pressable, ScrollView, KeyboardAvoidingView, Platform, StyleSheet, Keyboard } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
-import { LOGO_ICE, LOGO_INK } from '../../components/Navigation/navigationColors';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { OrvelisGuide, OrvelisWelcome, orvelisPalette } from '../../components/AI/OrvelisWelcome';
 import { TechIcon } from '../../components/UI/TechIcon';
 import { OrvelisVideoPicker, type Clip } from '../../components/AI/OrvelisVideoPicker';
 import { OrvelisMark } from '../../components/UI/OrvelisMark';
+import { OrvelisAskBar } from '../../components/AI/OrvelisAskBar';
 import { useTheme } from '../../components/Theme/ThemeProvider';
 import { askAboutClip, chatWithAI, getClipAnalysis, hasRecentClipAnalysis, orvelisErrorMessage, prepareClip } from '../../lib/ai/client';
 import { FEATURED_PROMPT } from '../../lib/ai/featuredPrompt';
@@ -65,6 +65,8 @@ export default function AIScreen() {
   const [watching, setWatching] = useState(false);
   // In a conversation the composer folds into a floating chat button until the reader wants another question.
   const [dockOpen, setDockOpen] = useState(true);
+  // The suggestion the folded bar showed when it was tapped, offered as the input's placeholder.
+  const [hint, setHint] = useState('');
   const [deepThink, setDeepThink] = useState(false);
   const [history, setHistory] = useState<Message[][]>([]);
   const [showHistory, setShowHistory] = useState(false);
@@ -138,6 +140,7 @@ export default function AIScreen() {
     busy.current = true;
     setDraft('');
     setDockOpen(false);
+    setHint('');
     Keyboard.dismiss();
     const previous = messages.map(m => ({ role: m.role, content: m.prompt ?? m.content }));
     const withContext = article && !messages.some(m => m.prompt) ? `Reader's question: ${question}\n\n${orvelisContext(article)}` : undefined;
@@ -187,7 +190,7 @@ export default function AIScreen() {
         </TouchableOpacity>
       </View>}
       <TextInput ref={input} testID="orvelis-composer-input" accessibilityLabel="Message Orvelis" onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)}
-        multiline value={draft} onChangeText={setDraft} placeholder={clip ? 'Ask about this video…' : article ? 'Ask about this article…' : isWelcome ? 'Message Orvelis…' : 'Ask a follow-up…'}
+        multiline value={draft} onChangeText={setDraft} placeholder={!isWelcome && hint ? hint : clip ? 'Ask about this video…' : article ? 'Ask about this article…' : isWelcome ? 'Message Orvelis…' : 'Ask a follow-up…'}
         placeholderTextColor={faint} style={[styles.input, !composerInline && styles.inputDocked, !composerInline && { height: inputHeight }, { color: ink }]} textAlignVertical="top"
         numberOfLines={1} onContentSizeChange={e => setInputHeight(Math.min(120, Math.max(26, Math.ceil(e.nativeEvent.contentSize.height))))} />
       <View style={styles.composerActions}>
@@ -275,19 +278,8 @@ export default function AIScreen() {
             ? <Animated.View key="dock" entering={FadeInDown.springify().damping(18).stiffness(220)} exiting={FadeOut.duration(120)}>{composer}</Animated.View>
             : <Animated.View key="bar" entering={FadeInDown.springify().damping(16).stiffness(240)} exiting={FadeOut.duration(100)}
                 style={[styles.barWrap, { marginHorizontal: composerInline ? 0 : 14 }]}>
-              <Pressable accessibilityRole="button" accessibilityLabel={clip ? 'Ask another question about this video' : 'Ask another question'}
-                onPress={() => { setDockOpen(true); setTimeout(() => input.current?.focus(), 260); }}
-                style={({ pressed }) => [styles.bar, { backgroundColor: dark ? '#1E2838' : LOGO_INK, borderColor: dark ? '#33415A' : LOGO_INK, transform: [{ scale: pressed ? .98 : 1 }] }]}>
-                <OrvelisMark size={20} color={LOGO_ICE} coreColor={ICE} thinking={loading} />
-                <Text numberOfLines={1} style={[styles.barText, { color: LOGO_ICE, opacity: loading ? .6 : .92 }]}>
-                  {loading ? (watching ? 'Watching the clip…' : 'Orvelis is answering…') : clip ? 'Ask more about this clip' : 'Ask a follow-up'}
-                </Text>
-                {clip && !loading && <View style={styles.barChip}>
-                  <TechIcon name="clip" size={12} color={LOGO_ICE} />
-                  <Text numberOfLines={1} style={[styles.barChipText, { color: LOGO_ICE }]}>{clip.title}</Text>
-                </View>}
-                <View style={[styles.barGo, { backgroundColor: LOGO_ICE }]}><TechIcon name="chat" size={17} color={LOGO_INK} /></View>
-              </Pressable>
+              <OrvelisAskBar dark={dark} loading={loading} watching={watching} clipTitle={clip?.title}
+                onOpen={next => { setHint(next); setDockOpen(true); setTimeout(() => input.current?.focus(), 260); }} />
             </Animated.View>)}
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -323,12 +315,6 @@ const styles = StyleSheet.create({
   context: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 10 },
   contextText: { flexShrink: 1, fontSize: 12, fontWeight: '600' },
   barWrap: { paddingTop: 6 },
-  bar: { height: 52, borderRadius: 26, borderWidth: 1, paddingLeft: 16, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 11,
-    ...(Platform.OS === 'web' ? { boxShadow: '0 12px 28px rgba(20, 32, 52, .28), 0 2px 6px rgba(20, 32, 52, .14)' } : { elevation: 4 }) },
-  barText: { flex: 1, fontFamily: 'Inter_500Medium', fontSize: 15, letterSpacing: -.1 },
-  barChip: { maxWidth: 120, backgroundColor: 'rgba(219, 232, 248, .12)', flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 5 },
-  barChipText: { fontSize: 11.5, fontFamily: 'Inter_500Medium', flexShrink: 1 },
-  barGo: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   guideBackdrop: { flex: 1, backgroundColor: 'rgba(15, 25, 40, .28)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 18 },
   guideSheet: { width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, borderWidth: 1, overflow: 'hidden' },
   guideHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 22, paddingRight: 14, paddingTop: 14, paddingBottom: 8 },
