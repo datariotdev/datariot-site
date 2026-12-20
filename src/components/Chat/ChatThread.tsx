@@ -8,6 +8,18 @@ import { usePalette } from '../../design-system/palette';
 import { useMessages } from '../../lib/supabase/hooks/useMessages';
 import { supabase } from '../../lib/supabase/client';
 import { Avatar } from '../UI/Avatar';
+import { ChatVideo } from './ChatVideo';
+
+const VIDEO_LABEL = 'Sent a video';
+const MAX_VIDEO_MB = 50;
+const EXT_BY_MIME: Record<string, string> = { 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/x-matroska': 'mkv', 'video/3gpp': '3gp', 'video/mp4': 'mp4' };
+
+/** A safe file extension: phones hand the web picker blob:/data: URIs, so the URI itself can't be trusted for one. */
+function videoExtension(mime?: string | null, fileName?: string | null) {
+    if (mime && EXT_BY_MIME[mime]) return EXT_BY_MIME[mime];
+    const fromName = fileName?.split('.').pop()?.toLowerCase();
+    return fromName && /^[a-z0-9]{2,5}$/.test(fromName) ? fromName : 'mp4';
+}
 
 export interface ChatTarget {
     id: string;
@@ -27,6 +39,7 @@ export function ChatThread({ id, name, userId, avatarUrl, initialMessage, onBack
     const [sending, setSending] = useState(false);
     const busy = React.useRef(false);
     const [uploading, setUploading] = useState(false);
+    const [inputHeight, setInputHeight] = useState(INPUT_MIN);
     const flatListRef = React.useRef<FlatList>(null);
     const insets = useSafeAreaInsets();
 
@@ -62,20 +75,33 @@ export function ChatThread({ id, name, userId, avatarUrl, initialMessage, onBack
             const asset = result.assets?.[0];
             if (result.canceled || !asset) return;
 
+            if (asset.fileSize && asset.fileSize > MAX_VIDEO_MB * 1024 * 1024) {
+                setSendError(`This video is over ${MAX_VIDEO_MB} MB. Pick a shorter one.`);
+                return;
+            }
             const response = await fetch(asset.uri);
             const blob = await response.blob();
-            const fileExt = asset.uri.split('.').pop() || 'mp4';
+            if (blob.size > MAX_VIDEO_MB * 1024 * 1024) {
+                setSendError(`This video is over ${MAX_VIDEO_MB} MB. Pick a shorter one.`);
+                return;
+            }
+            const mime = asset.mimeType || blob.type || null;
+            const fileExt = videoExtension(mime, asset.fileName);
             const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
             const filePath = `${chatId}/${fileName}`;
             const bucket = supabase.storage.from('chat-media');
             const { error: uploadError } = await bucket.upload(filePath, blob, {
-                contentType: asset.mimeType || `video/${fileExt === 'mov' ? 'quicktime' : fileExt}`,
+                contentType: mime || `video/${fileExt === 'mov' ? 'quicktime' : fileExt}`,
             });
             if (uploadError) throw uploadError;
 
-            await sendMessage('Sent a video', bucket.getPublicUrl(filePath).data.publicUrl, 'video');
-        } catch {
-            setSendError('Video couldn’t be sent. Please try again.');
+            // Text typed before attaching goes along as the caption.
+            const caption = inputText.trim();
+            await sendMessage(caption || VIDEO_LABEL, bucket.getPublicUrl(filePath).data.publicUrl, 'video');
+            if (caption) setInputText(current => current.trim() === caption ? '' : current);
+        } catch (error) {
+            console.warn('Video upload failed:', error);
+            setSendError('Video couldn’t be sent. Check your connection and try again.');
         } finally {
             busy.current = false;
             setUploading(false);
@@ -93,7 +119,7 @@ export function ChatThread({ id, name, userId, avatarUrl, initialMessage, onBack
                             <Feather name="arrow-left" size={20} color={p.text} />
                         </Pressable>
                     )}
-                    <Avatar name={name} uri={avatarUrl} size={40} />
+                    <Avatar name={name} uri={avatarUrl} size={34} />
                     <Text numberOfLines={1} accessibilityRole="header" aria-level={2} style={[styles.title, { color: p.text }]}>
                         {name || 'Conversation'}
                     </Text>
@@ -126,12 +152,20 @@ export function ChatThread({ id, name, userId, avatarUrl, initialMessage, onBack
                             const mine = item.sender === 'me';
                             return (
                                 <View style={[styles.message, mine && styles.outgoing]}>
-                                    <View style={[styles.bubble, { backgroundColor: mine ? ice : p.soft }]}>
-                                        {Boolean(item.media_url) && <Feather name="video" size={16} color={accent} />}
-                                        <Text selectable style={[styles.messageText, { color: p.text }]}>
-                                            {item.media_url ? item.content || 'Video message' : item.content}
-                                        </Text>
-                                    </View>
+                                    {item.media_url ? (
+                                        <>
+                                            <ChatVideo url={item.media_url} />
+                                            {!!item.content && item.content !== VIDEO_LABEL && (
+                                                <View style={[styles.bubble, { backgroundColor: mine ? ice : p.soft }]}>
+                                                    <Text selectable style={[styles.messageText, { color: p.text }]}>{item.content}</Text>
+                                                </View>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <View style={[styles.bubble, { backgroundColor: mine ? ice : p.soft }]}>
+                                            <Text selectable style={[styles.messageText, { color: p.text }]}>{item.content}</Text>
+                                        </View>
+                                    )}
                                     <Text style={[styles.time, { color: p.sub }]}>{item.time}</Text>
                                 </View>
                             );
@@ -141,25 +175,27 @@ export function ChatThread({ id, name, userId, avatarUrl, initialMessage, onBack
 
                 <View style={[styles.composerWrap, { paddingBottom: Math.max(insets.bottom, 14) }]}>
                     {Boolean(sendError) && <Text accessibilityRole="alert" style={[styles.secondary, { color: p.text }]}>{sendError}</Text>}
-                    <View style={[styles.composer, { backgroundColor: p.bg, borderColor: p.border }]}>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Attach a video" onPress={attachMedia}
-                            disabled={!chatId || uploading || sending} style={styles.iconButton}>
-                            {uploading ? <ActivityIndicator size="small" color={accent} /> : <Feather name="paperclip" size={18} color={p.sub} />}
+                    <View style={[styles.composer, { backgroundColor: p.soft }]}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Send a video" onPress={attachMedia}
+                            disabled={!chatId || uploading || sending} style={styles.composerButton}>
+                            {uploading ? <ActivityIndicator size="small" color={p.text} /> : <Feather name="video" size={19} color={p.sub} />}
                         </Pressable>
                         <TextInput
                             accessibilityLabel="Message"
-                            style={[styles.input, { color: p.text }]}
+                            style={[styles.input, { color: p.text, height: inputHeight }]}
                             placeholder="Write a message"
                             placeholderTextColor={p.sub}
                             editable={Boolean(chatId)}
                             value={inputText}
                             onChangeText={setInputText}
+                            onContentSizeChange={event => setInputHeight(Math.min(INPUT_MAX, Math.max(INPUT_MIN, Math.ceil(event.nativeEvent.contentSize.height))))}
+                            numberOfLines={Platform.OS === 'web' ? 1 : undefined}
                             multiline
                         />
                         <Pressable accessibilityRole="button" accessibilityLabel="Send message"
                             accessibilityState={{ busy: sending }} onPress={handleSend} disabled={!canSend}
-                            style={[styles.send, { backgroundColor: ice, opacity: canSend || sending ? 1 : 0.5 }]}>
-                            {sending ? <ActivityIndicator size="small" color={accent} /> : <Feather name="arrow-up" size={19} color={accent} />}
+                            style={[styles.send, { backgroundColor: canSend || sending ? p.accent : 'transparent' }]}>
+                            {sending ? <ActivityIndicator size="small" color={p.onAccent} /> : <Feather name="arrow-up" size={19} color={canSend ? p.onAccent : p.faint} />}
                         </Pressable>
                     </View>
                 </View>
@@ -168,10 +204,13 @@ export function ChatThread({ id, name, userId, avatarUrl, initialMessage, onBack
     );
 }
 
+const INPUT_MIN = 38;
+const INPUT_MAX = 110;
+
 const styles = StyleSheet.create({
     container: { flex: 1, minHeight: 0 },
-    header: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 15, paddingHorizontal: 17 },
-    title: { flex: 1, minWidth: 0, fontFamily: 'Outfit_600SemiBold', fontSize: 23, letterSpacing: -0.4 },
+    header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12 },
+    title: { flex: 1, minWidth: 0, fontFamily: 'Outfit_600SemiBold', fontSize: 17, letterSpacing: -0.2 },
     iconButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
     empty: { flex: 1, minHeight: 100, alignItems: 'center', justifyContent: 'center', padding: 16, gap: 9 },
     secondary: { fontFamily: 'Inter_400Regular', fontSize: 13, textAlign: 'center' },
@@ -182,8 +221,9 @@ const styles = StyleSheet.create({
     bubble: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9 },
     messageText: { flexShrink: 1, fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21 },
     time: { fontFamily: 'Inter_400Regular', fontSize: 11, marginHorizontal: 3 },
-    composerWrap: { paddingHorizontal: 16, paddingTop: 8, gap: 7 },
-    composer: { flexDirection: 'row', alignItems: 'flex-end', padding: 4, borderRadius: 12, borderWidth: 1 },
-    input: { flex: 1, minWidth: 0, minHeight: 40, maxHeight: 104, paddingVertical: 10, paddingHorizontal: 4, fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20 },
-    send: { width: 40, height: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+    composerWrap: { paddingHorizontal: 12, paddingTop: 8, gap: 7 },
+    composer: { flexDirection: 'row', alignItems: 'flex-end', padding: 5, borderRadius: 25, gap: 2 },
+    composerButton: { width: INPUT_MIN, height: INPUT_MIN, borderRadius: INPUT_MIN / 2, alignItems: 'center', justifyContent: 'center' },
+    input: { flex: 1, minWidth: 0, minHeight: INPUT_MIN, maxHeight: INPUT_MAX, paddingVertical: 9, paddingHorizontal: 6, fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 20, textAlignVertical: 'center' },
+    send: { width: INPUT_MIN, height: INPUT_MIN, borderRadius: INPUT_MIN / 2, alignItems: 'center', justifyContent: 'center' },
 });
