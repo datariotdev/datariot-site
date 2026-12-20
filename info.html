@@ -4367,29 +4367,28 @@
            in on the left, the phone on the right, real clips around it, and a slow
            strip of what the app does along the bottom. */
         #hero.hero--plain {
-            --hero-band: #335C8E;
-            --hero-band-deep: #23466F;
+            /* The two colours of the Datariot mark: ink and ice. */
+            --hero-band: #15171D;
+            --hero-band-deep: #07080C;
             --hero-ink: #FFFFFF;
-            --hero-sub: rgba(255, 255, 255, .84);
-            --hero-accent: #CFE0F6;
-            --hero-card: #FFFFFF;
-            --hero-card-ink: #0B1220;
-            --hero-card-sub: #475467;
+            --hero-sub: rgba(219, 232, 248, .78);
+            --hero-accent: #DBE8F8;
+            --hero-card: #DBE8F8;
+            --hero-card-ink: #07080C;
+            --hero-card-sub: #3A4252;
             position: relative;
             overflow: hidden;
             padding-bottom: 96px !important;
             border-radius: 0 0 44px 44px;
             background:
-                radial-gradient(ellipse 60% 70% at 78% 30%, rgba(255, 255, 255, .13), transparent 70%),
+                radial-gradient(ellipse 60% 70% at 78% 30%, rgba(219, 232, 248, .10), transparent 70%),
                 linear-gradient(160deg, var(--hero-band) 0%, var(--hero-band-deep) 100%) !important;
             color: var(--hero-ink) !important;
         }
 
         html[data-theme="dark"] #hero.hero--plain {
-            --hero-band: #1A3150;
-            --hero-band-deep: #0F1D31;
-            --hero-accent: #9EC0EA;
-            --hero-card: #F4F7FC;
+            --hero-band: #15171D;
+            --hero-band-deep: #07080C;
         }
 
         #hero.hero--plain .hx-title {
@@ -4426,14 +4425,14 @@
             background: var(--hero-card);
             border-radius: 999px;
             clip-path: none;
-            box-shadow: 0 8px 22px rgba(8, 20, 40, .22);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, .22);
             transition: background-color .2s cubic-bezier(.16, 1, .3, 1), transform .2s cubic-bezier(.16, 1, .3, 1), box-shadow .2s ease;
         }
 
         #hero.hero--plain .hx-join:hover {
-            background: #E4EDF9;
+            background: #FFFFFF;
             transform: translateY(-1px);
-            box-shadow: 0 12px 28px rgba(8, 20, 40, .28);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, .28);
         }
 
         #hero.hero--plain .hx-join:focus-visible,
@@ -4464,12 +4463,12 @@
             background: var(--hero-card);
             border: 0;
             border-radius: 18px;
-            box-shadow: 0 8px 22px rgba(8, 20, 40, .22);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, .22);
         }
 
         #hero.hero--plain .hero__qr-cta:hover {
             background: var(--hero-card);
-            box-shadow: 0 12px 28px rgba(8, 20, 40, .28);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, .28);
         }
 
         #hero.hero--plain .hero__qr-frame,
@@ -4490,11 +4489,11 @@
 
         #hero.hero--plain .hero__swipe,
         #hero.hero--plain .hero__swipe span {
-            color: rgba(255, 255, 255, .72);
+            color: rgba(219, 232, 248, .7);
         }
 
         #hero.hero--plain ::selection {
-            background: rgba(255, 255, 255, .3);
+            background: rgba(219, 232, 248, .3);
             color: #FFFFFF;
         }
 
@@ -4512,10 +4511,10 @@
             width: 112px;
             aspect-ratio: 9 / 16;
             overflow: hidden;
-            border: 3px solid rgba(255, 255, 255, .92);
+            border: 3px solid #DBE8F8;
             border-radius: 16px;
             background: var(--hero-band-deep);
-            box-shadow: 0 14px 30px rgba(8, 20, 40, .3);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, .3);
         }
 
         #hero.hero--plain .hx-clip--wide {
@@ -4574,7 +4573,7 @@
             white-space: nowrap;
             font: 600 17px/1 var(--font-sans);
             letter-spacing: -0.01em;
-            color: rgba(255, 255, 255, .9);
+            color: rgba(219, 232, 248, .9);
         }
 
         #hero.hero--plain .hx-marquee__row svg {
