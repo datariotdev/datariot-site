@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark"> <!-- DEPLOY_VERSION_6000 -->
+<html lang="en" data-theme="light"> <!-- DEPLOY_VERSION_6000 -->
 
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#08090D">
+    <meta name="theme-color" content="#F1F5FC">
     <title>Datariot — short videos with a point</title>
     <meta name="description"
         content="Discover useful ideas in short videos. Explore the reasoning with Orvelis AI and join the conversation with a video reply." />
@@ -292,12 +292,12 @@
         }
     </style>
     <script>
-        // Always open in dark mode, including returning visitors.
-        // The light theme remains available as a manual switch for this visit.
+        // Always open in the light theme, including returning visitors.
+        // The dark theme remains available as a manual switch for this visit.
         (function () {
-            document.documentElement.setAttribute('data-theme', 'dark');
+            document.documentElement.setAttribute('data-theme', 'light');
             var themeColor = document.querySelector('meta[name="theme-color"]');
-            if (themeColor) themeColor.setAttribute('content', '#08090D');
+            if (themeColor) themeColor.setAttribute('content', '#F1F5FC');
         })();
         function toggleTheme() {
             var html = document.documentElement;
@@ -305,7 +305,7 @@
             html.setAttribute('data-theme', next);
             var themeColor = document.querySelector('meta[name="theme-color"]');
             if (themeColor) themeColor.setAttribute('content', next === 'dark' ? '#08090D' : '#F1F5FC');
-            // Do not persist the selection: a new visit always starts dark.
+            // Do not persist the selection: a new visit always starts light.
         }
     </script>
     <link rel="icon" href="/datariot-info/favicon.ico?v=brand-20261021" />
@@ -4361,6 +4361,44 @@
         }
 
         html.gfx-lite .hx-wall__scan { display: none; }
+    </style>
+    <style id="light-fixes">
+        /* Light theme: the Orvelis demo keeps its shapes but sits on white instead of
+           black, and every label reads at a proper contrast. */
+        html[data-theme="light"] #ai-core .orx { --ice: #07080C; --sub: #3A4252; --line: rgba(7, 8, 12, .14); }
+        #ai-core .orx-card video { transform: scale(1.12); }
+        html[data-theme="light"] #ai-core .orx-card::after,
+        html[data-theme="light"] #ai-core .orx-eye i:nth-child(odd),
+        html[data-theme="light"] #ai-core .orx-tl b,
+        html[data-theme="light"] #ai-core .orx-tl em.on { background: #DBE8F8; }
+        html[data-theme="light"] #ai-core .orx-said small { color: #3A4252; }
+        html[data-theme="light"] #ai-core .orx-said p { color: #4A5262; }
+        html[data-theme="light"] #ai-core .orx-said span.on { color: #07080C; background: #DBE8F8; }
+        html[data-theme="light"] #ai-core .orx-said span.half,
+        html[data-theme="light"] #ai-core .orx-said .orx-not { color: #07080C; box-shadow: inset 0 -2px 0 #07080C; }
+        html[data-theme="light"] #ai-core .orx-input { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(7, 8, 12, .14); }
+        html[data-theme="light"] #ai-core .orx-q { color: #07080C; }
+        html[data-theme="light"] #ai-core .orx-q.is-ph { color: #5B6070; }
+        html[data-theme="light"] #ai-core .orx-send { background: #07080C; color: #FFFFFF; }
+        html[data-theme="light"] #ai-core .orx-chip { color: #3A4252; box-shadow: inset 0 0 0 1px rgba(7, 8, 12, .18); }
+        html[data-theme="light"] #ai-core .orx-chip:hover { color: #07080C; box-shadow: inset 0 0 0 1px rgba(7, 8, 12, .45); }
+        html[data-theme="light"] #ai-core .orx-chip.is-on { background: #07080C; color: #FFFFFF; box-shadow: none; }
+        html[data-theme="light"] #ai-core .orx-out { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(7, 8, 12, .12), 0 18px 40px -28px rgba(7, 8, 12, .3); }
+        html[data-theme="light"] #ai-core .orx-head { color: #3A4252; }
+        html[data-theme="light"] #ai-core .orx-head b,
+        html[data-theme="light"] #ai-core .orx-a { color: #07080C; }
+        html[data-theme="light"] #ai-core .orx-cells i { background: rgba(7, 8, 12, .1); }
+        html[data-theme="light"] #ai-core .orx-cells i.on { background: #07080C; }
+        html[data-theme="light"] #ai-core .orx-src span { color: #3A4252; }
+
+        html[data-theme="light"] #manifesto .fw-eyebrow,
+        html[data-theme="light"] #manifesto .fw-scroll { color: #3A4252; }
+        html[data-theme="light"] #manifesto .fw-eyebrow b { color: #07080C; }
+        html[data-theme="light"] #manifesto .fw-eyebrow i { background: #07080C; }
+        html[data-theme="light"] #debates .osx-desc,
+        html[data-theme="light"] #debates .osx-note { color: #3A4252; opacity: 1; }
+        html[data-theme="light"] #faq .faq__n { color: rgba(7, 8, 12, .72); }
+        html[data-theme="light"] #beta .dcx-board { border-color: rgba(7, 8, 12, .1); }
     </style>
 </head>
 
@@ -9700,8 +9738,7 @@
                         H = canvas.height = Math.round(canvas.clientHeight * dpr);
                         pitch = H / 11;
                         ncol = Math.ceil(W / pitch) + 1;
-                        ink = getComputedStyle(document.documentElement).getAttribute
-                            ? (document.documentElement.getAttribute('data-theme') === 'light' ? '#07080C' : '#D8E7FA') : ink;
+                        ink = document.documentElement.getAttribute('data-theme') === 'light' ? '#07080C' : '#D8E7FA';
                         grid = document.createElement('canvas');
                         grid.width = W; grid.height = H;
                         var g2 = grid.getContext('2d');
