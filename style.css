@@ -14,7 +14,7 @@
 
 :root {
     /* --- Light Theme (Default) --- */
-    --bg: #F1F5FC;
+    --bg: #DBE8F8;
     --bg-elevated: #FFFFFF;
     --surface: rgba(241, 245, 249, 0.7);
     --surface-2: rgba(226, 232, 240, 0.8);
@@ -102,7 +102,7 @@
 }
 
 [data-theme="light"] {
-    --bg: #F1F5FC;
+    --bg: #DBE8F8;
     --bg-elevated: #ffffff;
     --surface: #ffffff;
     --surface-2: #f8fafc;
@@ -12922,7 +12922,7 @@ html.navx-open .brandmark { opacity: 0; pointer-events: none; }
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(241, 245, 252, 0.28), rgba(241, 245, 252, 0.5));
+    background: linear-gradient(180deg, rgba(219, 232, 248, 0.28), rgba(219, 232, 248, 0.5));
 }
 
 [data-theme="dark"] #hero .hero__clip-stack-card::after {
@@ -15024,7 +15024,7 @@ html.gfx-lite .page-fx > .page-fx__aurora {
 /* Light mode applies to the whole page, including the presentation sections.
    Dark app screens stay isolated inside their device frames. */
 [data-theme="light"] :is(#features, #catch, #debates, #ai-core, .foot) {
-    --px-black: #F1F5FC;
+    --px-black: #DBE8F8;
     --px-ice: #07080C;
     --brand-rgb: 7 8 12;
     --brand-on: #FFFFFF;
@@ -15074,7 +15074,7 @@ html.gfx-lite .page-fx > .page-fx__aurora {
 }
 
 [data-theme="light"] #ai-core {
-    --px-void: #F1F5FC;
+    --px-void: #DBE8F8;
     --px-panel: #FFFFFF;
     --px-raise: #E7ECF5;
     --px-line: #CBD4E1;

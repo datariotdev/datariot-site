@@ -1,7 +1,7 @@
 /* World feed: a slowly turning globe with clips pinned where they happened,
    and one from beyond Earth riding an orbit around it. Graphite + ice. */
 #global.world-feed {
-  --paper:#f7f8fa; --ink:#172231; --sub:#4c5d70; --line:#d8dfe7; --accent:#395e82; --wash:#e9eef4;
+  --paper:#DBE8F8; --ink:#172231; --sub:#4c5d70; --line:rgba(7,8,12,.12); --accent:#395e82; --wash:#e9eef4;
   --ice:#3A4252; --glow:58, 66, 82;
   position:relative; overflow:hidden;
   display:block; padding:clamp(56px,8vw,120px) clamp(18px,5vw,72px);
