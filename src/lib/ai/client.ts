@@ -83,11 +83,13 @@ export async function getClipAnalysis(videoId: string): Promise<ClipAnalysis> {
     if (pending) return pending;
     const request = (async () => {
         let result: Result | undefined;
-        for (let attempt = 0; attempt < 4; attempt++) {
+        // A first analysis uploads and watches the whole clip, so another request may hold the lease
+        // for a while: keep polling for up to ~80 seconds instead of failing after the first wait.
+        for (let attempt = 0; attempt < 12; attempt++) {
             try { result = await invokeOrvelis('live_analysis', 'Analyze this clip.', [], { videoId }); break; }
             catch (error) {
-                if (!(error instanceof OrvelisError) || error.code !== 'ANALYSIS_PENDING' || attempt === 3) throw error;
-                await new Promise(resolve => setTimeout(resolve, (attempt + 1) * 3000));
+                if (!(error instanceof OrvelisError) || !['ANALYSIS_PENDING', 'MEDIA_PROCESSING'].includes(error.code) || attempt === 11) throw error;
+                await new Promise(resolve => setTimeout(resolve, Math.min((attempt + 1) * 3000, 8000)));
             }
         }
         const analysis = parseJSON<ClipAnalysis>(result!.content);
@@ -103,7 +105,13 @@ export async function getClipAnalysis(videoId: string): Promise<ClipAnalysis> {
 export function currentMoment(analysis: ClipAnalysis, seconds: number) {
     return [...analysis.moments].reverse().find(m => m.seconds <= seconds);
 }
+/** Start watching a clip as soon as it is picked, so the analysis is ready by the time a question is sent. */
+export function prepareClip(videoId: string) {
+    if (!hasRecentClipAnalysis(videoId)) getClipAnalysis(videoId).catch(() => { /* The question will surface the error. */ });
+}
 export async function askAboutClip(videoId: string, message: string, history: DeepDiveMessage[] = [], seconds = 0, action: VideoAction = 'ask'): Promise<Result> {
+    // Join an analysis already in flight instead of racing it for the lease (which fails as ANALYSIS_PENDING).
+    if (!hasRecentClipAnalysis(videoId)) await getClipAnalysis(videoId);
     return invokeOrvelis('video_chat', message, history, { videoId, seconds: Math.max(0, Math.floor(seconds)), action });
 }
 export async function generateDeepDive(videoTitle: string, videoDescription = '', videoId?: string): Promise<DeepDiveData> {

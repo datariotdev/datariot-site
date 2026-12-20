@@ -9,7 +9,7 @@ import { TechIcon } from '../../components/UI/TechIcon';
 import { OrvelisVideoPicker, type Clip } from '../../components/AI/OrvelisVideoPicker';
 import { OrvelisMark } from '../../components/UI/OrvelisMark';
 import { useTheme } from '../../components/Theme/ThemeProvider';
-import { askAboutClip, chatWithAI, orvelisErrorMessage } from '../../lib/ai/client';
+import { askAboutClip, chatWithAI, getClipAnalysis, hasRecentClipAnalysis, orvelisErrorMessage, prepareClip } from '../../lib/ai/client';
 import { FEATURED_PROMPT } from '../../lib/ai/featuredPrompt';
 import { getInsight, orvelisContext, type Insight } from '../../lib/insights';
 
@@ -42,6 +42,8 @@ export default function AIScreen() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);
+  // True while Orvelis is still watching a freshly picked clip, before it can answer.
+  const [watching, setWatching] = useState(false);
   const [deepThink, setDeepThink] = useState(false);
   const [history, setHistory] = useState<Message[][]>([]);
   const [showHistory, setShowHistory] = useState(false);
@@ -120,6 +122,10 @@ export default function AIScreen() {
     try {
       const prompt = withContext ?? question;
       const request = deepThink ? 'Think carefully and examine the reasoning. ' + prompt : prompt;
+      if (clip && !hasRecentClipAnalysis(clip.id)) {
+        setWatching(true);
+        try { await getClipAnalysis(clip.id); } finally { setWatching(false); }
+      }
       const answer = clip ? (await askAboutClip(clip.id, request, previous)).content : await chatWithAI(request, previous);
       setMessages(prev => [...prev, { id: makeId(), role: 'assistant', content: answer }]);
     } catch (error) {
@@ -234,7 +240,7 @@ export default function AIScreen() {
                   <Text selectable style={{ color: ink, fontSize: 14, lineHeight: 22 }}>{item.content}</Text>
                 </View>
               )}
-              ListFooterComponent={loading ? <View accessibilityRole="progressbar" accessibilityLabel="Orvelis is thinking" style={styles.thinking}><OrvelisMark size={18} thinking color={ICE} /><Text style={{ color: muted, fontSize: 12 }}>{deepThink ? 'Looking a little deeper…' : 'Thinking it through…'}</Text></View> : undefined}
+              ListFooterComponent={loading ? <View accessibilityRole="progressbar" accessibilityLabel="Orvelis is thinking" style={styles.thinking}><OrvelisMark size={18} thinking color={ICE} /><Text style={{ color: muted, fontSize: 12 }}>{watching ? 'Watching the clip…' : deepThink ? 'Looking a little deeper…' : 'Thinking it through…'}</Text></View> : undefined}
             />
           )}
 
@@ -250,7 +256,7 @@ export default function AIScreen() {
         </KeyboardAvoidingView>
       </SafeAreaView>
       {choosingVideo && <OrvelisVideoPicker dark={dark} onClose={() => setChoosingVideo(false)}
-        onChoose={selected => { setClip(selected); setChoosingVideo(false); welcomeScroll.current?.scrollTo({ y: 0 }); }} />}
+        onChoose={selected => { setClip(selected); prepareClip(selected.id); setChoosingVideo(false); welcomeScroll.current?.scrollTo({ y: 0 }); }} />}
       <Modal visible={showGuide} transparent animationType="fade" onRequestClose={() => setShowGuide(false)}>
         <View style={[styles.guideBackdrop, { paddingTop: Math.max(insets.top, 24), paddingBottom: Math.max(insets.bottom, 24) }]}>
           <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Close guide" onPress={() => setShowGuide(false)} />

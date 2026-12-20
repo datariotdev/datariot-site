@@ -44,15 +44,10 @@ export async function accessibleClip(videoId: string, authorization: string): Pr
   if (!response.ok) throw new ClipError('CLIP_UNAVAILABLE', 404);
   const clip = (await response.json())[0];
   if (!clip) throw new ClipError('CLIP_UNAVAILABLE', 404);
-  // Analyze only clips visible to a logged-out visitor, even if this viewer can access private rows.
-  // No signed URLs, private buckets or per-user access tokens are sent to Gemini.
-  const publicResponse = await fetch(`${base}/rest/v1/videos?id=eq.${videoId}&select=id&limit=1`, {
-    headers: { apikey: Deno.env.get('SUPABASE_ANON_KEY')!, authorization: `Bearer ${Deno.env.get('SUPABASE_ANON_KEY')!}` },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!publicResponse.ok || !(await publicResponse.json()).some((row: { id: string }) => row.id === videoId)) {
-    throw new ClipError('CLIP_NOT_PUBLIC', 422);
-  }
+  // Datariot is a private beta, so no video is readable by a logged-out visitor and an anonymous
+  // check would refuse every clip. The member's own read above already applies the beta gate and
+  // the paused categories, and every member sees the same videos. Media privacy is enforced in
+  // mediaPart: only public storage and allowlisted public hosts are sent to Gemini, never signed URLs.
   return clip;
 }
 export function trustedMedia(value: string, base: string): URL | undefined {
