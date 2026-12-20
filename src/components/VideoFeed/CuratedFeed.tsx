@@ -20,6 +20,7 @@ import { VideoThumbnail } from './VideoThumbnail';
 import { PosterArt } from '../UI/PosterArt';
 import { OrvelisMark } from '../UI/OrvelisMark';
 import { useNavVisibility } from '../../context/NavVisibilityContext';
+import { ViewerPicks } from './ViewerPicks';
 
 interface Props {
     videos: Video[];
@@ -279,8 +280,11 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
                 maxToRenderPerBatch={8}
                 windowSize={5}
                 ListHeaderComponent={desktop ? undefined : CuratedFeedIntro}
+                ListFooterComponent={category && !loading && data.length > 0 ? <ViewerPicks category={category} desktop={desktop} /> : undefined}
                 ListEmptyComponent={loading ? (
                     <FeedSkeletonGrid columns={columns} desktop={desktop} grid={grid} isDark={p.isDark} />
+                ) : category && !fetchError ? (
+                    <ViewerPicks category={category} desktop={desktop} empty />
                 ) : desktop ? (
                     <View accessibilityLiveRegion="polite" style={styles.webEmpty}>
                         <Text style={[styles.webMeta, { color: theme.colors.text.secondary }]}>
