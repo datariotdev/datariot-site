@@ -260,7 +260,7 @@ export default function AIScreen() {
                 onBrowseVideos={() => { Keyboard.dismiss(); setChoosingVideo(true); }} />
             </ScrollView>
           ) : (
-            <FlatList ref={list} style={styles.body} data={messages} keyExtractor={m => m.id} contentContainerStyle={styles.chatList}
+            <FlatList ref={list} style={styles.body} data={messages} keyExtractor={m => m.id} contentContainerStyle={[styles.chatList, !dockOpen && { paddingBottom: 96 }]}
               onScrollBeginDrag={() => { if (dockOpen && !draft.trim() && !loading) { Keyboard.dismiss(); setDockOpen(false); } }}
               onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
               renderItem={({ item }) => (
@@ -276,8 +276,8 @@ export default function AIScreen() {
           {isWelcome && !composerInline && composer}
           {!isWelcome && !showHistory && (dockOpen
             ? <Animated.View key="dock" entering={FadeInDown.springify().damping(18).stiffness(220)} exiting={FadeOut.duration(120)}>{composer}</Animated.View>
-            : <Animated.View key="bar" entering={FadeInDown.springify().damping(16).stiffness(240)} exiting={FadeOut.duration(100)}
-                style={[styles.barWrap, { marginHorizontal: composerInline ? 0 : 14 }]}>
+            : <Animated.View key="bar" exiting={FadeOut.duration(100)} pointerEvents="box-none"
+                style={[styles.barWrap, { bottom: composerInline ? 0 : bottomComposerMargin, backgroundImage: Platform.OS === 'web' ? `linear-gradient(to bottom, transparent, ${bg} 55%)` : undefined } as object]}>
               <OrvelisAskBar dark={dark} loading={loading} watching={watching} clipTitle={clip?.title}
                 onOpen={next => { setHint(next); setDockOpen(true); setTimeout(() => input.current?.focus(), 260); }} />
             </Animated.View>)}
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   composerHint: { fontSize: 12, lineHeight: 17, marginTop: 8 },
   context: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 10 },
   contextText: { flexShrink: 1, fontSize: 12, fontWeight: '600' },
-  barWrap: { paddingTop: 6 },
+  barWrap: { position: 'absolute', left: 0, right: 0, paddingHorizontal: 14, paddingTop: 26, paddingBottom: 6 },
   guideBackdrop: { flex: 1, backgroundColor: 'rgba(15, 25, 40, .28)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 18 },
   guideSheet: { width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, borderWidth: 1, overflow: 'hidden' },
   guideHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 22, paddingRight: 14, paddingTop: 14, paddingBottom: 8 },
