@@ -4363,24 +4363,33 @@
         html.gfx-lite .hx-wall__scan { display: none; }
     </style>
     <style id="hero-plain">
-        /* Hero, plain: the headline, one line of context, two ways in and the phone.
-           No ambient layers; the product shot carries the picture. */
+        /* Hero: a band of Datariot blue on the light page. The headline and two ways
+           in on the left, the phone on the right, real clips around it, and a slow
+           strip of what the app does along the bottom. */
         #hero.hero--plain {
-            --hero-ink: #0B1220;
-            --hero-sub: #475467;
-            --hero-accent: #3F6797;
-            --hero-line: rgba(11, 18, 32, .10);
+            --hero-band: #335C8E;
+            --hero-band-deep: #23466F;
+            --hero-ink: #FFFFFF;
+            --hero-sub: rgba(255, 255, 255, .84);
+            --hero-accent: #CFE0F6;
             --hero-card: #FFFFFF;
-            background: #F6F8FC;
+            --hero-card-ink: #0B1220;
+            --hero-card-sub: #475467;
+            position: relative;
+            overflow: hidden;
+            padding-bottom: 96px !important;
+            border-radius: 0 0 44px 44px;
+            background:
+                radial-gradient(ellipse 60% 70% at 78% 30%, rgba(255, 255, 255, .13), transparent 70%),
+                linear-gradient(160deg, var(--hero-band) 0%, var(--hero-band-deep) 100%) !important;
+            color: var(--hero-ink) !important;
         }
 
         html[data-theme="dark"] #hero.hero--plain {
-            --hero-ink: #EEF2F8;
-            --hero-sub: #A8B3C4;
-            --hero-accent: #8DB2E0;
-            --hero-line: rgba(218, 230, 247, .16);
-            --hero-card: #141821;
-            background: #08090D;
+            --hero-band: #1A3150;
+            --hero-band-deep: #0F1D31;
+            --hero-accent: #9EC0EA;
+            --hero-card: #F4F7FC;
         }
 
         #hero.hero--plain .hx-title {
@@ -4413,27 +4422,22 @@
             padding: 0 22px 0 26px;
             font: 700 16px/1 var(--font-sans);
             letter-spacing: -0.005em;
-            color: #FFFFFF;
-            background: var(--hero-ink);
+            color: var(--hero-card-ink);
+            background: var(--hero-card);
             border-radius: 999px;
             clip-path: none;
-            box-shadow: 0 6px 18px rgba(11, 18, 32, .16);
+            box-shadow: 0 8px 22px rgba(8, 20, 40, .22);
             transition: background-color .2s cubic-bezier(.16, 1, .3, 1), transform .2s cubic-bezier(.16, 1, .3, 1), box-shadow .2s ease;
         }
 
-        html[data-theme="dark"] #hero.hero--plain .hx-join {
-            color: #0B1220;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, .4);
-        }
-
         #hero.hero--plain .hx-join:hover {
-            background: var(--hero-accent);
-            color: #FFFFFF;
+            background: #E4EDF9;
             transform: translateY(-1px);
-            box-shadow: 0 10px 24px rgba(11, 18, 32, .18);
+            box-shadow: 0 12px 28px rgba(8, 20, 40, .28);
         }
 
-        #hero.hero--plain .hx-join:focus-visible {
+        #hero.hero--plain .hx-join:focus-visible,
+        #hero.hero--plain .hero__qr-cta:focus-visible {
             outline: 2px solid var(--hero-accent);
             outline-offset: 4px;
         }
@@ -4458,14 +4462,14 @@
             gap: 16px;
             padding: 8px 20px 8px 8px;
             background: var(--hero-card);
-            border: 1px solid var(--hero-line);
+            border: 0;
             border-radius: 18px;
-            box-shadow: 0 8px 24px rgba(11, 18, 32, .06);
+            box-shadow: 0 8px 22px rgba(8, 20, 40, .22);
         }
 
         #hero.hero--plain .hero__qr-cta:hover {
             background: var(--hero-card);
-            border-color: color-mix(in srgb, var(--hero-accent) 45%, transparent);
+            box-shadow: 0 12px 28px rgba(8, 20, 40, .28);
         }
 
         #hero.hero--plain .hero__qr-frame,
@@ -4477,20 +4481,122 @@
         }
 
         #hero.hero--plain .hero__qr-title {
-            color: var(--hero-ink);
+            color: var(--hero-card-ink);
         }
 
         #hero.hero--plain .hero__qr-note {
-            color: var(--hero-sub);
+            color: var(--hero-card-sub);
+        }
+
+        #hero.hero--plain .hero__swipe,
+        #hero.hero--plain .hero__swipe span {
+            color: rgba(255, 255, 255, .72);
         }
 
         #hero.hero--plain ::selection {
-            background: color-mix(in srgb, var(--hero-accent) 26%, transparent);
-            color: var(--hero-ink);
+            background: rgba(255, 255, 255, .3);
+            color: #FFFFFF;
+        }
+
+        /* Real clips from the feed, set around the phone like cards on a table. */
+        #hero.hero--plain .hx-clips {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #hero.hero--plain .hx-clip {
+            position: absolute;
+            display: block;
+            width: 112px;
+            aspect-ratio: 9 / 16;
+            overflow: hidden;
+            border: 3px solid rgba(255, 255, 255, .92);
+            border-radius: 16px;
+            background: var(--hero-band-deep);
+            box-shadow: 0 14px 30px rgba(8, 20, 40, .3);
+        }
+
+        #hero.hero--plain .hx-clip--wide {
+            width: 168px;
+            aspect-ratio: 16 / 10;
+            border-radius: 14px;
+        }
+
+        #hero.hero--plain .hx-clip img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #hero.hero--plain .hx-clip--bear { left: 41%; top: 11%; width: 132px; transform: rotate(4deg); }
+        #hero.hero--plain .hx-clip--volcano { left: 37%; bottom: 13%; transform: rotate(-4deg); }
+        #hero.hero--plain .hx-clip--rider { left: 50.5%; bottom: 11%; width: 100px; transform: rotate(-7deg); }
+        #hero.hero--plain .hx-clip--drop { right: 3.5%; top: 55%; width: 104px; transform: rotate(7deg); }
+
+        /* What the app does, moving slowly along the bottom of the band. */
+        #hero.hero--plain .hx-marquee {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 26px;
+            z-index: 2;
+            overflow: hidden;
+            -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+        }
+
+        #hero.hero--plain .hx-marquee__track {
+            display: flex;
+            width: max-content;
+            animation: hx-marquee 46s linear infinite;
+        }
+
+        #hero.hero--plain .hx-marquee:hover .hx-marquee__track {
+            animation-play-state: paused;
+        }
+
+        #hero.hero--plain .hx-marquee__row {
+            display: flex;
+            flex-shrink: 0;
+            gap: 56px;
+            margin: 0;
+            padding: 0 28px;
+            list-style: none;
+        }
+
+        #hero.hero--plain .hx-marquee__row li {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+            font: 600 17px/1 var(--font-sans);
+            letter-spacing: -0.01em;
+            color: rgba(255, 255, 255, .9);
+        }
+
+        #hero.hero--plain .hx-marquee__row svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: var(--hero-accent);
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        @keyframes hx-marquee {
+            to { transform: translateX(-50%); }
         }
 
         /* Stacked layout: everything above the phone shares one centre line. */
         @media (max-width: 1024px) {
+            #hero.hero--plain {
+                border-radius: 0 0 32px 32px;
+            }
+
             #hero.hero--plain .hx-title {
                 text-align: center;
             }
@@ -4500,9 +4606,35 @@
                 margin-right: auto;
                 text-align: center;
             }
+
+            #hero.hero--plain .hx-clips {
+                display: none;
+            }
+        }
+
+        @media (max-width: 600px) {
+            #hero.hero--plain {
+                padding-bottom: 80px !important;
+            }
+
+            #hero.hero--plain .hx-marquee {
+                bottom: 22px;
+            }
+
+            #hero.hero--plain .hx-marquee__row {
+                gap: 36px;
+            }
+
+            #hero.hero--plain .hx-marquee__row li {
+                font-size: 15px;
+            }
         }
 
         @media (prefers-reduced-motion: reduce) {
+            #hero.hero--plain .hx-marquee__track {
+                animation: none;
+            }
+
             #hero.hero--plain .hx-join,
             #hero.hero--plain .hx-join svg {
                 transition: none;
@@ -4841,6 +4973,13 @@
             </style>
 
 
+            <div class="hx-clips" aria-hidden="true">
+                <span class="hx-clip hx-clip--rider"><img src="assets/feed-dirt-line.jpg" alt="" width="480" height="854" decoding="async"></span>
+                <span class="hx-clip hx-clip--drop"><img src="assets/feed-cold-drop.jpg" alt="" width="480" height="854" decoding="async"></span>
+                <span class="hx-clip hx-clip--wide hx-clip--volcano"><img src="assets/orvelis-volcano.webp" alt="" width="720" height="400" decoding="async"></span>
+                <span class="hx-clip hx-clip--wide hx-clip--bear"><img src="assets/reel-bear.jpg" alt="" decoding="async"></span>
+            </div>
+
             <div class="hero__main-layout">
                 <div class="hero__content hero__content--left">
                     
@@ -5018,8 +5157,8 @@
                 </div>
             </div>
 
-            <div class="scroll-indicator">
-                <div class="scroll-indicator__line"></div>
+            <div class="hx-marquee">
+                <div class="hx-marquee__track"><ul class="hx-marquee__row"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 9l5 3-5 3z" /></svg>Short videos with something to say</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.8A8.4 8.4 0 1 1 21 11.5z" /></svg>Answer a creator on camera</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /></svg>Ask Orvelis about any clip</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></svg>The world, in clips</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" /></svg>Built in the open</li></ul><ul class="hx-marquee__row" aria-hidden="true"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 9l5 3-5 3z" /></svg>Short videos with something to say</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.8A8.4 8.4 0 1 1 21 11.5z" /></svg>Answer a creator on camera</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /></svg>Ask Orvelis about any clip</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></svg>The world, in clips</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" /></svg>Built in the open</li></ul></div>
             </div>
         </section>
 
