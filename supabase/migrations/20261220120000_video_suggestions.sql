@@ -5,7 +5,7 @@ create table if not exists public.video_suggestions (
     id uuid primary key default gen_random_uuid(),
     user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
     category text not null check (char_length(category) between 1 and 40),
-    url text not null check (url ~* '^https?://[^\s]{4,500}$'),
+    url text not null check (char_length(url) <= 600 and url ~* '^https?://[^[:space:]]{4,}$'),
     note text check (note is null or char_length(note) <= 160),
     status text not null default 'open' check (status in ('open', 'accepted', 'declined')),
     video_id uuid references public.videos (id) on delete set null,
