@@ -89,42 +89,42 @@ export function validateEmail(email: string): EmailValidationResult {
     const trimmed = (email || '').trim().toLowerCase();
 
     if (!trimmed) {
-        return { valid: false, error: 'Введите адрес электронной почты' };
+        return { valid: false, error: 'Enter your email address' };
     }
 
     if (trimmed.length > 254) {
-        return { valid: false, error: 'Email слишком длинный' };
+        return { valid: false, error: 'That email is too long' };
     }
 
     // RFC 5322 compatible regex
     const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
     if (!emailRegex.test(trimmed)) {
-        return { valid: false, error: 'Некорректный формат адреса электронной почты' };
+        return { valid: false, error: 'That doesn\'t look like a valid email address' };
     }
 
     const parts = trimmed.split('@');
     if (parts.length !== 2) {
-        return { valid: false, error: 'Некорректный адрес электронной почты' };
+        return { valid: false, error: 'That doesn\'t look like a valid email address' };
     }
 
     const [local, domain] = parts;
 
     if (!local || !domain) {
-        return { valid: false, error: 'Некорректный адрес электронной почты' };
+        return { valid: false, error: 'That doesn\'t look like a valid email address' };
     }
 
     const domainParts = domain.split('.');
     const tld = domainParts[domainParts.length - 1];
 
     if (!tld || tld.length < 2) {
-        return { valid: false, error: 'Некорректный домен верхнего уровня (.com, .ru и т.д.)' };
+        return { valid: false, error: 'Check the end of the address (.com, .org and so on)' };
     }
 
     // Check disposable email
     if (DISPOSABLE_DOMAINS.has(domain)) {
         return {
             valid: false,
-            error: 'Временные почтовые адреса (disposable email) запрещены. Укажите постоянный email.',
+            error: 'Disposable email addresses aren\'t allowed. Use an address you keep.',
         };
     }
 
@@ -134,7 +134,7 @@ export function validateEmail(email: string): EmailValidationResult {
         const suggestedEmail = `${local}@${suggestedDomain}`;
         return {
             valid: false,
-            error: `Похоже на опечатку в домене: вы имели в виду @${suggestedDomain}?`,
+            error: `Did you mean @${suggestedDomain}?`,
             suggestion: suggestedEmail,
         };
     }
@@ -144,7 +144,7 @@ export function validateEmail(email: string): EmailValidationResult {
         const fixedDomain = domain.replace(/\.(cmo|con|cpm)$/, '.com');
         return {
             valid: false,
-            error: `Похоже на опечатку: вы имели в виду @${fixedDomain}?`,
+            error: `Did you mean @${fixedDomain}?`,
             suggestion: `${local}@${fixedDomain}`,
         };
     }
@@ -162,28 +162,28 @@ export function validateUsernameFormat(username: string): UsernameValidationResu
     const trimmed = (username || '').trim();
 
     if (!trimmed) {
-        return { valid: false, error: 'Введите никнейм' };
+        return { valid: false, error: 'Choose a username' };
     }
 
     if (trimmed.length < 3) {
-        return { valid: false, error: 'Никнейм должен содержать минимум 3 символа' };
+        return { valid: false, error: 'Usernames need at least 3 characters' };
     }
 
     if (trimmed.length > 20) {
-        return { valid: false, error: 'Никнейм не может быть длиннее 20 символов' };
+        return { valid: false, error: 'Usernames can be up to 20 characters' };
     }
 
     // Only alphanumeric and underscore
     if (!/^[a-zA-Z0-9_]+$/.test(trimmed)) {
-        return { valid: false, error: 'Никнейм может содержать только латинские буквы, цифры и _' };
+        return { valid: false, error: 'Use only letters, numbers and _' };
     }
 
     if (trimmed.startsWith('_') || trimmed.endsWith('_')) {
-        return { valid: false, error: 'Никнейм не должен начинаться или заканчиваться символом _' };
+        return { valid: false, error: 'Usernames can\'t start or end with _' };
     }
 
     if (RESERVED_USERNAMES.has(trimmed.toLowerCase())) {
-        return { valid: false, error: 'Этот никнейм зарезервирован системой. Пожалуйста, выберите другой.' };
+        return { valid: false, error: 'That username is reserved. Try another one.' };
     }
 
     return { valid: true, cleanedUsername: trimmed };
@@ -212,7 +212,7 @@ export async function isUsernameAvailable(username: string): Promise<{ available
         }
 
         if (data) {
-            return { available: false, error: 'Этот никнейм уже занят. Пожалуйста, выберите другой.' };
+            return { available: false, error: 'That username is taken. Try another one.' };
         }
 
         return { available: true };
@@ -229,11 +229,11 @@ export interface PasswordValidationResult {
 
 export function validatePassword(password: string): PasswordValidationResult {
     if (!password) {
-        return { valid: false, error: 'Введите пароль' };
+        return { valid: false, error: 'Enter a password' };
     }
 
     if (password.length < 8) {
-        return { valid: false, error: 'Пароль должен содержать минимум 8 символов' };
+        return { valid: false, error: 'Passwords need at least 8 characters' };
     }
 
     // Check for at least 1 letter and 1 number or special character
@@ -241,12 +241,12 @@ export function validatePassword(password: string): PasswordValidationResult {
     const hasNumberOrSymbol = /[0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password);
 
     if (!hasLetter || !hasNumberOrSymbol) {
-        return { valid: false, error: 'Пароль должен содержать и буквы, и цифры или спецсимволы' };
+        return { valid: false, error: 'Mix letters with numbers or symbols' };
     }
 
     const trivialPasswords = new Set(['12345678', 'password', 'qwerty123', 'admin123', '11111111', '87654321']);
     if (trivialPasswords.has(password.toLowerCase())) {
-        return { valid: false, error: 'Пароль слишком простой и легко угадывается' };
+        return { valid: false, error: 'That password is too easy to guess' };
     }
 
     return { valid: true };

@@ -58,7 +58,7 @@ export default function SignupFormScreen() {
 
         const format = validateUsernameFormat(trimmed);
         if (!format.valid) {
-            setError(format.error || 'Некорректный никнейм');
+            setError(format.error || 'That username isn\'t valid');
             setUsernameAvailable(false);
             return;
         }
@@ -68,7 +68,7 @@ export default function SignupFormScreen() {
         setUsernameChecking(false);
 
         if (!avail.available) {
-            setError(avail.error || 'Этот никнейм уже занят');
+            setError(avail.error || 'That username is taken');
             setUsernameAvailable(false);
         } else {
             setUsernameAvailable(true);
@@ -101,7 +101,7 @@ export default function SignupFormScreen() {
 
         // 4. Confirm password check
         if (password !== confirmPassword) {
-            setError('Пароли не совпадают. Проверьте правильность ввода.');
+            setError('The passwords don\'t match.');
             return;
         }
 
@@ -111,7 +111,7 @@ export default function SignupFormScreen() {
             // 5. Uniqueness check in Supabase profiles
             const avail = await isUsernameAvailable(username);
             if (!avail.available) {
-                setError(avail.error || 'Этот никнейм уже занят. Пожалуйста, выберите другой.');
+                setError(avail.error || 'That username is taken. Try another one.');
                 setLoading(false);
                 return;
             }
@@ -123,9 +123,9 @@ export default function SignupFormScreen() {
 
             if (result.error) {
                 if (result.error.message.includes('User already registered') || (result.error as any).status === 422) {
-                    setError('Пользователь с таким email уже зарегистрирован. Пожалуйста, выполните вход.');
+                    setError('An account with this email already exists. Sign in instead.');
                 } else if (result.error.message.includes('Database error')) {
-                    setError('Не удалось завершить регистрацию из-за ошибки базы данных. Попробуйте снова.');
+                    setError('We couldn\'t finish creating your account. Try again.');
                 } else {
                     setError(result.error.message);
                 }
@@ -142,7 +142,7 @@ export default function SignupFormScreen() {
             // Session established
             router.replace('/(tabs)');
         } catch {
-            setError('Произошла непредвиденная ошибка при регистрации. Попробуйте еще раз.');
+            setError('Something went wrong while creating your account. Try again.');
         } finally {
             setLoading(false);
         }
@@ -158,22 +158,22 @@ export default function SignupFormScreen() {
                             <Feather name="mail" size={40} color="#4C6EF5" />
                         </View>
                         <Text style={[styles.verificationTitle, { color: currentTheme.colors.text.primary }]}>
-                            Подтвердите ваш email
+                            Confirm your email
                         </Text>
                         <Text style={[styles.verificationSubtitle, { color: currentTheme.colors.text.secondary }]}>
-                            Мы отправили ссылку для подтверждения на адрес:
+                            We sent a confirmation link to:
                         </Text>
                         <View style={styles.emailBadge}>
                             <Text style={styles.emailBadgeText}>{registeredEmail}</Text>
                         </View>
                         <Text style={[styles.verificationDescription, { color: currentTheme.colors.text.muted }]}>
-                            Чтобы защитить платформу от фейковых адресов и убедиться, что почта действительно принадлежит вам, перейдите по ссылке в письме.
+                            Open the link in that email to confirm the address is yours.
                         </Text>
 
                         <View style={styles.verificationTip}>
                             <Feather name="info" size={16} color="#4C6EF5" style={{ marginTop: 2 }} />
                             <Text style={styles.verificationTipText}>
-                                Не видите письмо? Проверьте папку «Спам» или «Рассылки».
+                                Can&apos;t find it? Check your spam or promotions folder.
                             </Text>
                         </View>
 
@@ -187,7 +187,7 @@ export default function SignupFormScreen() {
                                 end={{ x: 1, y: 0 }}
                                 style={styles.signupButtonGradient}
                             >
-                                <Text style={styles.signupButtonText}>Перейти ко входу</Text>
+                                <Text style={styles.signupButtonText}>Go to sign in</Text>
                             </LinearGradient>
                         </Pressable>
 
@@ -196,7 +196,7 @@ export default function SignupFormScreen() {
                             onPress={() => setNeedsVerification(false)}
                         >
                             <Text style={[styles.secondaryActionText, { color: currentTheme.colors.text.secondary }]}>
-                                Изменить email или данные
+                                Change email or details
                             </Text>
                         </Pressable>
                     </View>
@@ -285,7 +285,7 @@ export default function SignupFormScreen() {
                                 >
                                     <Feather name="alert-triangle" size={14} color="#D97706" />
                                     <Text style={styles.suggestionText}>
-                                        Опечатка в домене? Нажмите, чтобы исправить на{' '}
+                                        Typo? Tap to change it to{' '}
                                         <Text style={styles.suggestionHighlight}>{emailTypoSuggestion}</Text>
                                     </Text>
                                 </Pressable>
@@ -304,7 +304,7 @@ export default function SignupFormScreen() {
                                         paddingRight: 45,
                                     }
                                 ]}
-                                placeholder="Password (мин. 8 символов, буквы и цифры)"
+                                placeholder="Password (8+ characters, letters and numbers)"
                                 placeholderTextColor={isDark ? currentTheme.colors.text.muted : '#8A95A5'}
                                 value={password}
                                 onChangeText={(t) => { setPassword(t); setError(''); }}
@@ -332,7 +332,7 @@ export default function SignupFormScreen() {
                                         paddingRight: 45,
                                     }
                                 ]}
-                                placeholder="Повторите пароль"
+                                placeholder="Repeat password"
                                 placeholderTextColor={isDark ? currentTheme.colors.text.muted : '#8A95A5'}
                                 value={confirmPassword}
                                 onChangeText={(t) => { setConfirmPassword(t); setError(''); }}
@@ -350,7 +350,7 @@ export default function SignupFormScreen() {
                             <View accessibilityRole="alert" style={styles.errorCard}>
                                 <Feather name="alert-circle" size={19} color="#B42332" />
                                 <View style={{ flex: 1 }}>
-                                    <Text style={styles.errorHeading}>Ошибка проверки данных</Text>
+                                    <Text style={styles.errorHeading}>Check these details</Text>
                                     <Text style={styles.errorText}>{error}</Text>
                                 </View>
                             </View>
