@@ -62,6 +62,8 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
     const [error, setError] = useState<string | null>(null);
     const [page, setPage] = useState(0);
     const [hasMore, setHasMore] = useState(true);
+    // Ranked order for the main feed, fetched once per refresh and paged locally.
+    const rankedOrder = useRef<{ category: string; ids: string[] } | null>(null);
 
     const formatVideo = useCallback((video: any, profile?: any, isLiked: boolean = false): Video => {
         const authorName = profile?.display_name || profile?.username || profile?.nickname || 'Unknown';
@@ -98,9 +100,8 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
             duration: Number(video.duration) || undefined,
             analysisExpiresAt: video.orvelis_clip_badges?.expires_at,
             category: video.category || null,
-            dnaRationale: Math.random() > 0.5 ? "Matches your interest in Engineering & Dev" : "Popular in your local DNA community",
-            isHighSynergy: (video.id.charCodeAt(0) % 10 < 7) || Math.random() > 0.3, // ~70-80% chance for synergy to ensure sections aren't empty
-            dnaMatch: 85 + Math.floor(Math.random() * 14),
+            // The feed order already reflects each viewer's interests; no invented match scores.
+            isHighSynergy: true,
         };
     }, []);
 
@@ -116,41 +117,68 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
             if (!isRefresh) setLoading(true);
             setFetchError(null);
 
-            // 1. Fetch videos - Increased range to fetch more in case many are filtered out
-            let query = supabase
-                .from('videos')
-                .select('*,orvelis_clip_badges(expires_at)');
+            const select = '*,orvelis_clip_badges(expires_at)';
+            const ranked = type === 'trending' && !userId && !videoId && !searchQuery && !hashtag && sort === 'recent';
+            const rankKey = category || '';
+            if (ranked && (pageNum === 0 || rankedOrder.current?.category !== rankKey)) {
+                // Order the main feed by watch time, finishes, skips, likes, saves and the viewer's interests.
+                const { data: rankData, error: rankError } = await supabase.rpc('ranked_video_feed', { p_category: category ?? null });
+                if (rankError) console.warn('[useVideos] Ranking unavailable, showing newest first:', rankError.message);
+                const ids = (rankData as { video_id: string; rank_index: number }[] | null ?? [])
+                    .slice()
+                    .sort((a, b) => a.rank_index - b.rank_index)
+                    .map(row => row.video_id);
+                rankedOrder.current = { category: rankKey, ids };
+            }
+            const order = ranked ? rankedOrder.current?.ids ?? [] : [];
 
-            if (sort === 'popular') {
-                query = query.order('likes', { ascending: false }); // Assuming 'likes' column exists (mapped from likes_count?) or use 'likes_count'
-                // Fallback if likes doesn't exist directly or needs count... 
-                // The formatVideo uses `video.likes_count || video.likes`.
-                // I'll try ordering by `likes` first, usually simpler.
+            let videoData: any[] | null;
+            let videoError: unknown;
+            let more: boolean;
+            if (order.length > 0) {
+                const pageIds = order.slice(pageNum * 12, (pageNum + 1) * 12);
+                const position = new Map(pageIds.map((id, index) => [id, index]));
+                const result = pageIds.length > 0
+                    ? await supabase.from('videos').select(select).in('id', pageIds)
+                    : { data: [], error: null };
+                videoError = result.error;
+                videoData = (result.data ?? []).sort((a: any, b: any) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
+                more = (pageNum + 1) * 12 < order.length;
             } else {
-                query = query.order('created_at', { ascending: false });
-            }
+                // Newest first: profiles, search, hashtags, and the fallback when ranking is unavailable.
+                let query = supabase
+                    .from('videos')
+                    .select(select);
 
-            if (userId) {
-                query = query.eq('user_id', userId);
-            }
-            if (videoId) query = query.eq('id', videoId);
+                if (sort === 'popular') {
+                    query = query.order('likes', { ascending: false });
+                } else {
+                    query = query.order('created_at', { ascending: false });
+                }
 
-            if (hashtag) {
-                // Assuming hashtag is stored in description or a separate array
-                query = query.textSearch('description', `'${hashtag}'`);
-            } else if (searchQuery) {
-                query = query.or(`title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`);
-            }
+                if (userId) {
+                    query = query.eq('user_id', userId);
+                }
+                if (videoId) query = query.eq('id', videoId);
 
-            if (category) {
-                query = query.eq('category', category);
-            }
-            if (!ANIMATED_SHORTS_ENABLED || (!category && type !== 'user')) {
-                query = query.or(`category.is.null,category.neq.${ANIMATED_SHORTS_CATEGORY}`);
-            }
+                if (hashtag) {
+                    query = query.textSearch('description', `'${hashtag}'`);
+                } else if (searchQuery) {
+                    query = query.or(`title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`);
+                }
 
-            const { data: videoData, error: videoError } = await query
-                .range(pageNum * 12, (pageNum + 1) * 12 - 1); // Load 12 at a time (optimized)
+                if (category) {
+                    query = query.eq('category', category);
+                }
+                if (!ANIMATED_SHORTS_ENABLED || (!category && type !== 'user')) {
+                    query = query.or(`category.is.null,category.neq.${ANIMATED_SHORTS_CATEGORY}`);
+                }
+
+                const result = await query.range(pageNum * 12, (pageNum + 1) * 12 - 1); // Load 12 at a time
+                videoError = result.error;
+                videoData = result.data;
+                more = (result.data?.length ?? 0) === 12;
+            }
 
             if (videoError) throw videoError;
             if (!videoData) {
@@ -306,7 +334,7 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
                 });
             }
 
-            setHasMore(videoData.length === 12);
+            setHasMore(more);
         } catch (err: any) {
             console.error('Error fetching videos:', err);
             const msg = err instanceof Error ? err.message : (err?.message || 'Failed to load videos');

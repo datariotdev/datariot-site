@@ -25,6 +25,7 @@ import { editorialPresentation, getEditorialFrameLayout } from '../../lib/utils/
 import { theme } from '../../design-system/theme';
 import { VideoControls } from '../VideoPlayer/VideoControls';
 import { DesktopVideoViewer } from './DesktopVideoViewer';
+import { useWatchSample, type WatchSurface } from '../../lib/feed/watchSample';
 import { CommentsModal } from './CommentsModal';
 import { DeepDiveModal } from './DeepDiveModal';
 import { LiveAnalysisButton } from './LiveAnalysisButton';
@@ -56,6 +57,8 @@ export interface FullScreenVideoModalProps {
     onEndReached?: () => void;
     collectionTitle?: string;
     onFollow?: (authorId: string) => void;
+    /** Where these clips are watched, for the feed ranking. */
+    watchSurface?: WatchSurface;
 }
 
 function FullScreenVideoItem({
@@ -80,6 +83,7 @@ function FullScreenVideoItem({
     onExperiment,
     onPlaybackTime,
     seekTo,
+    watchSurface,
 }: {
     item: FeedVideo;
     isActive: boolean;
@@ -103,8 +107,10 @@ function FullScreenVideoItem({
     onExperiment: (id: LabId) => void;
     onPlaybackTime: (videoId: string, seconds: number) => void;
     seekTo?: { seconds: number; nonce: number };
+    watchSurface: WatchSurface;
 }) {
     const router = useRouter();
+    const recordWatch = useWatchSample(item.id, isActive, watchSurface);
     const { width: windowWidth } = useLayoutViewport();
     const author = item.author.split(' | ')[0];
     const [isPaused, setIsPaused] = useState(false);
@@ -183,7 +189,10 @@ function FullScreenVideoItem({
         const total = Number(player.duration ?? 0);
         setCurrentTime(Number.isFinite(current) && current >= 0 ? current * 1000 : 0);
         setDuration(Number.isFinite(total) && total > 0 ? total * 1000 : 0);
-        if (isActive) onPlaybackTime(item.id, Number.isFinite(current) && current >= 0 ? Math.floor(current) : 0);
+        if (isActive) {
+            onPlaybackTime(item.id, Number.isFinite(current) && current >= 0 ? Math.floor(current) : 0);
+            recordWatch(current, total);
+        }
     });
 
     const togglePlayback = () => {
@@ -407,6 +416,7 @@ function FullScreenVideoSession({
     activeTab = 'trending',
     onSelectTab,
     onEndReached,
+    watchSurface = 'other',
 }: FullScreenVideoModalProps) {
     const insets = useSafeAreaInsets();
     const router = useRouter();
@@ -590,6 +600,7 @@ function FullScreenVideoSession({
                             onExperiment={id => setLab({ video: item, id })}
                             onPlaybackTime={rememberPlaybackTime}
                             seekTo={seekRequest?.id === item.id ? seekRequest : undefined}
+                            watchSurface={watchSurface}
                         />
                     )}
                 />}

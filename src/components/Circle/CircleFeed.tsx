@@ -193,7 +193,7 @@ export function CircleFeed({ desktop = false, paddingTop = 0 }: { desktop?: bool
         </ScrollView>
         <CommentsModal visible={!!discussion} videoId={discussion} focusComposer onClose={() => setDiscussion(null)} />
         <DeepDiveModal visible={!!context} video={context} onClose={() => setContext(null)} />
-        <FullScreenVideoModal visible={!!selected} videos={clipVideos} initialVideoId={selected?.id || null} onClose={() => setSelected(null)} onSave={save} activeTab="following" onEndReached={feed.loadMore} onLike={like} />
+        <FullScreenVideoModal visible={!!selected} videos={clipVideos} initialVideoId={selected?.id || null} onClose={() => setSelected(null)} onSave={save} activeTab="following" onEndReached={feed.loadMore} onLike={like} watchSurface="feed" />
     </View>;
 }
 

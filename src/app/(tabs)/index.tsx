@@ -238,6 +238,7 @@ const HomeScreen = () => {
                 onSave={handleSave}
                 openOptionsOnMount={openOptionsOnMount}
                 onEndReached={isWeb ? loadMore : undefined}
+                watchSurface="feed"
             />
 
         </>

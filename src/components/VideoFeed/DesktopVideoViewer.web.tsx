@@ -14,6 +14,7 @@ import { isAutoplayBlocked, prefersMuted, rememberMuted } from '../../lib/utils/
 import { adjacentDesktopVideoId, createDesktopWheelGesture } from '../../lib/utils/desktopVideoNavigation';
 import type { Video } from '../../lib/supabase/hooks/useVideos';
 import type { FullScreenVideoModalProps } from './FullScreenVideoModal';
+import { useWatchSample, type WatchSurface } from '../../lib/feed/watchSample';
 
 import { LabModal } from '../WhatIf/Lab';
 import { defaults, matchClip, modelFor, type LabId } from '../WhatIf/model';
@@ -25,6 +26,7 @@ type PlayerProps = {
     onFullscreen: () => void; onToggleMute: () => void; onTime: (seconds: number) => void;
     /** The browser would not start this clip with sound, so it plays muted instead */
     onAutoplayBlocked: () => void;
+    watchSurface?: WatchSurface;
 };
 function time(seconds: number) {
     const value = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
@@ -36,9 +38,10 @@ function Icon({ name, size = 20 }: { name: React.ComponentProps<typeof Feather>[
 }
 
 const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlayer({
-    video, current, preload, onStarted, active, muted, rate, clear, onFullscreen, onToggleMute, onTime, onAutoplayBlocked,
+    video, current, preload, onStarted, active, muted, rate, clear, onFullscreen, onToggleMute, onTime, onAutoplayBlocked, watchSurface,
 }, ref) {
     const media = useRef<HTMLVideoElement>(null);
+    const recordWatch = useWatchSample(video.id, active, watchSurface);
     const [paused, setPaused] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [buffering, setBuffering] = useState(false);
@@ -109,7 +112,12 @@ const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlay
                 onCanPlay={() => { setLoaded(true); setBuffering(false); }}
                 onPlaying={() => { setLoaded(true); setBuffering(false); setPaused(false); if (active) onStarted(); }}
                 onWaiting={() => setBuffering(true)} onPlay={() => setPaused(false)} onPause={() => setPaused(true)}
-                onTimeUpdate={() => { const seconds = media.current?.currentTime ?? 0; setPosition(seconds); if (current) onTime(seconds); }}
+                onTimeUpdate={() => {
+                    const seconds = media.current?.currentTime ?? 0;
+                    setPosition(seconds);
+                    if (current) onTime(seconds);
+                    if (active) recordWatch(seconds, media.current?.duration ?? 0);
+                }}
                 onError={() => { setFailed(true); setBuffering(false); }} />
             {failed ? <div className="dv-message" role="status">
                 <Icon name="alert-circle" size={25} /><strong>This clip couldn’t load.</strong>
@@ -137,7 +145,7 @@ const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlay
 
 export function DesktopVideoViewer({
     videos, initialVideoId, onClose, onLike, onSave, openOptionsOnMount = false,
-    activeTab = 'trending', onSelectTab, onEndReached,
+    activeTab = 'trending', onSelectTab, onEndReached, watchSurface = 'other',
 }: FullScreenVideoModalProps) {
     const { theme, mode } = useTheme();
     const dark = mode === 'dark';
@@ -287,7 +295,7 @@ export function DesktopVideoViewer({
                             current={current} preload={current || warm ? 'auto' : 'none'} onStarted={() => setStartedId(clip.id)}
                             onFullscreen={openFullscreen} active={current && !locked} muted={muted} rate={rate} clear={clear}
                             onToggleMute={toggleMute} onAutoplayBlocked={() => setMuted(true)}
-                            onTime={seconds => { playback.current = seconds; }} />;
+                            onTime={seconds => { playback.current = seconds; }} watchSurface={watchSurface} />;
                     })}
                 </div>
                 {!clear && <aside className="dv-details">
