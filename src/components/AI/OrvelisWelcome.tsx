@@ -29,28 +29,29 @@ export function orvelisPalette(dark: boolean) {
 const MONO = { fontFamily: 'SpaceGrotesk_500Medium' } as const;
 const MONO_REGULAR = { fontFamily: 'SpaceGrotesk_400Regular' } as const;
 
-/** One question a day, the same for everyone on that date. */
+/** One claim a day, the same for everyone on that date: the reader calls it before Orvelis does. */
 const DAILY = [
-  'Why do we remember songs better than facts?',
-  'Is coffee actually bad for sleep?',
-  'Why does time feel faster as we get older?',
-  'How do microchips get so small?',
-  'Do we really use only 10% of our brain?',
-  'Why do high jumpers run in a curve?',
-  'Does more data always make AI better?',
+  'We only use 10% of our brain.',
+  'Goldfish forget everything after three seconds.',
+  'Lightning never strikes the same place twice.',
+  'Cracking your knuckles causes arthritis.',
+  'Sugar makes kids hyperactive.',
+  'The Great Wall of China is visible from space.',
+  'Bulls get angry at the colour red.',
+  'Coffee in the morning still ruins your sleep.',
+  'You lose most of your body heat through your head.',
 ];
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 function today() {
   const now = new Date();
   const dayOfYear = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 86400000);
-  return { month: MONTHS[now.getMonth()], day: now.getDate(), dayOfYear, question: DAILY[dayOfYear % DAILY.length] };
+  return { dayOfYear, claim: DAILY[dayOfYear % DAILY.length] };
 }
 
 type Reply = { icon: TechIconName; label: string; note?: string; prompt?: string; action?: 'clip' };
 const START: Reply[] = [
-  { icon: 'clip', label: 'Check a clip I watched', action: 'clip' },
-  { icon: 'simple', label: 'Explain something simply', prompt: 'Explain something to me simply. Ask me what topic first.' },
+  { icon: 'clip', label: 'Fact-check a clip', action: 'clip' },
+  { icon: 'simple', label: 'Explain like I’m 12', prompt: 'Explain something to me like I’m 12. Ask me what topic first.' },
   { icon: 'quiz', label: 'Quiz me', note: '3 questions', prompt: 'Quiz me with 3 questions on an interesting topic. Ask one question at a time and wait for my answer before explaining.' },
 ];
 const VIDEO: Reply[] = [
@@ -67,7 +68,7 @@ const ARTICLE: Reply[] = [
 export function OrvelisGuide({ dark }: { dark: boolean }) {
   const c = orvelisPalette(dark);
   const steps = [
-    ['Ask a question', 'Type your own question, tap a reply, or open the question of the day. Tap the arrow to send.'],
+    ['Ask a question', 'Type your own question, tap a reply, or call today’s true-or-false. Tap the arrow to send.'],
     ['Check a clip', 'Tap Clip and pick a video from Datariot. Orvelis sorts what holds up, what is a guess and what is opinion.'],
     ['Go deeper', 'Turn on Deep Think to examine the reasoning. Ask a follow-up to explore another angle.'],
     ['Return to a chat', 'New chat starts a fresh conversation. Open History to revisit earlier chats from this session.'],
@@ -82,16 +83,6 @@ export function OrvelisGuide({ dark }: { dark: boolean }) {
         </View>
       </View>
     ))}
-  </View>;
-}
-
-/** A hand-drawn stroke under the highlighted phrase (web only; native keeps the colour alone). */
-function Squiggle({ color }: { color: string }) {
-  if (Platform.OS !== 'web') return null;
-  return <View pointerEvents="none" style={styles.squiggle}>
-    <svg viewBox="0 0 200 14" preserveAspectRatio="none" width="100%" height="14" style={{ display: 'block' }}>
-      <path d="M3 9 C 40 3, 80 12, 120 6 S 180 4, 197 8" fill="none" stroke={color} strokeWidth="3.2" strokeLinecap="round" />
-    </svg>
   </View>;
 }
 
@@ -118,7 +109,8 @@ export function OrvelisWelcome({ dark, compact, short = false, composer, context
   const c = orvelisPalette(dark);
   const day = today();
   const replies = context === 'video' ? VIDEO : context === 'article' ? ARTICLE : START;
-  const token = (kind: 'full' | 'half' | 'none', text: string) => <Text style={[styles.token, { color: c.ink }]}>{' '}<Glyph kind={kind} c={c} /> {text}</Text>;
+  const ask = (verdict: 'true' | 'false') => onChoosePrompt(
+    `"${day.claim}" I think that’s ${verdict}. Am I right? Give the verdict first (true, false or partly), then the evidence in a few lines.`, true);
   return (
     <View style={[styles.container, composer ? styles.containerWide : null, short && styles.containerShort]}>
       <View>
@@ -128,38 +120,38 @@ export function OrvelisWelcome({ dark, compact, short = false, composer, context
           <View style={styles.live} />
           <Text style={[styles.whoState, MONO_REGULAR, { color: c.faint }]}>online</Text>
         </View>
-        {context ? <Text accessibilityRole="header" style={[styles.message, short && styles.messageShort, { color: c.ink }]}>
-          Got it. What do you want to know about this {context === 'video' ? 'clip' : 'article'}?
-        </Text> : <View accessibilityRole="header">
-          <Text style={[styles.message, short && styles.messageShort, { color: c.ink }]}>Hey. Saw something{'\n'}in a clip and</Text>
-          <View style={styles.highlight}>
-            <Text style={[styles.message, short && styles.messageShort, styles.messageTight, { color: c.accent }]}>not sure it’s true?</Text>
-            <Squiggle color="#81A8D6" />
+        <Text accessibilityRole="header" style={[styles.message, short && styles.messageShort, { color: c.ink }]}>
+          {context ? <>What should I check{'\n'}in this <Text style={{ color: c.accent }}>{context === 'video' ? 'clip' : 'article'}?</Text></>
+            : <>Saw it in a clip.{'\n'}<Text style={{ color: c.accent }}>Is it true?</Text></>}
+        </Text>
+        {!compact && <View style={[styles.verdicts, short && styles.verdictsShort]}>
+          {([['full', 'Holds up'], ['half', 'A guess'], ['none', 'Opinion']] as const).map(([kind, label], i) => (
+            <View key={kind} style={styles.verdict}>
+              {i > 0 && <View style={[styles.verdictRule, { backgroundColor: c.border }]} />}
+              <Glyph kind={kind} c={c} />
+              <Text style={[styles.verdictText, MONO, { color: c.muted }]}>{label}</Text>
+            </View>
+          ))}
+        </View>}
+        {!compact && !context && <View style={[styles.daily, short && styles.dailyShort, { backgroundColor: c.wash }]}>
+          <View style={styles.dailyHead}>
+            <Text style={[styles.dailyLabel, MONO, { color: c.faint }]}>TRUE OR FALSE?</Text>
+            <Text style={[styles.dailyLabel, MONO_REGULAR, { color: c.faint }]}>#{day.dayOfYear}</Text>
+          </View>
+          <View style={[styles.claimRow, short && styles.claimRowShort]}>
+            <TechIcon name="quote" size={short ? 18 : 20} color={c.accent} filled />
+            <Text style={[styles.claim, short && styles.claimShort, { color: c.ink }]}>{day.claim}</Text>
+          </View>
+          <View style={[styles.calls, short && styles.callsShort]}>
+            {(['true', 'false'] as const).map(verdict => (
+              <Pressable key={verdict} accessibilityRole="button" accessibilityLabel={`I think it’s ${verdict}: ${day.claim}`} onPress={() => ask(verdict)}
+                style={({ pressed }) => [styles.call, short && styles.callShort, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? .7 : 1 }]}>
+                <TechIcon name={verdict === 'true' ? 'check' : 'close'} size={16} color={c.ink} strokeWidth={2} />
+                <Text style={[styles.callText, MONO, { color: c.ink }]}>{verdict === 'true' ? 'True' : 'False'}</Text>
+              </Pressable>
+            ))}
           </View>
         </View>}
-        {!compact && <Text style={[styles.body, short && styles.bodyShort, { color: c.muted }]}>
-          {context ? 'I’ll sort it into what' : 'Send it over. I’ll sort it into what'}{token('full', 'holds up')},
-          {' '}what{token('half', 'is a guess')} and what{token('none', 'is just opinion')}.
-        </Text>}
-        {!compact && !context && <Pressable accessibilityRole="button" accessibilityLabel={'Question of the day: ' + day.question}
-          onPress={() => onChoosePrompt(day.question, true)}
-          style={({ pressed }) => [styles.ticket, short && styles.ticketShort, { backgroundColor: c.wash, opacity: pressed ? .75 : 1 }]}>
-          <View style={styles.stub}>
-            <Text style={[styles.stubSmall, MONO, { color: c.faint }]}>{day.month}</Text>
-            <Text style={[styles.stubDay, MONO, { color: c.ink }]}>{day.day}</Text>
-            <Text style={[styles.stubNo, MONO_REGULAR, { color: c.faint }]}>Nº{day.dayOfYear}</Text>
-          </View>
-          <View style={styles.perforation}>
-            {Array.from({ length: 9 }, (_, i) => <View key={i} style={[styles.dash, { backgroundColor: c.faint }]} />)}
-          </View>
-          <View style={[styles.notch, styles.notchTop, { backgroundColor: c.bg }]} />
-          <View style={[styles.notch, styles.notchBottom, { backgroundColor: c.bg }]} />
-          <View style={[styles.ticketCopy, short && styles.ticketCopyShort]}>
-            <Text style={[styles.ticketLabel, MONO_REGULAR, { color: c.faint }]}>Question of the day</Text>
-            <Text style={[styles.ticketQuestion, short && styles.ticketQuestionShort, { color: c.ink }]}>{day.question}</Text>
-          </View>
-          <View style={styles.ticketGo}><TechIcon name="go" size={22} color={c.ink} /></View>
-        </Pressable>}
         {composer && <View style={styles.inlineComposer}>{composer}</View>}
       </View>
       {!compact && <View style={[styles.replies, short && styles.repliesShort]}>
@@ -183,11 +175,11 @@ const styles = StyleSheet.create({
   container: { flexGrow: 1, width: '100%', maxWidth: 620, alignSelf: 'center', justifyContent: 'space-between', gap: 24 },
   containerWide: { justifyContent: 'flex-start' },
   containerShort: { gap: 16 },
-  messageShort: { fontSize: 26, lineHeight: 30, letterSpacing: -.8, marginTop: 8 },
-  bodyShort: { fontSize: 14.5, lineHeight: 22, marginTop: 10 },
-  ticketShort: { marginTop: 14, minHeight: 72 },
-  ticketCopyShort: { paddingVertical: 9 },
-  ticketQuestionShort: { fontSize: 14, lineHeight: 19 },
+  messageShort: { fontSize: 28, lineHeight: 31, letterSpacing: -1, marginTop: 8 },
+  verdictsShort: { marginTop: 10 },
+  dailyShort: { marginTop: 14, paddingVertical: 11 },
+  claimShort: { fontSize: 17, lineHeight: 22 },
+  callShort: { height: 34 },
   repliesShort: { gap: 6 },
   replyShort: { minHeight: 40, paddingVertical: 8 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -195,28 +187,23 @@ const styles = StyleSheet.create({
   whoState: { fontSize: 13 },
   live: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#5FBF8F', marginLeft: 2,
     ...(Platform.OS === 'web' ? { boxShadow: '0 0 0 3px rgba(95,191,143,.18)' } : {}) },
-  message: { fontFamily: 'Outfit_500Medium', fontSize: 31, lineHeight: 36, letterSpacing: -1, marginTop: 12 },
-  messageTight: { marginTop: 0 },
-  highlight: { alignSelf: 'flex-start', paddingBottom: 6 },
-  squiggle: { position: 'absolute', left: -4, right: -4, bottom: -3, height: 14 },
-  body: { fontFamily: 'Inter_400Regular', fontSize: 15.5, lineHeight: 25, marginTop: 16 },
-  token: { fontFamily: 'Inter_500Medium' },
-  glyph: { width: 11, height: 11, borderRadius: 6, overflow: 'hidden', transform: [{ translateY: 1 }] },
+  message: { fontFamily: 'Outfit_600SemiBold', fontSize: 36, lineHeight: 39, letterSpacing: -1.4, marginTop: 14 },
+  verdicts: { flexDirection: 'row', alignItems: 'center', marginTop: 16 },
+  verdict: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  verdictRule: { width: 1, height: 12, marginHorizontal: 12 },
+  verdictText: { fontSize: 12.5, letterSpacing: .2 },
+  glyph: { width: 11, height: 11, borderRadius: 6, overflow: 'hidden' },
   glyphHalf: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '50%' },
-  ticket: { marginTop: 22, minHeight: 86, borderRadius: 14, flexDirection: 'row', alignItems: 'stretch' },
-  stub: { width: 72, alignItems: 'center', justifyContent: 'center' },
-  stubSmall: { fontSize: 11, letterSpacing: 1.4 },
-  stubDay: { fontSize: 27, lineHeight: 30, letterSpacing: -1 },
-  stubNo: { fontSize: 10.5 },
-  perforation: { width: 2, paddingVertical: 12, justifyContent: 'space-between' },
-  dash: { width: 2, height: 4, borderRadius: 1, opacity: .45 },
-  notch: { position: 'absolute', left: 65, width: 16, height: 16, borderRadius: 8 },
-  notchTop: { top: -8 },
-  notchBottom: { bottom: -8 },
-  ticketCopy: { flex: 1, justifyContent: 'center', paddingVertical: 13, paddingLeft: 14, paddingRight: 4 },
-  ticketLabel: { fontSize: 12 },
-  ticketQuestion: { fontFamily: 'Inter_500Medium', fontSize: 15, lineHeight: 20, marginTop: 3 },
-  ticketGo: { width: 46, alignItems: 'center', justifyContent: 'center' },
+  daily: { marginTop: 24, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 15 },
+  dailyHead: { flexDirection: 'row', justifyContent: 'space-between' },
+  dailyLabel: { fontSize: 11, letterSpacing: 1.2 },
+  claimRowShort: { marginTop: 7 },
+  callsShort: { marginTop: 9 },
+  claimRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  claim: { flex: 1, fontFamily: 'Outfit_500Medium', fontSize: 21, lineHeight: 26, letterSpacing: -.5 },
+  calls: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  call: { flex: 1, height: 40, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7 },
+  callText: { fontSize: 14 },
   inlineComposer: { marginTop: 26 },
   replies: { alignItems: 'flex-end', gap: 8 },
   reply: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 44, paddingVertical: 10, paddingHorizontal: 16,
