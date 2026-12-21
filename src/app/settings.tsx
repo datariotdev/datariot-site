@@ -9,7 +9,6 @@ import { useTheme, type ThemeMode } from '../components/Theme/ThemeProvider';
 import { usePalette } from '../design-system/palette';
 import { navigationColors } from '../components/Navigation/navigationColors';
 import { useAuth } from '../lib/supabase/hooks/useAuth';
-import { ReferralCard } from '../components/Access/ReferralCard';
 
 type Icon = keyof typeof Ionicons.glyphMap;
 
@@ -93,7 +92,7 @@ export default function SettingsScreen() {
                             </SettingsGroup>
                         </View>
                         <View style={[s.sideColumn, desktop && { flex: 1 }]}>
-                            {user && <ReferralCard />}
+                            
                             <SettingsGroup title="Support">
                                 <SettingRow icon="book-outline" title="Help & documentation" subtitle="Guides for Datariot and Orvelis" external onPress={() => openLink('https://info.datariot.xyz')} />
                                 <SettingRow icon="flag-outline" title="Report a problem" subtitle="Report bugs or send feedback" external onPress={() => openLink('https://github.com/datariotdev/datariot-app/issues/new')} last />

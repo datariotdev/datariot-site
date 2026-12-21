@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, KeyboardAvoidingView, Platform, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from '@components/UI/SafeAreaView';
@@ -8,8 +8,10 @@ import { AntDesign, Feather } from '@expo/vector-icons';
 import { useTheme } from '../../components/Theme/ThemeProvider';
 
 export default function LoginFormScreen() {
-    const { signIn, signInWithGoogle } = useAuth();
+    const { signIn, signInWithGoogle, user } = useAuth();
     const router = useRouter();
+    // Signed in (email or Google): go to the feed.
+    useEffect(() => { if (user) router.replace('/(tabs)'); }, [user, router]);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -42,7 +44,6 @@ export default function LoginFormScreen() {
                     setError(result.error.message);
                 }
             }
-            // AccessGate routes after checking the account's existing invitation grant.
         } catch {
             setError('Could not sign in. Please try again.');
         } finally {
@@ -71,14 +72,14 @@ export default function LoginFormScreen() {
                 style={styles.container}
             >
                 {/* Back Button */}
-                <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace('/invite')} style={styles.backButton}>
+                <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} style={styles.backButton}>
                     <Text style={[styles.backButtonText, { color: isDark ? '#D9E4FF' : '#182131' }]}>← Back</Text>
                 </Pressable>
 
                 <View style={styles.content}>
                     <View style={styles.header}>
                         <Text style={[styles.title, { color: theme.colors.text.primary }]}>Welcome back.</Text>
-                        <Text style={[styles.subtitle, { color: theme.colors.text.secondary }]}>Sign in to your account. No new invite needed.</Text>
+                        <Text style={[styles.subtitle, { color: theme.colors.text.secondary }]}>Sign in to your account.</Text>
                     </View>
 
                     <View style={styles.form}>

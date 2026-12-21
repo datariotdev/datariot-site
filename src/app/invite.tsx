@@ -1,11 +1,7 @@
 import React from 'react';
-import { Stack, useLocalSearchParams } from 'expo-router';
-import { InviteScreen } from '../components/Access/InviteScreen';
+import { Redirect } from 'expo-router';
 
+/** Invite links from the private beta still work: they now lead straight to sign-up. */
 export default function InviteRoute() {
-    const { code } = useLocalSearchParams<{ code?: string }>();
-    return <>
-        <Stack.Screen options={{ headerShown: false }} />
-        <InviteScreen inviteCode={typeof code === 'string' ? code : undefined} />
-    </>;
+    return <Redirect href="/auth/signup-form" />;
 }
