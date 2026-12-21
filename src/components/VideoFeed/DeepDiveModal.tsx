@@ -16,7 +16,6 @@ import {
     StyleSheet,
     Text,
     TextInput,
-    useWindowDimensions,
     View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,6 +25,7 @@ import { useRouter } from 'expo-router';
 import { WebView } from 'react-native-webview';
 import { usePalette } from '../../design-system/palette';
 import { OrvelisMark } from '../UI/OrvelisMark';
+import { useLayoutViewport } from '../Layout/useLayoutViewport';
 import {
     askAboutClip,
     chatWithVideo,
@@ -417,7 +417,9 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: 
     const c = useThemeColors();
     const router = useRouter();
     const insets = useSafeAreaInsets();
-    const { width, height } = useWindowDimensions();
+    // The page breakpoints use the CSS layout viewport; so must Orvelis, or a phone in desktop-site
+    // mode gets a phone-sized sheet floating inside the desktop page.
+    const { width, layoutHeight: height } = useLayoutViewport();
     const desktop = width >= 720;
 
     const [tab, setTab] = useState<Tab>('understand');

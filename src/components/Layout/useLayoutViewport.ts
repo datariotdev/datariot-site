@@ -8,12 +8,21 @@ function readLayoutWidth(fallback: number): number {
     return document.documentElement.clientWidth || window.innerWidth || fallback;
 }
 
+function readLayoutHeight(fallback: number): number {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof document === 'undefined') return fallback;
+    return document.documentElement.clientHeight || window.innerHeight || fallback;
+}
+
 export function useLayoutViewport() {
     const dimensions = useWindowDimensions();
     const [layoutWidth, setLayoutWidth] = useState(() => readLayoutWidth(dimensions.width));
+    const [layoutHeight, setLayoutHeight] = useState(() => readLayoutHeight(dimensions.height));
     useEffect(() => {
         if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof document === 'undefined') return;
-        const update = () => setLayoutWidth(readLayoutWidth(dimensions.width));
+        const update = () => {
+            setLayoutWidth(readLayoutWidth(dimensions.width));
+            setLayoutHeight(readLayoutHeight(dimensions.height));
+        };
         update();
         window.addEventListener('resize', update);
         window.addEventListener('orientationchange', update);
@@ -24,6 +33,11 @@ export function useLayoutViewport() {
             window.removeEventListener('orientationchange', update);
             observer?.disconnect();
         };
-    }, [dimensions.width]);
-    return { ...dimensions, width: Platform.OS === 'web' ? (layoutWidth || dimensions.width) : dimensions.width };
+    }, [dimensions.width, dimensions.height]);
+    return {
+        ...dimensions,
+        width: Platform.OS === 'web' ? (layoutWidth || dimensions.width) : dimensions.width,
+        // Height of the CSS layout viewport, for surfaces sized against the page (e.g. modals) in desktop-site mode.
+        layoutHeight: Platform.OS === 'web' ? (layoutHeight || dimensions.height) : dimensions.height,
+    };
 }
