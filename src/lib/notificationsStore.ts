@@ -1,14 +1,14 @@
-import { ActivityNotification, NotificationCursor, NOTIFICATION_PAGE_SIZE } from './supabase/notifications';
+import { type ActivityNotification, type NotificationCursor, type NotificationFilter, NOTIFICATION_PAGE_SIZE } from './supabase/notifications';
 
 interface NotificationsApi {
-    list: (userId: string, unreadOnly: boolean, cursor?: NotificationCursor, limit?: number) => Promise<ActivityNotification[]>;
+    list: (userId: string, filter: NotificationFilter, cursor?: NotificationCursor, limit?: number) => Promise<ActivityNotification[]>;
     count: (userId: string) => Promise<number>;
     read: (userId: string, options: { id: string } | { through: NotificationCursor }) => Promise<string[]>;
 }
 
 export const emptyNotifications = {
     userId: null as string | null, items: [] as ActivityNotification[], unreadCount: 0,
-    filter: 'all' as 'all' | 'unread', loading: false, refreshing: false, loadingMore: false,
+    filter: 'all' as NotificationFilter, loading: false, refreshing: false, loadingMore: false,
     markingRead: false, hasMore: false, error: null as string | null, actionError: null as string | null,
 };
 
@@ -48,9 +48,9 @@ export class NotificationsStore {
         this.scope++;
         this.generation++;
     }
-    setFilter = (filter: 'all' | 'unread') => {
-        if (filter === this.state.filter) return;
-        this.set({ filter, items: [], hasMore: false });
+    setFilter = (filter: NotificationFilter) => {
+        if (filter === this.state.filter || this.reading) return;
+        this.set({ filter, items: [], hasMore: false, actionError: null });
         void this.refresh();
     };
     refresh = async () => {
@@ -60,7 +60,7 @@ export class NotificationsStore {
         const limit = Math.max(NOTIFICATION_PAGE_SIZE, Math.min(this.state.items.length, 1000));
         this.set({ loading: !this.state.items.length, refreshing: true, loadingMore: false, error: null });
         try {
-            const [items, unreadCount] = await Promise.all([this.api.list(userId, filter === 'unread', undefined, limit), this.api.count(userId)]);
+            const [items, unreadCount] = await Promise.all([this.api.list(userId, filter, undefined, limit), this.api.count(userId)]);
             if (generation !== this.generation || this.disposed) return;
             this.set({ items, unreadCount, hasMore: items.length === limit });
         } catch {
@@ -75,7 +75,7 @@ export class NotificationsStore {
         const generation = this.generation;
         this.set({ loadingMore: true, error: null });
         try {
-            const rows = await this.api.list(userId, filter === 'unread', items[items.length - 1]);
+            const rows = await this.api.list(userId, filter, items[items.length - 1]);
             if (generation !== this.generation || this.disposed) return;
             const merged = new Map([...this.state.items, ...rows].map(item => [item.id, item]));
             this.set({ items: [...merged.values()], hasMore: rows.length === NOTIFICATION_PAGE_SIZE });
@@ -88,6 +88,8 @@ export class NotificationsStore {
     markRead = async (id?: string) => {
         const { userId, items } = this.state;
         if (!userId || this.reading || this.disposed) return false;
+        // The first like is not necessarily the newest notification across all types.
+        if (!id && this.state.filter === 'likes') return false;
         const item = id ? items.find(row => row.id === id) : items[0];
         if (!item || (id && item.is_read)) return true;
         const scope = this.scope;

@@ -11,7 +11,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     const { user } = useAuth();
     const userId = user?.id ?? null;
     const [store] = useState(() => new NotificationsStore({
-        list: (id, unread, cursor, limit) => fetchNotifications(supabase, id, unread, cursor, limit),
+        list: (id, filter, cursor, limit) => fetchNotifications(supabase, id, filter, cursor, limit),
         count: id => fetchUnreadCount(supabase, id),
         read: (id, options) => markNotificationsRead(supabase, id, options),
     }));

@@ -1,98 +1,50 @@
 /** @jsxImportSource react */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    Image,
-    Platform,
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    Text,
-    useWindowDimensions,
-    View,
+    ActivityIndicator, Alert, Image, Platform, Pressable, RefreshControl,
+    ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from '../components/UI/SafeAreaView';
 import { ResponsiveLayout } from '../components/Layout/ResponsiveLayout';
-import { usePalette } from '../design-system/palette';
+import { useLayoutViewport } from '../components/Layout/useLayoutViewport';
+import { ActivityBell, LikeStar } from '../components/Notifications/ActivityBell';
 import { useNotifications } from '../components/Notifications/NotificationsProvider';
+import { usePalette } from '../design-system/palette';
 import { useAuth } from '../lib/supabase/hooks/useAuth';
-import { ActivityNotification, notificationTarget, notificationTime } from '../lib/supabase/notifications';
-import { PlatformUpdates } from '../components/Notifications/PlatformUpdates';
+import {
+    type ActivityNotification, type NotificationFilter, LIKE_TYPES,
+    notificationTarget, notificationTime,
+} from '../lib/supabase/notifications';
 
-const STYLE_ID = 'datariot-notifications-screen-css';
-const NOTIFICATIONS_CSS = `
-[data-testid="notification-row"],
-[data-testid="notification-shortcut"],
-[data-testid="notification-mark-read"],
-[data-testid="notification-filter-tab"] {
-    transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
-                border-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
-                transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-[data-testid="notification-row"]:active,
-[data-testid="notification-shortcut"]:active,
-[data-testid="notification-mark-read"]:active {
-    transform: scale(0.99);
-}
-[data-testid="notification-row-arrow"],
-[data-testid="notification-shortcut-arrow"] {
-    transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease;
-}
-@media (hover: hover) and (pointer: fine) {
-    [role="button"][data-testid="notification-row"]:hover,
-    [role="link"][data-testid="notification-shortcut"]:hover,
-    [role="button"][data-testid="notification-mark-read"]:hover,
-    [role="tab"][data-testid="notification-filter-tab"]:hover {
-        filter: none;
-    }
-    [data-testid="notification-row"]:hover [data-testid="notification-row-arrow"],
-    [data-testid="notification-shortcut"]:hover [data-testid="notification-shortcut-arrow"] {
-        transform: translate3d(2px, -2px, 0);
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    [data-testid="notification-row"],
-    [data-testid="notification-shortcut"],
-    [data-testid="notification-mark-read"],
-    [data-testid="notification-filter-tab"],
-    [data-testid="notification-row-arrow"],
-    [data-testid="notification-shortcut-arrow"] {
-        transition: opacity 140ms ease, background-color 140ms ease, border-color 140ms ease !important;
-        transform: none !important;
-    }
-}
-`;
+const TABS = [
+    { key: 'all', label: 'All activity' },
+    { key: 'unread', label: 'Unread' },
+    { key: 'likes', label: 'Likes' },
+] as const;
 
-const EVENT_ICONS: Record<string, React.ComponentProps<typeof Feather>['name']> = {
+const ICONS: Record<string, React.ComponentProps<typeof Feather>['name']> = {
     follow: 'user-plus',
-    video_like: 'heart',
-    post_like: 'heart',
-    comment_like: 'heart',
     comment: 'message-circle',
     reply: 'corner-up-left',
     message: 'mail',
 };
 
-const QUICK_SHORTCUTS: readonly {
-    label: string;
-    detail: string;
-    icon: React.ComponentProps<typeof Feather>['name'];
-    route: Href;
-}[] = [
-    { label: 'Inbox', detail: 'Direct conversations', icon: 'message-square', route: '/inbox' },
-    { label: 'Saved clips', detail: 'Your bookmarked library', icon: 'bookmark', route: '/profile?tab=saved' },
-    { label: 'Insights', detail: 'Sourced deep dives', icon: 'book-open', route: '/insights' },
-];
+function groupByDay(items: ActivityNotification[]) {
+    const midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+    const today = midnight.getTime();
+    const yesterday = midnight.setDate(midnight.getDate() - 1);
+    const groups: Record<string, ActivityNotification[]> = { Today: [], Yesterday: [], Earlier: [] };
+    for (const item of items) {
+        const timestamp = Date.parse(item.created_at);
+        groups[timestamp >= today ? 'Today' : timestamp >= yesterday ? 'Yesterday' : 'Earlier'].push(item);
+    }
+    return Object.entries(groups).filter(([, rows]) => rows.length);
+}
 
-export function NotificationRow({
-    item,
-    disabled,
-    onPress,
-}: {
+export function NotificationRow({ item, disabled, onPress }: {
     item: ActivityNotification;
     disabled: boolean;
     onPress: () => void;
@@ -102,124 +54,73 @@ export function NotificationRow({
     const [hovered, setHovered] = useState(false);
     const name = item.actor?.display_name || item.actor?.username || 'Someone';
     const action = item.title || 'New activity';
-    const ink = p.isDark ? '#D9E4FF' : '#25466D';
-    const softInk = p.isDark ? '#BDD1F1' : '#3D5F8A';
-    const unreadBg = p.isDark ? '#152132' : '#EDF4FD';
-    const unreadBorder = p.isDark ? '#2D4360' : '#C4D7F0';
-    const hoverBorder = p.isDark ? 'rgba(217, 228, 255, 0.22)' : 'rgba(37, 70, 109, 0.22)';
-    const dotColor = p.isDark ? '#9CC0FF' : '#3B66A8';
+    const time = notificationTime(item.created_at);
+    const isLike = LIKE_TYPES.includes(item.type);
+    const badge = p.isDark ? '#263650' : '#DAE6F7';
 
     return (
         <Pressable
             testID="notification-row"
             accessibilityRole="button"
-            accessibilityLabel={`${name} ${action}${item.is_read ? '' : ', unread'}`}
+            accessibilityLabel={[name + ' ' + action, item.body, time, !item.is_read && 'unread'].filter(Boolean).join(', ')}
             disabled={disabled}
             onPress={onPress}
             onHoverIn={() => setHovered(true)}
             onHoverOut={() => setHovered(false)}
-            style={({ pressed }) => [
-                styles.row,
-                {
-                    backgroundColor: !item.is_read
-                        ? unreadBg
-                        : hovered
-                            ? p.cardHigh
-                            : p.card,
-                    borderColor: !item.is_read
-                        ? unreadBorder
-                        : hovered
-                            ? hoverBorder
-                            : p.border,
-                    opacity: pressed ? 0.78 : 1,
-                },
-            ]}
+            style={({ pressed }) => [s.row, { backgroundColor: pressed || hovered ? p.cardHigh : p.bg }]}
         >
-            <View style={[styles.avatar, { backgroundColor: p.isDark ? '#1D293B' : '#E5EEFB' }]}>
+            <View style={[s.avatar, { backgroundColor: badge }]}>
                 {item.actor?.avatar_url && !imageFailed ? (
-                    <Image source={{ uri: item.actor.avatar_url }} style={styles.avatarImage} onError={() => setImageFailed(true)} />
+                    <Image source={{ uri: item.actor.avatar_url }} style={s.photo} onError={() => setImageFailed(true)} />
                 ) : (
-                    <Text style={[styles.initial, { color: ink }]}>{name.charAt(0).toUpperCase()}</Text>
+                    <Text style={[s.initial, { color: p.text }]}>{Array.from(name)[0]?.toUpperCase()}</Text>
                 )}
-                <View style={[styles.eventIcon, { backgroundColor: p.card, borderColor: p.border }]}>
-                    <Feather aria-hidden name={EVENT_ICONS[item.type] || 'bell'} size={11} color={softInk} />
+                <View style={[s.badge, { backgroundColor: isLike ? p.accent : badge, borderColor: hovered ? p.cardHigh : p.bg }]}>
+                    {isLike ? <LikeStar size={15} color={p.onAccent} /> : (
+                        <Feather aria-hidden name={ICONS[item.type] || 'bell'} color={p.text} size={12} />
+                    )}
                 </View>
             </View>
-
-            <View style={styles.rowContent}>
-                <View style={styles.rowTopLine}>
-                    <Text style={[styles.rowText, { color: p.text }]}>
-                        <Text style={styles.name}>{name}</Text> {action}
-                    </Text>
-                </View>
-                {!!item.body && (
-                    <Text numberOfLines={2} style={[styles.preview, { color: p.sub }]}>
-                        {item.body}
-                    </Text>
-                )}
-                <Text style={[styles.time, { color: p.faint }]}>{notificationTime(item.created_at)}</Text>
+            <View style={s.copy}>
+                <Text numberOfLines={3} style={[s.action, { color: item.is_read ? p.sub : p.text }]}>
+                    <Text style={[s.name, { color: p.text }]}>{name}</Text> {action}
+                </Text>
+                {!!item.body && <Text numberOfLines={2} style={[s.preview, { color: p.sub }]}>{item.body}</Text>}
             </View>
-
-            <View style={styles.rowTrailing}>
-                {!item.is_read && <View style={[styles.unreadDot, { backgroundColor: dotColor }]} />}
-                <View testID="notification-row-arrow" style={{ opacity: hovered || !item.is_read ? 1 : 0.45 }}>
-                    <Feather aria-hidden name="arrow-up-right" size={14} color={hovered || !item.is_read ? ink : p.faint} />
-                </View>
+            <View style={s.when}>
+                <Text style={[s.time, { color: p.sub }]}>{time}</Text>
+                {!item.is_read && <View style={[s.dot, { backgroundColor: p.isDark ? '#B7D0F6' : '#436898' }]} />}
             </View>
         </Pressable>
     );
 }
 
-function QuickShortcuts() {
+function EmptyActivity({ filter, onAction, small }: {
+    filter: NotificationFilter | 'guest';
+    onAction: () => void;
+    small: boolean;
+}) {
     const p = usePalette();
-    const router = useRouter();
-    const [hoveredRoute, setHoveredRoute] = useState<string | null>(null);
-    const ink = p.isDark ? '#D9E4FF' : '#25466D';
-    const softInk = p.isDark ? '#BDD1F1' : '#3D5F8A';
-    const tileBg = p.isDark ? '#172131' : '#EDF3FC';
-    const tileHoverBg = p.isDark ? '#253449' : '#DCE9FA';
+    const [title, description, label] = {
+        guest: ['Sign in to see your activity', 'See who liked your clips, replied or followed you.', 'Sign in'],
+        all: ['No notifications yet', 'Likes, replies and new followers will show up here.', 'Explore feed'],
+        unread: ['You’re all caught up', 'You’ve read all your notifications.', 'View all activity'],
+        likes: ['No likes yet', 'Likes on your clips, posts and comments will appear here.', 'View all activity'],
+    }[filter];
 
     return (
-        <View style={[styles.shortcutsCard, { backgroundColor: p.card, borderColor: p.border }]}>
-            <Text accessibilityRole="header" aria-level={2} style={[styles.shortcutsTitle, { color: p.text }]}>
-                Jump back in
-            </Text>
-            <View style={styles.shortcutsList}>
-                {QUICK_SHORTCUTS.map((entry, idx) => {
-                    const key = String(entry.route);
-                    const active = hoveredRoute === key;
-                    return (
-                        <Pressable
-                            key={entry.label}
-                            testID="notification-shortcut"
-                            accessibilityRole="link"
-                            accessibilityLabel={`${entry.label}. ${entry.detail}`}
-                            onPress={() => router.push(entry.route)}
-                            onHoverIn={() => setHoveredRoute(key)}
-                            onHoverOut={() => setHoveredRoute(prev => (prev === key ? null : prev))}
-                            style={({ pressed }) => [
-                                styles.shortcutRow,
-                                idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.border },
-                                {
-                                    backgroundColor: active ? (p.isDark ? 'rgba(217, 228, 255, 0.045)' : 'rgba(61, 95, 138, 0.035)') : 'transparent',
-                                    opacity: pressed ? 0.75 : 1,
-                                },
-                            ]}
-                        >
-                            <View style={[styles.shortcutIcon, { backgroundColor: active ? tileHoverBg : tileBg }]}>
-                                <Feather aria-hidden name={entry.icon} size={15} color={active ? ink : softInk} />
-                            </View>
-                            <View style={styles.shortcutCopy}>
-                                <Text style={[styles.shortcutLabel, { color: p.text }]}>{entry.label}</Text>
-                                <Text numberOfLines={1} style={[styles.shortcutDetail, { color: p.sub }]}>{entry.detail}</Text>
-                            </View>
-                            <View testID="notification-shortcut-arrow">
-                                <Feather aria-hidden name="arrow-up-right" size={13} color={active ? ink : p.faint} />
-                            </View>
-                        </Pressable>
-                    );
-                })}
-            </View>
+        <View style={s.empty}>
+            <ActivityBell small={small} />
+            <Text accessibilityRole="header" aria-level={2} style={[s.emptyTitle, { color: p.text }]}>{title}</Text>
+            <Text style={[s.description, { color: p.sub }]}>{description}</Text>
+            <Pressable
+                accessibilityRole="button"
+                onPress={onAction}
+                style={({ pressed }) => [s.cta, { backgroundColor: p.accent, opacity: pressed ? 0.8 : 1 }]}
+            >
+                <Text style={[s.ctaLabel, { color: p.onAccent }]}>{label}</Text>
+                <Feather aria-hidden name="arrow-right" size={16} color={p.onAccent} />
+            </Pressable>
         </View>
     );
 }
@@ -227,25 +128,16 @@ function QuickShortcuts() {
 export default function NotificationsScreen() {
     const p = usePalette();
     const router = useRouter();
-    const { width } = useWindowDimensions();
-    const desktop = Platform.OS === 'web' && width >= 960;
+    const { width, layoutHeight } = useLayoutViewport();
+    const desktop = Platform.OS === 'web' && width > 768;
     const { user, loading: authLoading } = useAuth();
     const activity = useNotifications();
-    const { refresh } = activity;
+    const { refresh, unreadCount, filter, markingRead } = activity;
+    const loading = authLoading || activity.loading;
+    const showMarkAll = user && unreadCount > 0 && activity.items.length > 0 && filter !== 'likes';
+    const emptyTop = Math.min(170, Math.max(24, (layoutHeight - 460) * 0.32));
 
-    useEffect(() => {
-        if (Platform.OS !== 'web' || typeof document === 'undefined' || document.getElementById(STYLE_ID)) return;
-        const el = document.createElement('style');
-        el.id = STYLE_ID;
-        el.textContent = NOTIFICATIONS_CSS;
-        document.head.appendChild(el);
-    }, []);
-
-    useFocusEffect(useCallback(() => {
-        void refresh();
-    }, [refresh]));
-
-    const refreshAll = () => { void refresh(); };
+    useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
 
     const openNotification = async (item: ActivityNotification) => {
         const target = notificationTarget(item);
@@ -254,250 +146,137 @@ export default function NotificationsScreen() {
             await activity.markRead(item.id);
             return;
         }
-        const marked = await activity.markRead(item.id);
-        if (marked) router.push(target);
+        if (await activity.markRead(item.id)) router.push(target);
     };
 
-    const ink = p.isDark ? '#D9E4FF' : '#25466D';
-    const softInk = p.isDark ? '#BDD1F1' : '#3D5F8A';
-    const unreadDotColor = p.isDark ? '#9CC0FF' : '#3B66A8';
-    const unreadPillBg = p.isDark ? '#1A273B' : '#E8F0FC';
-    const filterTrackBg = p.isDark ? '#121823' : '#EEF3FA';
-    const canMarkRead = !!user && activity.unreadCount > 0 && activity.items.length > 0 && !activity.markingRead && !activity.loading;
-
-    const filterTabs = !!user && (
-        <View accessibilityRole="tablist" style={[styles.filters, { backgroundColor: filterTrackBg, borderColor: p.border }]}>
-            {(['all', 'unread'] as const).map(filter => {
-                const selected = activity.filter === filter;
-                return (
-                    <Pressable
-                        key={filter}
-                        testID="notification-filter-tab"
-                        accessibilityRole="tab"
-                        accessibilityState={{ selected }}
-                        disabled={activity.markingRead}
-                        onPress={() => activity.setFilter(filter)}
-                        style={[
-                            styles.filter,
-                            selected && { backgroundColor: p.card, borderColor: p.border },
-                        ]}
-                    >
-                        <Text
-                            style={[
-                                styles.filterLabel,
-                                {
-                                    color: selected ? p.text : p.sub,
-                                    fontFamily: selected ? p.fonts.semibold : p.fonts.medium,
-                                },
-                            ]}
-                        >
-                            {filter === 'all' ? 'All activity' : 'Unread'}
-                        </Text>
-                        {filter === 'unread' && activity.unreadCount > 0 && (
-                            <View style={[styles.filterBadge, { backgroundColor: unreadPillBg }]}>
-                                <Text style={[styles.filterBadgeText, { color: ink }]}>{activity.unreadCount}</Text>
-                            </View>
-                        )}
-                    </Pressable>
-                );
-            })}
-        </View>
-    );
-
-    const empty = (
-        <View style={[styles.empty, { backgroundColor: p.card, borderColor: p.border }]}>
-            <View style={[styles.emptyIcon, { backgroundColor: unreadPillBg }]}>
-                <Feather
-                    aria-hidden
-                    name={activity.filter === 'unread' ? 'check' : 'bell'}
-                    size={19}
-                    color={softInk}
-                />
-            </View>
-            <Text style={[styles.emptyTitle, { color: p.text }]}>
-                {!user ? 'Your activity, in one place' : activity.filter === 'unread' ? 'You’re all caught up' : 'Make the first connection'}
-            </Text>
-            <Text style={[styles.emptyText, { color: p.sub }]}>
-                {!user
-                    ? 'Sign in to see replies, likes, and new followers.'
-                    : activity.filter === 'unread'
-                        ? 'You’ve seen every update. Explore new clips and debates while you’re here.'
-                        : 'Follow a creator, leave a thought, or start a conversation. Your replies will land here.'}
-            </Text>
-            {!!user ? (
-                <Pressable
-                    accessibilityRole="button"
-                    onPress={() => router.push('/insights')}
-                    style={[styles.emptyAction, { backgroundColor: p.isDark ? '#1E2C40' : '#E6EFFC' }]}
-                >
-                    <Text style={[styles.emptyActionLabel, { color: ink }]}>Find your people</Text>
-                    <Feather aria-hidden name="arrow-right" size={14} color={ink} />
-                </Pressable>
-            ) : (
-                <Pressable
-                    accessibilityRole="button"
-                    onPress={() => router.push('/auth/login')}
-                    style={[styles.emptyAction, { backgroundColor: p.isDark ? '#D9E4FF' : '#182940' }]}
-                >
-                    <Text style={[styles.emptyActionLabel, { color: p.isDark ? '#101928' : '#F7FAFF' }]}>Sign in</Text>
-                    <Feather aria-hidden name="arrow-right" size={14} color={p.isDark ? '#101928' : '#F7FAFF'} />
-                </Pressable>
-            )}
-        </View>
-    );
-
-    const activitySection = (
-        <View style={styles.forYouSection}>
-            <View style={styles.sectionHeaderRow}>
-                <View style={styles.sectionTitleGroup}>
-                    <Text accessibilityRole="header" aria-level={2} style={[styles.sectionTitle, { color: p.text }]}>
-                        For you
-                    </Text>
-                    <Text style={[styles.sectionHint, { color: p.sub }]}>
-                        {activity.filter === 'unread' ? 'Unread notifications' : 'Replies, reactions & follows'}
-                    </Text>
-                </View>
-                {!desktop && filterTabs}
-            </View>
-
-            {activity.loading || authLoading ? (
-                <View style={[styles.loadingBox, { backgroundColor: p.card, borderColor: p.border }]}>
-                    <ActivityIndicator color={softInk} />
-                </View>
-            ) : activity.items.length > 0 ? (
-                <View style={styles.rowsList}>
-                    {activity.items.map(item => (
-                        <NotificationRow
-                            key={`${item.id}:${item.actor?.avatar_url}`}
-                            item={item}
-                            disabled={activity.markingRead}
-                            onPress={() => { void openNotification(item); }}
-                        />
-                    ))}
-                </View>
-            ) : !activity.error ? empty : null}
-
-            {activity.hasMore && (
-                <Pressable
-                    accessibilityRole="button"
-                    disabled={activity.loadingMore || activity.refreshing}
-                    onPress={() => { void activity.loadMore(); }}
-                    style={[styles.loadMore, { backgroundColor: p.card, borderColor: p.border }]}
-                >
-                    {activity.loadingMore ? (
-                        <ActivityIndicator color={softInk} />
-                    ) : (
-                        <Text style={[styles.loadMoreLabel, { color: ink }]}>Load older notifications</Text>
-                    )}
-                </Pressable>
-            )}
-        </View>
-    );
+    const emptyAction = () => {
+        if (!user) router.push('/auth/login');
+        else if (filter === 'all') router.replace('/(tabs)');
+        else activity.setFilter('all');
+    };
 
     return (
         <ResponsiveLayout>
-            <SafeAreaView edges={['top', 'bottom']} style={[styles.screen, desktop && styles.screenDesktop, { backgroundColor: p.bg }]}>
-                <View style={[styles.header, desktop && styles.headerDesktop, { borderBottomColor: p.border }]}>
-                    <View style={styles.headerLeft}>
-                        {!desktop && (
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel="Go back"
-                                style={[styles.back, { backgroundColor: p.isDark ? '#151B26' : '#EFF3FA' }]}
-                                onPress={() => router.canGoBack() ? router.back() : router.replace('/')}
-                            >
-                                <Feather aria-hidden name="chevron-left" size={20} color={p.text} />
-                            </Pressable>
-                        )}
-                        <View style={styles.heading}>
-                            <View style={styles.titleRow}>
-                                <Text accessibilityRole="header" aria-level={1} style={[styles.title, desktop && styles.titleDesktop, { color: p.text }]}>
-                                    Notifications
-                                </Text>
-                                {activity.unreadCount > 0 && (
-                                    <View style={[styles.unreadPill, { backgroundColor: unreadPillBg }]}>
-                                        <View style={[styles.unreadPillDot, { backgroundColor: unreadDotColor }]} />
-                                        <Text accessibilityLiveRegion="polite" style={[styles.unreadPillText, { color: ink }]}>
-                                            {activity.unreadCount} unread
-                                        </Text>
-                                    </View>
-                                )}
-                            </View>
-                            {!activity.unreadCount && (
-                                <Text accessibilityLiveRegion="polite" style={[styles.subtitle, { color: p.sub }]}>
-                                    Your people and recent activity
-                                </Text>
-                            )}
+            <SafeAreaView edges={['top', 'bottom']} style={[s.screen, { backgroundColor: p.bg, paddingHorizontal: desktop ? 32 : 18 }]}>
+                <View style={[s.header, desktop && s.desktopHeader]}>
+                    {!desktop && (
+                        <Pressable
+                            accessibilityRole="button" accessibilityLabel="Go back"
+                            onPress={() => router.canGoBack() ? router.back() : router.replace('/')}
+                            style={s.back}
+                        >
+                            <Feather aria-hidden name="arrow-left" size={22} color={p.text} />
+                        </Pressable>
+                    )}
+                    <Text accessibilityRole="header" aria-level={1} style={[s.title, desktop && s.desktopTitle, { color: p.text }]}>
+                        Notifications
+                    </Text>
+                    {!!user && (
+                        <Pressable
+                            accessibilityRole="button" accessibilityLabel="Refresh notifications"
+                            disabled={activity.refreshing || markingRead}
+                            onPress={() => { void refresh(); }}
+                            style={({ pressed }) => [s.refresh, { backgroundColor: pressed ? p.soft : 'transparent' }]}
+                        >
+                            <Feather aria-hidden name="refresh-cw" size={17} color={p.sub} />
+                        </Pressable>
+                    )}
+                </View>
+                {!!user && (
+                    <View style={[s.toolbar, { borderBottomColor: p.border }]}>
+                        <View accessibilityRole="tablist" accessibilityLabel="Filter notifications" style={[s.tabs, { gap: desktop ? 30 : width < 380 ? 14 : 22 }]}>
+                            {TABS.map(({ key, label }) => {
+                                const selected = filter === key;
+                                const color = selected ? p.text : p.sub;
+                                const count = key === 'unread' ? unreadCount : 0;
+                                return (
+                                    <Pressable
+                                        key={key} testID="notification-filter-tab"
+                                        accessibilityRole="tab" accessibilityState={{ selected }}
+                                        accessibilityLabel={count ? label + ', ' + count : label}
+                                        disabled={markingRead}
+                                        onPress={() => activity.setFilter(key)}
+                                        style={({ pressed }) => [s.tab, { opacity: pressed ? 0.6 : 1 }]}
+                                    >
+                                        {key === 'likes' && <LikeStar size={16} color={color} />}
+                                        <Text style={[s.tabLabel, { color }]}>{key === 'all' && width < 380 ? 'All' : label}</Text>
+                                        {count > 0 && (
+                                            <View style={[s.count, { backgroundColor: p.isDark ? '#243651' : '#DAE6F7' }]}>
+                                                <Text accessibilityLiveRegion="polite" style={[s.countText, { color: p.text }]}>
+                                                    {count > 99 ? '99+' : count}
+                                                </Text>
+                                            </View>
+                                        )}
+                                        {selected && <View style={[s.underline, { backgroundColor: p.accent }]} />}
+                                    </Pressable>
+                                );
+                            })}
                         </View>
-                    </View>
-
-                    <View style={styles.headerRight}>
-                        {desktop && filterTabs}
-                        {!!user && (
+                        {!!showMarkAll && (
                             <Pressable
                                 testID="notification-mark-read"
-                                accessibilityRole="button"
-                                accessibilityLabel="Mark all notifications as read"
-                                disabled={!canMarkRead}
+                                accessibilityRole="button" accessibilityLabel="Mark all notifications as read"
+                                disabled={markingRead || loading}
                                 onPress={() => { void activity.markRead(); }}
-                                style={({ pressed }) => [
-                                    styles.markReadBtn,
-                                    {
-                                        backgroundColor: canMarkRead ? (p.isDark ? '#1B273A' : '#EAF1FC') : 'transparent',
-                                        borderColor: canMarkRead ? (p.isDark ? '#2E4360' : '#C9DAF2') : p.border,
-                                        opacity: !canMarkRead ? 0.42 : pressed ? 0.75 : 1,
-                                    },
-                                ]}
+                                style={({ pressed }) => [s.markAll, { opacity: pressed ? 0.6 : 1 }]}
                             >
-                                {activity.markingRead ? (
-                                    <ActivityIndicator size="small" color={softInk} />
-                                ) : (
-                                    <Feather aria-hidden name="check" size={14} color={canMarkRead ? ink : p.sub} />
+                                {markingRead ? <ActivityIndicator size="small" color={p.sub} /> : (
+                                    <Feather aria-hidden name="check" size={18} color={p.text} />
                                 )}
-                                {desktop && (
-                                    <Text style={[styles.markReadLabel, { color: canMarkRead ? ink : p.sub }]}>
-                                        Mark all read
-                                    </Text>
-                                )}
+                                {width >= 530 && <Text style={[s.minor, { color: p.text }]}>Mark all read</Text>}
                             </Pressable>
                         )}
                     </View>
-                </View>
+                )}
 
                 {!!(activity.error || activity.actionError) && (
-                    <View style={[styles.errorBanner, desktop && styles.errorBannerDesktop, { backgroundColor: p.card, borderColor: p.border }]}>
-                        <Text accessibilityRole="alert" style={[styles.errorText, { color: p.sub }]}>
+                    <View style={[s.error, { backgroundColor: p.cardHigh }]}>
+                        <Text accessibilityRole="alert" style={[s.errorText, { color: p.text }]}>
                             {activity.actionError || activity.error}
                         </Text>
                         {!!activity.error && (
-                            <Pressable accessibilityRole="button" onPress={() => { void refresh(); }} style={styles.retry}>
-                                <Text style={[styles.retryText, { color: ink }]}>Try again</Text>
+                            <Pressable accessibilityRole="button" onPress={() => { void refresh(); }} style={s.retry}>
+                                <Text style={[s.minor, { color: p.text }]}>Retry</Text>
                             </Pressable>
                         )}
                     </View>
                 )}
 
                 <ScrollView
-                    style={styles.scroll}
-                    contentContainerStyle={[styles.scrollContent, desktop && styles.scrollContentDesktop]}
+                    key={filter}
+                    style={s.scroll}
+                    contentContainerStyle={{ paddingBottom: desktop ? 88 : 40 }}
                     showsVerticalScrollIndicator={false}
-                    refreshControl={<RefreshControl refreshing={activity.refreshing && !activity.loading} onRefresh={refreshAll} tintColor={softInk} />}
+                    refreshControl={<RefreshControl refreshing={activity.refreshing && !loading} onRefresh={() => { void refresh(); }} tintColor={p.sub} />}
                 >
-                    {desktop ? (
-                        <View style={styles.desktopColumns}>
-                            <View style={styles.primaryColumn}>
-                                {activitySection}
+                    {loading ? (
+                        <ActivityIndicator style={{ marginTop: 64 }} color={p.sub} />
+                    ) : user && activity.items.length ? (
+                        groupByDay(activity.items).map(([day, items]) => (
+                            <View key={day}>
+                                <Text accessibilityRole="header" aria-level={2} style={[s.day, { color: p.text }]}>{day}</Text>
+                                {items.map((item, index) => (
+                                    <React.Fragment key={item.id + ':' + item.actor?.avatar_url}>
+                                        {index > 0 && <View style={[s.rule, { backgroundColor: p.border }]} />}
+                                        <NotificationRow item={item} disabled={markingRead} onPress={() => { void openNotification(item); }} />
+                                    </React.Fragment>
+                                ))}
                             </View>
-                            <View style={styles.companionColumn}>
-                                <PlatformUpdates />
-                                <QuickShortcuts />
-                            </View>
+                        ))
+                    ) : !activity.error && (
+                        <View style={{ paddingTop: emptyTop }}>
+                            <EmptyActivity filter={user ? filter : 'guest'} onAction={emptyAction} small={layoutHeight < 630 || width < 400} />
                         </View>
-                    ) : (
-                        <View style={styles.mobileStack}>
-                            {activitySection}
-                            <PlatformUpdates />
-                        </View>
+                    )}
+                    {activity.hasMore && !loading && (
+                        <Pressable
+                            accessibilityRole="button" disabled={activity.loadingMore || activity.refreshing || markingRead}
+                            onPress={() => { void activity.loadMore(); }} style={s.more}
+                        >
+                            {activity.loadingMore ? <ActivityIndicator color={p.sub} /> : (
+                                <Text style={[s.minor, { color: p.text }]}>Load older notifications</Text>
+                            )}
+                        </Pressable>
                     )}
                 </ScrollView>
             </SafeAreaView>
@@ -505,237 +284,45 @@ export default function NotificationsScreen() {
     );
 }
 
-const styles = StyleSheet.create({
-    screen: { flex: 1, width: '100%', maxWidth: 860, alignSelf: 'center' },
-    screenDesktop: { maxWidth: 1160 },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 16,
-        paddingTop: 14,
-        paddingBottom: 14,
-        gap: 12,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-    },
-    headerDesktop: {
-        paddingHorizontal: 28,
-        paddingTop: 22,
-        paddingBottom: 18,
-    },
-    headerLeft: {
-        flex: 1,
-        minWidth: 0,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-    },
-    headerRight: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        flexShrink: 0,
-    },
-    back: {
-        width: 38,
-        height: 38,
-        borderRadius: 11,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    heading: { flex: 1, minWidth: 0, gap: 3 },
-    titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
-    title: { fontFamily: 'Outfit_600SemiBold', fontSize: 25, lineHeight: 30, letterSpacing: -0.6 },
-    titleDesktop: { fontSize: 30, lineHeight: 34, letterSpacing: -0.8 },
-    subtitle: { fontFamily: 'Inter_400Regular', fontSize: 12.5 },
-    unreadPill: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        borderRadius: 999,
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-    },
-    unreadPillDot: { width: 6, height: 6, borderRadius: 3 },
-    unreadPillText: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 11.5, fontVariant: ['tabular-nums'] },
-
-    markReadBtn: {
-        minHeight: 36,
-        minWidth: 36,
-        borderRadius: 10,
-        borderWidth: 1,
-        paddingHorizontal: 11,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 6,
-    },
-    markReadLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 12 },
-
-    filters: {
-        flexDirection: 'row',
-        padding: 3,
-        borderRadius: 11,
-        borderWidth: 1,
-        gap: 3,
-    },
-    filter: {
-        minHeight: 30,
-        paddingHorizontal: 12,
-        borderRadius: 8,
-        borderWidth: 1,
-        borderColor: 'transparent',
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 6,
-    },
-    filterLabel: { fontSize: 12 },
-    filterBadge: {
-        minWidth: 18,
-        height: 18,
-        borderRadius: 9,
-        paddingHorizontal: 5,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    filterBadgeText: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 10.5, fontVariant: ['tabular-nums'] },
-
-    scroll: { flex: 1 },
-    scrollContent: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 48 },
-    scrollContentDesktop: { paddingHorizontal: 28, paddingTop: 24, paddingBottom: 56 },
-    desktopColumns: {
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        gap: 28,
-    },
-    primaryColumn: { flex: 1, minWidth: 0, gap: 30 },
-    companionColumn: { width: 336, flexShrink: 0, gap: 16 },
-    mobileStack: { gap: 26 },
-
-    forYouSection: { gap: 14 },
-    sectionHeaderRow: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 10,
-    },
-    sectionTitleGroup: { gap: 2 },
-    sectionTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 19, letterSpacing: -0.35 },
-    sectionHint: { fontFamily: 'Inter_400Regular', fontSize: 12.5 },
-
-    rowsList: { gap: 8 },
-    row: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        padding: 14,
-        gap: 13,
-        borderRadius: 16,
-        borderWidth: 1,
-        minHeight: 74,
-    },
-    avatar: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-    avatarImage: { width: 42, height: 42, borderRadius: 14 },
-    initial: { fontFamily: 'Outfit_600SemiBold', fontSize: 16 },
-    eventIcon: {
-        position: 'absolute',
-        bottom: -4,
-        right: -4,
-        width: 20,
-        height: 20,
-        borderRadius: 10,
-        borderWidth: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    rowContent: { flex: 1, minWidth: 0, gap: 3 },
-    rowTopLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    rowText: { fontFamily: 'Inter_400Regular', fontSize: 13.5, lineHeight: 19 },
-    name: { fontFamily: 'Outfit_600SemiBold' },
-    preview: { fontFamily: 'Inter_400Regular', fontSize: 12.5, lineHeight: 18 },
-    time: { fontFamily: 'SpaceGrotesk_400Regular', fontSize: 11, marginTop: 2, fontVariant: ['tabular-nums'] },
-    rowTrailing: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
-    unreadDot: { width: 7, height: 7, borderRadius: 3.5 },
-
-    empty: {
-        borderWidth: 1,
-        borderRadius: 18,
-        paddingVertical: 28,
-        paddingHorizontal: 20,
-        alignItems: 'center',
-        gap: 8,
-    },
-    emptyIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-    emptyTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 16, textAlign: 'center', letterSpacing: -0.2 },
-    emptyText: { fontFamily: 'Inter_400Regular', textAlign: 'center', fontSize: 12.5, lineHeight: 19, maxWidth: 340 },
-    emptyAction: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 7,
-        paddingHorizontal: 15,
-        paddingVertical: 9,
-        borderRadius: 10,
-        marginTop: 8,
-    },
-    emptyActionLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 12.5 },
-
-    loadingBox: { borderWidth: 1, borderRadius: 16, paddingVertical: 28, alignItems: 'center' },
-    loadMore: {
-        borderWidth: 1,
-        borderRadius: 12,
-        paddingVertical: 12,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    loadMoreLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 12.5 },
-
-    errorBanner: {
-        marginHorizontal: 16,
-        marginTop: 14,
-        borderWidth: 1,
-        borderRadius: 12,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
-    },
-    errorBannerDesktop: { marginHorizontal: 28 },
-    errorText: { fontFamily: 'Inter_400Regular', fontSize: 12.5, flex: 1 },
-    retry: { paddingVertical: 4, paddingHorizontal: 8 },
-    retryText: { fontFamily: 'Inter_600SemiBold', fontSize: 12.5 },
-
-    shortcutsCard: {
-        borderWidth: 1,
-        borderRadius: 18,
-        padding: 14,
-        gap: 8,
-    },
-    shortcutsTitle: {
-        fontFamily: 'Outfit_600SemiBold',
-        fontSize: 15,
-        letterSpacing: -0.2,
-        paddingHorizontal: 4,
-    },
-    shortcutsList: { gap: 2 },
-    shortcutRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        paddingVertical: 10,
-        paddingHorizontal: 6,
-        borderRadius: 10,
-    },
-    shortcutIcon: {
-        width: 32,
-        height: 32,
-        borderRadius: 9,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    shortcutCopy: { flex: 1, minWidth: 0, gap: 1 },
-    shortcutLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 12.5 },
-    shortcutDetail: { fontFamily: 'Inter_400Regular', fontSize: 11 },
+const s = StyleSheet.create({
+    screen: { flex: 1, width: '100%', maxWidth: 840, alignSelf: 'center', minHeight: 0 },
+    header: { flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingBottom: 6 },
+    desktopHeader: { paddingTop: 36, paddingBottom: 14 },
+    title: { flex: 1, fontFamily: 'Outfit_600SemiBold', fontSize: 26, lineHeight: 34, letterSpacing: -0.7 },
+    desktopTitle: { fontSize: 35, lineHeight: 43, letterSpacing: -1 },
+    back: { width: 44, height: 44, marginLeft: -10, marginRight: 4, justifyContent: 'center', alignItems: 'center' },
+    refresh: { width: 44, height: 44, marginRight: -10, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+    toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, flexWrap: 'wrap' },
+    tabs: { flexDirection: 'row', alignItems: 'stretch', flexWrap: 'wrap' },
+    tab: { minHeight: 50, flexDirection: 'row', gap: 6, justifyContent: 'center', alignItems: 'center' },
+    tabLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 14, letterSpacing: -0.25 },
+    underline: { position: 'absolute', bottom: -1, left: 0, right: 0, height: 2, borderRadius: 1 },
+    count: { minWidth: 20, minHeight: 20, paddingHorizontal: 5, justifyContent: 'center', alignItems: 'center', borderRadius: 7 },
+    countText: { fontFamily: 'Inter_600SemiBold', fontSize: 11.5, fontVariant: ['tabular-nums'] },
+    markAll: { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+    minor: { fontFamily: 'Inter_600SemiBold', fontSize: 13, letterSpacing: -0.15 },
+    scroll: { flex: 1, minHeight: 0 },
+    day: { fontFamily: 'Outfit_600SemiBold', fontSize: 17, letterSpacing: -0.3, marginTop: 26, marginBottom: 5 },
+    rule: { height: 1, marginLeft: 68 },
+    row: { minHeight: 84, flexDirection: 'row', alignItems: 'center', paddingVertical: 16, paddingHorizontal: 6, gap: 16, borderRadius: 14 },
+    avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+    photo: { width: 46, height: 46, borderRadius: 23 },
+    initial: { fontFamily: 'Outfit_600SemiBold', fontSize: 19 },
+    badge: { position: 'absolute', bottom: -4, right: -5, width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+    copy: { flex: 1, minWidth: 0, gap: 4 },
+    action: { fontFamily: 'Inter_400Regular', fontSize: 14.5, lineHeight: 21, letterSpacing: -0.14 },
+    name: { fontFamily: 'Inter_600SemiBold' },
+    preview: { fontFamily: 'Inter_400Regular', fontSize: 13.5, lineHeight: 19 },
+    when: { flexDirection: 'row', flexShrink: 0, alignItems: 'center', gap: 8 },
+    time: { fontFamily: 'Inter_400Regular', fontSize: 12, fontVariant: ['tabular-nums'] },
+    dot: { width: 7, height: 7, borderRadius: 4 },
+    more: { minHeight: 48, marginTop: 16, alignItems: 'center', justifyContent: 'center' },
+    empty: { alignItems: 'center', paddingHorizontal: 12 },
+    emptyTitle: { marginTop: 20, fontFamily: 'Outfit_600SemiBold', fontSize: 24, lineHeight: 30, letterSpacing: -0.6, textAlign: 'center' },
+    description: { marginTop: 8, maxWidth: 340, fontFamily: 'Inter_400Regular', fontSize: 14.5, lineHeight: 22, textAlign: 'center' },
+    cta: { minHeight: 46, marginTop: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 20, borderRadius: 12 },
+    ctaLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
+    error: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 6, marginTop: 16, gap: 12, borderRadius: 12 },
+    errorText: { flex: 1, fontSize: 14, lineHeight: 20, fontFamily: 'Inter_400Regular' },
+    retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
 });

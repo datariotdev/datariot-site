@@ -17,13 +17,16 @@ export interface ActivityNotification {
 }
 
 export type NotificationCursor = Pick<ActivityNotification, 'created_at' | 'id'>;
+export type NotificationFilter = 'all' | 'unread' | 'likes';
+export const LIKE_TYPES = ['video_like', 'post_like', 'comment_like'];
 export const NOTIFICATION_PAGE_SIZE = 30;
 const FIELDS = 'id,user_id,actor_id,type,title,body,video_id,post_id,comment_id,chat_id,created_at,is_read';
 
-export async function fetchNotifications(client: SupabaseClient, userId: string, unreadOnly = false, cursor?: NotificationCursor, limit = NOTIFICATION_PAGE_SIZE) {
+export async function fetchNotifications(client: SupabaseClient, userId: string, filter: NotificationFilter = 'all', cursor?: NotificationCursor, limit = NOTIFICATION_PAGE_SIZE) {
     let query = client.from('notifications').select(FIELDS).eq('user_id', userId)
         .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(limit);
-    if (unreadOnly) query = query.eq('is_read', false);
+    if (filter === 'unread') query = query.eq('is_read', false);
+    if (filter === 'likes') query = query.in('type', LIKE_TYPES);
     if (cursor) query = query.or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`);
     const { data, error } = await query;
     if (error) throw error;
