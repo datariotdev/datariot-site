@@ -245,7 +245,6 @@ export function DesktopVideoViewer({
         else if (clear) setClear(false);
         else onClose();
     };
-    const readPlayback = React.useCallback(() => playback.current, []);
     const openAnalysis = () => { if (video) setAnalysis({ video, seconds: Math.floor(playback.current) }); };
     const openAuthor = () => {
         if (!video?.authorId) return;
@@ -354,7 +353,7 @@ export function DesktopVideoViewer({
         {lab && <LabModal initial={defaults(lab.id)} clip={lab.video} onClose={() => setLab(null)} />}
         <CommentsModal visible={!!comments} videoId={comments?.id ?? null} focusComposer={comments?.compose} onClose={() => setComments(null)} />
         <DeepDiveModal visible={!!analysis} video={analysis?.video ?? null} seconds={analysis?.seconds ?? 0}
-            onSeek={seconds => player.current?.seek(seconds)} getTime={readPlayback} onClose={() => setAnalysis(null)} />
+            onSeek={seconds => { player.current?.seek(seconds); setAnalysis(null); }} onClose={() => setAnalysis(null)} />
     </Modal>;
 }
 

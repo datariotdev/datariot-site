@@ -42,8 +42,6 @@ interface Props {
     onClose: () => void;
     seconds?: number;
     onSeek?: (seconds: number) => void;
-    /** Live playback position, so the desktop column can follow the clip while it plays. */
-    getTime?: () => number;
 }
 
 const stamp = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
@@ -410,7 +408,7 @@ function SearchSuggestions({ html }: { html: string }) {
     );
 }
 
-export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek, getTime }: Props) {
+export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: Props) {
     const c = useThemeColors();
     const router = useRouter();
     const insets = useSafeAreaInsets();
@@ -437,17 +435,7 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek, ge
     const busy = useRef(false);
     const [enter] = useState(() => new Animated.Value(0));
 
-    // Desktop: the clip keeps playing beside the column, so the moment follows playback.
-    useEffect(() => {
-        if (!visible || !desktop || !getTime) return;
-        const timer = setInterval(() => {
-            const now = Math.floor(getTime());
-            if (Number.isFinite(now)) setMoment(current => (current === now ? current : now));
-        }, 500);
-        return () => clearInterval(timer);
-    }, [visible, desktop, getTime]);
-
-    // Desktop: the column slides in beside the video instead of rising over it.
+    // Desktop: the window settles in from slightly below instead of sliding up the whole screen.
     useEffect(() => {
         if (!visible || !desktop) {
             enter.setValue(0);
@@ -602,7 +590,7 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek, ge
         </Text>
     );
 
-    const desktopAction = (label: string, icon: keyof typeof Ionicons.glyphMap, action: VideoAction, prompt: string, last = false) => (
+    const desktopAction = (label: string, icon: keyof typeof Ionicons.glyphMap, action: VideoAction, prompt: string, last = false, inline = false) => (
         <Pressable
             key={action}
             disabled={sending || !analysis}
@@ -610,6 +598,7 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek, ge
             accessibilityRole="button"
             style={(state: any) => [
                 styles.dTool,
+                inline && styles.dToolInline,
                 !last && { borderRightWidth: 1, borderColor: c.rail },
                 { backgroundColor: state.hovered ? c.hover : 'transparent', opacity: state.pressed ? 0.7 : 1 },
             ]}
@@ -799,7 +788,7 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek, ge
                             </View>
                         ))}
                         <View style={[styles.dToolbar, { borderColor: c.rail, marginTop: 14 }]}>
-                            {desktopAction('Turn this into a reply', 'videocam-outline', 'reply', 'Help me turn this outline into a concise 30-second video reply.', true)}
+                            {desktopAction('Turn this into a reply', 'videocam-outline', 'reply', 'Help me turn this outline into a concise 30-second video reply.', true, true)}
                         </View>
                     </View>
                 )}
@@ -807,7 +796,7 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek, ge
         );
     };
 
-    const columnWidth = Math.round(Math.min(520, Math.max(420, width * 0.34)));
+    const windowWidth = Math.min(width - 48, 760);
     const currentIndex = analysis ? analysis.moments.reduce((found, m, i) => (m.seconds <= moment ? i : found), -1) : -1;
 
     return (
@@ -817,7 +806,7 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek, ge
                 <Animated.View
                     style={
                         desktop
-                            ? { height: '100%', opacity: enter, transform: [{ translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [36, 0] }) }] }
+                            ? { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }, { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }] }
                             : undefined
                     }
                 >
@@ -829,8 +818,8 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek, ge
                         {
                             backgroundColor: c.sheetBg,
                             borderColor: c.border,
-                            width: desktop ? columnWidth : Math.min(width, 720),
-                            height: desktop ? height : height - Math.max(insets.top, 16),
+                            width: desktop ? windowWidth : Math.min(width, 720),
+                            height: desktop ? Math.min(height - 48, 840) : height - Math.max(insets.top, 16),
                             paddingBottom: insets.bottom,
                         },
                     ]}
@@ -874,7 +863,7 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek, ge
 
                     {desktop ? (
                         <View style={[styles.dTabs, { borderColor: c.border }]}>
-                            {tabs.map(({ value, label }) => {
+                            {tabs.map(({ value, label, icon }) => {
                                 const active = tab === value;
                                 return (
                                     <Pressable
@@ -888,17 +877,20 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek, ge
                                         ]}
                                     >
                                         {(state: any) => (
-                                            <Text
-                                                style={[
-                                                    styles.dTabLabel,
-                                                    {
-                                                        color: active || state.hovered ? c.text : c.sub,
-                                                        fontFamily: active ? c.fonts.semibold : c.fonts.medium,
-                                                    },
-                                                ]}
-                                            >
-                                                {label}
-                                            </Text>
+                                            <>
+                                                <Ionicons name={icon} size={16} color={active || state.hovered ? c.text : c.sub} />
+                                                <Text
+                                                    style={[
+                                                        styles.dTabLabel,
+                                                        {
+                                                            color: active || state.hovered ? c.text : c.sub,
+                                                            fontFamily: active ? c.fonts.semibold : c.fonts.medium,
+                                                        },
+                                                    ]}
+                                                >
+                                                    {label}
+                                                </Text>
+                                            </>
                                         )}
                                     </Pressable>
                                 );
@@ -1424,6 +1416,9 @@ const styles = StyleSheet.create({
         borderBottomWidth: 1,
     },
     dTab: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
         paddingTop: 6,
         paddingBottom: 12,
         borderBottomWidth: 2,
@@ -1480,6 +1475,14 @@ const styles = StyleSheet.create({
         minHeight: 84,
         paddingHorizontal: 16,
         paddingVertical: 14,
+    },
+    dToolInline: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        gap: 10,
+        minHeight: 54,
+        paddingVertical: 0,
     },
     dToolText: {
         fontSize: 14.5,
@@ -1635,10 +1638,8 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     desktopBackdrop: {
-        flexDirection: 'row',
-        justifyContent: 'flex-end',
-        alignItems: 'stretch',
-        backgroundColor: 'rgba(6, 8, 14, 0.22)',
+        justifyContent: 'center',
+        backgroundColor: 'rgba(6, 8, 14, 0.5)',
     },
     sheet: {
         borderTopLeftRadius: 22,
@@ -1646,13 +1647,12 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
     },
     desktopSheet: {
-        borderTopLeftRadius: 0,
-        borderTopRightRadius: 0,
-        borderLeftWidth: StyleSheet.hairlineWidth,
+        borderRadius: 24,
+        borderWidth: 1,
         shadowColor: '#000000',
-        shadowOffset: { width: -16, height: 0 },
-        shadowOpacity: 0.16,
-        shadowRadius: 40,
+        shadowOffset: { width: 0, height: 28 },
+        shadowOpacity: 0.28,
+        shadowRadius: 60,
         elevation: 24,
     },
     grip: {
