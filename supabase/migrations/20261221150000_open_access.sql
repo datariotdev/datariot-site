@@ -29,3 +29,23 @@ end $$;
 -- 3. Personal data stays signed-in only: the existing private_beta_members policy on
 --    chats, chat_participants, messages, notifications, views and the save/later/inspire
 --    actions now simply requires an account, through has_access() above.
+
+-- 4. Saves, watch-later, inspires and view history were readable by every member through
+--    permissive "true" SELECT policies, which was tolerable only while membership was by
+--    invite. Now that anyone can sign up, each account sees and writes only its own rows.
+--    (The feed ranking reads them through a SECURITY DEFINER function, so it is unaffected.)
+do $$
+declare t text;
+begin
+ foreach t in array array['save_actions','later_actions','inspire_actions','views'] loop
+  execute format('drop policy if exists own_rows_only on public.%I', t);
+  execute format('create policy own_rows_only on public.%I as restrictive for all to anon, authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t);
+ end loop;
+end $$;
+
+-- 5. posts: a broad "select posts" policy also exposed unpublished drafts to everyone.
+--    Published posts stay public through "Published posts are viewable by everyone";
+--    authors keep access to their own drafts.
+drop policy if exists "select posts" on public.posts;
+drop policy if exists "Authors can view own posts" on public.posts;
+create policy "Authors can view own posts" on public.posts for select to authenticated using (user_id = (select auth.uid()));
