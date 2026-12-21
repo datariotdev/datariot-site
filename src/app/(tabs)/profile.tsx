@@ -13,7 +13,8 @@ import { usePalette } from '../../design-system/palette';
 import { MobileProfileHeader } from '../../components/Profile/MobileProfileHeader';
 import { DesktopProfileHeader } from '../../components/Profile/DesktopProfileHeader';
 import { ProfileEmptyState } from '../../components/Profile/ProfileEmptyState';
-import { fetchCreatorTopics, type CreatorTopic } from '../../lib/utils/creatorTopics';
+import { fetchCreatorVideoStats } from '../../lib/utils/creatorVideoStats';
+import type { ActivityVideo } from '../../lib/utils/creatorActivity';
 import { CreatorActivityCard } from '../../components/Profile/CreatorActivityCard';
 import { ProfileClipCard } from '../../components/Profile/ProfileClipCard';
 import { ProfileTheses } from '../../components/Profile/ProfileTheses';
@@ -22,7 +23,7 @@ import { ProfileActivity } from '../../components/Profile/ProfileActivity';
 type Tab = 'videos' | 'posts' | 'saved';
 interface Profile {
     username: string; display_name: string; avatar_url: string | null; banner_url: string | null; bio: string | null;
-    topics: CreatorTopic[];
+    videoStats: ActivityVideo[] | null;
     followers_count: number; following_count: number; videos_count: number; theses_count: number;
 }
 
@@ -70,14 +71,14 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
         try {
             const results = await Promise.all([
                 supabase.from('profiles').select('*').eq('id', user.id).single(),
-                fetchCreatorTopics(supabase, user.id, alive),
+                fetchCreatorVideoStats(supabase, user.id, alive),
                 supabase.from('posts').select('id', { head: true, count: 'exact' }).eq('user_id', user.id).eq('is_published', true),
                 supabase.from('follows').select('*', { head: true, count: 'exact' }).eq('following_id', user.id),
                 supabase.from('follows').select('*', { head: true, count: 'exact' }).eq('follower_id', user.id),
             ]);
             const [identity, clips, theses, followers, following] = results;
             if (results.some(result => result.error)) throw new Error('Profile unavailable');
-            if (alive()) setProfile({ ...identity.data, videos_count: clips.count, topics: clips.topics, theses_count: theses.count ?? 0,
+            if (alive()) setProfile({ ...identity.data, videos_count: clips.count ?? 0, videoStats: clips.videos, theses_count: theses.count ?? 0,
                 followers_count: followers.count ?? 0, following_count: following.count ?? 0 });
         } catch { if (alive()) setProfileError(true); }
         finally { if (alive()) setLoadingProfile(false); }
@@ -121,9 +122,8 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
         <Ionicons name="person-circle-outline" size={56} color={p.sub} /><Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 25 }}>Your corner of Datariot</Text>
         <Text style={{ color: p.sub, textAlign: 'center' }}>Sign in to share your ideas and build your library.</Text>{action('Sign in', () => router.push('/auth/login'))}
     </View>;
-    const creatorTools = <CreatorActivityCard userId={user.id} topics={profile?.topics ?? []} compact={!desktop}
-        loading={!profile && loadingProfile} error={!profile && profileError} onRetry={retryProfile}
-        onPress={() => setShowActivity(true)} onCreate={() => router.push('/create')} />;
+    const creatorTools = <CreatorActivityCard videos={profile?.videoStats ?? null} compact={!desktop}
+        loading={loadingProfile} onRetry={retryProfile} onPress={() => setShowActivity(true)} />;
     return <View style={[s.container, { backgroundColor: p.bg, paddingHorizontal: padding }]} onLayout={event => setGridWidth(event.nativeEvent.layout.width - padding * 2)}>
         <StatusBar barStyle={p.isDark ? 'light-content' : 'dark-content'} />
         <FlatList<Video>
@@ -172,9 +172,11 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
             refreshing={refreshing}
             onRefresh={refreshAll}
         />
-        <ProfileActivity visible={showActivity} onClose={() => setShowActivity(false)} videos={ownVideos} posts={ownPosts} loading={loadingVideos || refreshing || loadingPosts}
-            hasMore={hasMore} error={fetchError} onRetry={refreshAll} onLoadMore={loadMore} onVideo={openVideo} onTheses={() => { setShowActivity(false); changeTab('posts'); }}
-            onCreate={() => { setShowActivity(false); router.push('/create'); }} />
+        {showActivity && <ProfileActivity onClose={() => setShowActivity(false)} videos={profile?.videoStats ?? []} posts={ownPosts}
+            loading={loadingProfile} error={!profile?.videoStats} onRetry={retryProfile}
+            onVideo={id => { setShowActivity(false); router.push({ pathname: '/video-player', params: { videoId: id } }); }}
+            onTheses={() => { setShowActivity(false); changeTab('posts'); }}
+            onCreate={() => { setShowActivity(false); router.push('/create'); }} />}
     </View>;
 }
 const s = StyleSheet.create({

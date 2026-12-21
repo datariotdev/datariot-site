@@ -4,30 +4,31 @@ import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Tex
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePalette } from '../../design-system/palette';
-import type { Video } from '../../lib/supabase/hooks/useVideos';
 import type { Post } from '../../lib/supabase/hooks/usePosts';
-import { activityCount, formatActivity, rankActivity, summarizeActivity, type ActivitySort } from '../../lib/utils/creatorActivity';
+import { activityCount, formatActivity, rankActivity, summarizeActivity, type ActivityVideo, type ActivitySort } from '../../lib/utils/creatorActivity';
 
 type Props = {
-    visible: boolean; onClose: () => void; videos: Video[]; posts: Post[]; loading: boolean; hasMore: boolean;
-    error?: string | null; onRetry: () => void; onLoadMore: () => void; onVideo: (id: string) => void;
+    onClose: () => void; videos: ActivityVideo[]; posts: Post[]; loading: boolean;
+    error: boolean; onRetry: () => void; onVideo: (id: string) => void;
     onTheses: () => void; onCreate: () => void;
 };
 const sorts = [
     { key: 'views', label: 'Views' },
+    { key: 'likes', label: 'Likes' },
     { key: 'comments', label: 'Replies' },
     { key: 'saved', label: 'Saves' },
 ] as const;
 
-export function ProfileActivity({ visible, onClose, videos, posts, loading, hasMore, error, onRetry, onLoadMore, onVideo, onTheses, onCreate }: Props) {
+export function ProfileActivity({ onClose, videos, posts, loading, error, onRetry, onVideo, onTheses, onCreate }: Props) {
     const p = usePalette();
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
     const compact = width < 620;
     const gutter = compact ? 16 : 24;
     const narrow = width < 360;
-    const [sort, setSort] = useState<ActivitySort>('views');
-    const totals = summarizeActivity(videos, posts);
+    const totals = summarizeActivity(videos, []);
+    const thesisReplies = summarizeActivity([], posts).thesisReplies;
+    const [sort, setSort] = useState<ActivitySort>(() => totals.views ? 'views' : totals.likes ? 'likes' : totals.replies ? 'comments' : totals.saves ? 'saved' : 'views');
     const ranked = rankActivity(videos, sort);
     const highest = ranked.length ? activityCount(ranked[0][sort]) : 0;
     const unavailable = loading || !!error;
@@ -36,14 +37,8 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
     const compactMetrics = width < 390 && Math.max(totals.likes, totals.replies, totals.saves) >= 10000;
     const metricSize = compactMetrics ? (narrow ? 14 : 17) : compact ? 19 : 23;
 
-    const leader = ranked[0];
-    const leaderValue = leader ? activityCount(leader[sort]) : 0;
-    const noun = sort === 'views' ? 'views' : sort === 'comments' ? 'replies' : 'saves';
-    const headline = unavailable ? (error ? 'Couldn’t update your numbers just now.' : 'Counting…')
-        : !videos.length ? 'Nothing published yet. Your first clip starts the count.'
-        : totals.views === 0 ? 'The first views will show up here.'
-        : `${hasMore ? 'Latest ' : ''}${videos.length} ${videos.length === 1 ? 'clip' : 'clips'}, watched ${totals.views.toLocaleString('en')} ${totals.views === 1 ? 'time' : 'times'}.` +
-            (leader && leaderValue > 0 ? ` “${leader.title}” leads with ${leaderValue.toLocaleString('en')} ${noun}.` : '');
+    const headline = unavailable ? (error ? 'Couldn’t load video stats.' : 'Updating…')
+        : videos.length ? `Across ${videos.length.toLocaleString('en')} ${videos.length === 1 ? 'video' : 'videos'}` : 'No videos yet';
     const stats = [
         { label: 'likes', value: totals.likes },
         { label: 'replies', value: totals.replies },
@@ -51,12 +46,12 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
     ];
     const tint = p.isDark ? 'rgba(14,16,23,0.62)' : 'rgba(238,243,252,0.74)';
 
-    return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    return <Modal visible transparent animationType="fade" onRequestClose={onClose}>
         <View style={[s.backdrop, { paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 12) }]}>
             <Pressable accessibilityRole="button" accessibilityLabel="Close analytics" onPress={onClose} style={StyleSheet.absoluteFill} />
             <View accessibilityViewIsModal style={[s.panel, { backgroundColor: p.card }]}>
                 <View style={[s.header, { paddingHorizontal: gutter }]}>
-                    <Text style={[s.kicker, { color: p.sub, fontFamily: p.fonts.medium }]}>Analytics · only you</Text>
+                    <Text style={[s.kicker, { color: p.sub, fontFamily: p.fonts.medium }]}>Video analytics · only you</Text>
                     {loading && <ActivityIndicator size="small" color={ink} />}
                     <Pressable accessibilityRole="button" accessibilityLabel="Close analytics" onPress={onClose} hitSlop={8}
                         style={({ pressed }) => [s.close, pressed && s.pressed]}>
@@ -70,7 +65,7 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
                             style={[s.big, { color: p.text, fontFamily: p.fonts.semibold, fontSize: narrow ? 64 : compact ? 76 : 92, lineHeight: narrow ? 66 : compact ? 78 : 94 }]}>
                             {summaryNumber(totals.views)}
                         </Text>
-                        <Text style={[s.bigLabel, { color: p.sub, fontFamily: p.fonts.medium }]}>{hasMore ? `views · latest ${videos.length} clips` : 'views, all time'}</Text>
+                        <Text style={[s.bigLabel, { color: p.sub, fontFamily: p.fonts.medium }]}>views, all time</Text>
                     </View>
                     <Text style={[s.sentence, { color: p.text, fontFamily: p.fonts.regular }]}>{headline}</Text>
 
@@ -87,13 +82,13 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
                     </Pressable>}
 
                     {!!ranked.length && <View accessibilityRole="tablist" accessibilityLabel="Rank clips by" style={s.rankBy}>
-                        <Text style={{ color: p.sub, fontFamily: p.fonts.regular, fontSize: 14 }}>Ranked by</Text>
+                        {!compact && <Text style={{ color: p.sub, fontFamily: p.fonts.regular, fontSize: 14 }}>Ranked by</Text>}
                         {sorts.map(item => {
                             const on = sort === item.key;
                             return <Pressable key={item.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setSort(item.key)} hitSlop={6}
                                 style={({ pressed }) => [s.rankOption, pressed && s.pressed]}>
                                 <Text style={{ color: on ? p.text : p.faint, fontFamily: on ? p.fonts.semibold : p.fonts.regular, fontSize: 14,
-                                    textDecorationLine: on ? 'underline' : 'none' }}>{item.label.toLowerCase()}</Text>
+                                    textDecorationLine: on ? 'underline' : 'none' }}>{item.label}</Text>
                             </Pressable>;
                         })}
                     </View>}
@@ -125,14 +120,10 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
                     {!ranked.length && !loading && !error && <Pressable accessibilityRole="button" onPress={onCreate} style={[s.textButton, s.pressable]}>
                         <Text style={{ color: ink, fontFamily: p.fonts.semibold, fontSize: 15 }}>Publish your first clip →</Text>
                     </Pressable>}
-                    {hasMore && !error && <Pressable accessibilityRole="button" accessibilityState={{ disabled: loading }} disabled={loading} onPress={onLoadMore} style={[s.textButton, s.pressable]}>
-                        <Text style={{ color: p.sub, fontFamily: p.fonts.medium, fontSize: 13 }}>{loading ? 'Loading…' : 'Count older clips too'}</Text>
-                    </Pressable>}
-
                     <Pressable accessibilityRole="button" onPress={onTheses} style={({ pressed }) => [s.theses, { borderTopColor: p.border }, pressed && s.pressed]}>
                         <Text style={{ flex: 1, color: p.text, fontFamily: p.fonts.regular, fontSize: 15 }}>
                             <Text style={{ fontFamily: p.fonts.semibold }}>{posts.length} {posts.length === 1 ? 'thesis' : 'theses'}</Text>
-                            <Text style={{ color: p.sub }}>{loading ? '' : `, ${totals.thesisReplies.toLocaleString('en')} ${totals.thesisReplies === 1 ? 'reply' : 'replies'}`}</Text>
+                            <Text style={{ color: p.sub }}>{loading ? '' : `, ${thesisReplies.toLocaleString('en')} ${thesisReplies === 1 ? 'reply' : 'replies'}`}</Text>
                         </Text>
                         <Text style={{ color: ink, fontFamily: p.fonts.medium, fontSize: 14 }}>Open →</Text>
                     </Pressable>

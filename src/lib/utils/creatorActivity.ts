@@ -1,13 +1,14 @@
 import type { Video } from '../supabase/hooks/useVideos';
 import type { Post } from '../supabase/hooks/usePosts';
 
-export type ActivitySort = 'views' | 'comments' | 'saved';
+export type ActivityVideo = Pick<Video, 'id' | 'title' | 'thumbnailUrl' | 'views' | 'likes' | 'comments' | 'saved'>;
+export type ActivitySort = 'views' | 'likes' | 'comments' | 'saved';
 
 export function activityCount(value: unknown): number {
     return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
 }
 
-export function summarizeActivity(videos: readonly Video[], posts: readonly Post[]) {
+export function summarizeActivity(videos: readonly ActivityVideo[], posts: readonly Post[]) {
     const sum = (values: unknown[]) => values.reduce<number>((total, value) => total + activityCount(value), 0);
     const videoReplies = sum(videos.map(video => video.comments));
     const thesisReplies = sum(posts.map(post => post.comments));
@@ -21,7 +22,7 @@ export function summarizeActivity(videos: readonly Video[], posts: readonly Post
     };
 }
 
-export function rankActivity(videos: readonly Video[], sort: ActivitySort) {
+export function rankActivity(videos: readonly ActivityVideo[], sort: ActivitySort) {
     return [...videos].sort((a, b) => activityCount(b[sort]) - activityCount(a[sort])).slice(0, 5);
 }
 
