@@ -102,6 +102,15 @@ function useThemeColors() {
         iceBand: p.isDark ? 'rgba(219, 232, 248, 0.08)' : '#DBE8F8',
         hover: p.isDark ? 'rgba(219, 232, 248, 0.05)' : 'rgba(7, 8, 12, 0.035)',
         rail: p.isDark ? 'rgba(219, 232, 248, 0.18)' : 'rgba(7, 8, 12, 0.14)',
+        // Soft ice panel in the colour of the mark's camera; no ink boxes.
+        heroBg: p.isDark ? 'rgba(219, 232, 248, 0.08)' : '#DBE8F8',
+        heroInk: p.isDark ? '#EEF3FB' : '#07080C',
+        heroSub: p.isDark ? 'rgba(238, 243, 251, 0.66)' : 'rgba(7, 8, 12, 0.62)',
+        heroRail: p.isDark ? 'rgba(219, 232, 248, 0.2)' : 'rgba(7, 8, 12, 0.16)',
+        heroGhost: p.isDark ? 'rgba(219, 232, 248, 0.05)' : 'rgba(7, 8, 12, 0.04)',
+        heroGhostCore: p.isDark ? 'rgba(219, 232, 248, 0.09)' : 'rgba(255, 255, 255, 0.55)',
+        tile: p.isDark ? 'rgba(219, 232, 248, 0.06)' : '#EEF3FB',
+        tileHover: p.isDark ? 'rgba(219, 232, 248, 0.11)' : '#DBE8F8',
         skeleton: p.isDark ? 'rgba(217, 228, 255, 0.09)' : 'rgba(15, 23, 42, 0.07)',
         skeletonStrong: p.isDark ? 'rgba(217, 228, 255, 0.14)' : 'rgba(15, 23, 42, 0.11)',
     };
@@ -429,6 +438,7 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: 
     const [chatError, setChatError] = useState('');
     const [answer, setAnswer] = useState<number | null>(null);
     const [moment, setMoment] = useState(seconds);
+    const [peek, setPeek] = useState<number | null>(null);
 
     const generation = useRef(0);
     const list = useRef<FlatList>(null);
@@ -590,39 +600,97 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: 
         </Text>
     );
 
-    const desktopAction = (label: string, icon: keyof typeof Ionicons.glyphMap, action: VideoAction, prompt: string, last = false, inline = false) => (
+    const desktopTile = (label: string, hint: string, icon: keyof typeof Ionicons.glyphMap, action: VideoAction, prompt: string) => (
         <Pressable
             key={action}
             disabled={sending || !analysis}
             onPress={() => send(prompt, action)}
             accessibilityRole="button"
-            style={(state: any) => [
-                styles.dTool,
-                inline && styles.dToolInline,
-                !last && { borderRightWidth: 1, borderColor: c.rail },
-                { backgroundColor: state.hovered ? c.hover : 'transparent', opacity: state.pressed ? 0.7 : 1 },
+            accessibilityHint={hint}
+            style={(st: any) => [
+                styles.dTile,
+                {
+                    backgroundColor: st.hovered ? c.tileHover : c.tile,
+                    opacity: st.pressed ? 0.75 : 1,
+                    transform: [{ translateY: st.hovered && !st.pressed ? -2 : 0 }],
+                },
             ]}
         >
-            <Ionicons name={icon} size={17} color={c.text} />
-            <Text style={[styles.dToolText, { color: c.text, fontFamily: c.fonts.medium }]}>{label}</Text>
+            <View style={[styles.dTileIcon, { backgroundColor: c.sheetBg }]}>
+                <Ionicons name={icon} size={18} color={c.text} />
+            </View>
+            <View style={{ gap: 3 }}>
+                <Text style={[styles.dTileLabel, { color: c.text, fontFamily: c.fonts.semibold }]}>{label}</Text>
+                <Text style={[styles.dTileHint, { color: c.sub, fontFamily: c.fonts.regular }]}>{hint}</Text>
+            </View>
         </Pressable>
     );
 
+    // The clip as a strip of time: where you are, and where Orvelis found something.
+    const timeTrack = (a: ClipAnalysis) => {
+        const span = Math.max(10, Math.max(...a.moments.map(m => m.seconds), moment) * 1.12);
+        const pct = (n: number) => Math.min(97, Math.max(3, (n / span) * 100));
+        const focus = peek ?? (currentIndex >= 0 ? currentIndex : 0);
+        const shown = a.moments[focus];
+        return (
+            <View style={styles.dTrackWrap}>
+                <View style={styles.dTrack}>
+                    <View style={[styles.dTrackLine, { backgroundColor: c.heroRail }]} />
+                    <View style={[styles.dTrackLine, { width: `${pct(moment)}%`, backgroundColor: c.heroInk }]} />
+                    {a.moments.map((m, i) => {
+                        const active = i === focus;
+                        const passed = m.seconds <= moment;
+                        return (
+                            <Pressable
+                                key={i}
+                                onPress={() => jump(m.seconds)}
+                                onHoverIn={() => setPeek(i)}
+                                onHoverOut={() => setPeek(null)}
+                                onFocus={() => setPeek(i)}
+                                onBlur={() => setPeek(null)}
+                                accessibilityRole="button"
+                                accessibilityLabel={`${onSeek ? 'Play from' : 'Ask about'} ${stamp(m.seconds)}: ${m.text}`}
+                                style={[styles.dTrackHit, { left: `${pct(m.seconds)}%` }]}
+                            >
+                                <View
+                                    style={[
+                                        active ? styles.dTrackDotOn : styles.dTrackDot,
+                                        { borderColor: c.heroInk, backgroundColor: passed || active ? c.heroInk : c.sheetBg },
+                                    ]}
+                                />
+                            </Pressable>
+                        );
+                    })}
+                </View>
+                {shown && (
+                    <Text numberOfLines={2} style={[styles.dTrackCaption, { color: c.heroInk, fontFamily: c.fonts.regular }]}>
+                        <Text style={{ fontFamily: c.fonts.mono, color: c.heroSub }}>{stamp(shown.seconds)}   </Text>
+                        {shown.text}
+                    </Text>
+                )}
+            </View>
+        );
+    };
+
     const desktopSummary = (a: ClipAnalysis) => (
         <View style={styles.dStack}>
-            <Text style={[styles.dLead, { color: c.text, fontFamily: c.fonts.medium }]}>{a.summary}</Text>
-
-            <View style={[styles.dBand, { backgroundColor: c.iceBand }]}>
-                <Text style={[styles.dBody, { color: c.text, fontFamily: c.fonts.regular }]}>
-                    <Text style={{ fontFamily: c.fonts.semibold }}>Worth knowing. </Text>
-                    {a.learningValue}
-                </Text>
+            <View style={[styles.dHero, { backgroundColor: c.heroBg }]}>
+                <View pointerEvents="none" style={styles.dHeroGhost}>
+                    <OrvelisMark size={260} animated={false} color={c.heroGhost} coreColor={c.heroGhostCore} />
+                </View>
+                <Text style={[styles.dHeroLead, { color: c.heroInk, fontFamily: c.fonts.medium }]}>{a.summary}</Text>
+                {!!a.moments.length && timeTrack(a)}
             </View>
 
-            <View style={[styles.dToolbar, { borderColor: c.rail }]}>
-                {desktopAction('Explain simply', 'bulb-outline', 'explain', `Explain the moment at ${stamp(moment)} simply, with a concrete example.`)}
-                {desktopAction('Check sources', 'search-outline', 'check', 'Check the main factual claim in this clip against authoritative sources.')}
-                {desktopAction('Draft reply', 'videocam-outline', 'reply', 'Help me structure a factual 30-second video reply to this clip.', true)}
+            <Text style={[styles.dPull, { color: c.text, fontFamily: c.fonts.medium }]}>
+                <Text style={{ color: c.sub }}>Worth knowing: </Text>
+                {a.learningValue}
+            </Text>
+
+            <View style={styles.dTiles}>
+                {desktopTile('Explain simply', `At ${stamp(moment)}, with an example`, 'bulb-outline', 'explain', `Explain the moment at ${stamp(moment)} simply, with a concrete example.`)}
+                {desktopTile('Check sources', 'Against trusted sources', 'search-outline', 'check', 'Check the main factual claim in this clip against authoritative sources.')}
+                {desktopTile('Draft reply', 'A 30-second video reply', 'videocam-outline', 'reply', 'Help me structure a factual 30-second video reply to this clip.')}
             </View>
 
             {!!a.moments.length && (
@@ -689,9 +757,9 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: 
                 <View>
                     {heading('Terms')}
                     {a.keyTerms.map((term, i) => (
-                        <View key={term.term} style={[styles.dTerm, i > 0 && { borderTopWidth: 1, borderColor: c.border }]}>
-                            <Text style={[styles.dTermTitle, { color: c.text, fontFamily: c.fonts.semibold }]}>{term.term}</Text>
-                            <Text style={[styles.dBodySmall, { color: c.sub, fontFamily: c.fonts.regular }]}>{term.definition}</Text>
+                        <View key={term.term} style={[styles.dTermRow, i > 0 && { borderTopWidth: 1, borderColor: c.border }]}>
+                            <Text style={[styles.dTermName, { color: c.text, fontFamily: c.fonts.semibold }]}>{term.term}</Text>
+                            <Text style={[styles.dBodySmall, { flex: 1, color: c.sub, fontFamily: c.fonts.regular }]}>{term.definition}</Text>
                         </View>
                     ))}
                 </View>
@@ -700,7 +768,7 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: 
             <View>
                 {heading('Quick check')}
                 <Text style={[styles.dQuestion, { color: c.text, fontFamily: c.fonts.medium }]}>{a.quiz.question}</Text>
-                <View style={{ gap: 8 }}>
+                <View style={styles.dQuizRow}>
                     {a.quiz.options.map((option, i) => {
                         const picked = answer === i;
                         const correct = i === a.quiz.correctIndex;
@@ -714,26 +782,28 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: 
                                 accessibilityRole="button"
                                 accessibilityState={{ selected: picked, disabled: shown }}
                                 style={(st: any) => [
-                                    styles.dOption,
+                                    styles.dQuizTile,
                                     {
-                                        borderColor: tone || c.rail,
-                                        backgroundColor: shown && correct ? c.emeraldBg : shown && picked ? c.roseBg : st.hovered ? c.hover : 'transparent',
+                                        borderColor: tone || (st.hovered ? c.text : c.rail),
+                                        backgroundColor: shown && correct ? c.emeraldBg : shown && picked ? c.roseBg : 'transparent',
+                                        opacity: shown && !correct && !picked ? 0.55 : 1,
                                     },
                                 ]}
                             >
-                                <View style={[styles.dLetter, { borderColor: tone || c.text, backgroundColor: picked ? tone || c.text : 'transparent' }]}>
-                                    <Text style={[styles.dLetterText, { color: picked ? c.sheetBg : tone || c.text, fontFamily: c.fonts.semibold }]}>
+                                <View style={styles.dQuizHead}>
+                                    <Text style={[styles.dQuizLetter, { color: tone || c.text, fontFamily: c.fonts.semibold }]}>
                                         {String.fromCharCode(65 + i)}
                                     </Text>
+                                    {shown && correct && <Ionicons name="checkmark-circle" size={20} color={c.emerald} />}
+                                    {shown && picked && !correct && <Ionicons name="close-circle" size={20} color={c.rose} />}
                                 </View>
-                                <Text style={[styles.dBodySmall, { flex: 1, color: c.text, fontFamily: c.fonts.regular }]}>{option}</Text>
-                                {shown && correct && <Ionicons name="checkmark" size={17} color={c.emerald} />}
+                                <Text style={[styles.dBodySmall, { color: c.text, fontFamily: c.fonts.regular }]}>{option}</Text>
                             </Pressable>
                         );
                     })}
                 </View>
                 {answer !== null && (
-                    <Text accessibilityLiveRegion="polite" style={[styles.dBodySmall, { marginTop: 12, color: c.sub, fontFamily: c.fonts.regular }]}>
+                    <Text accessibilityLiveRegion="polite" style={[styles.dBodySmall, { marginTop: 14, color: c.sub, fontFamily: c.fonts.regular }]}>
                         <Text style={{ fontFamily: c.fonts.semibold, color: c.text }}>
                             {answer === a.quiz.correctIndex ? 'Correct. ' : 'Not quite. '}
                         </Text>
@@ -744,27 +814,47 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: 
         </View>
     );
 
+    const evidenceScale: { key: ClipAnalysis['reasoning']; label: string }[] = [
+        { key: 'supported_in_clip', label: 'Shown in clip' },
+        { key: 'needs_context', label: 'Needs context' },
+        { key: 'opinion', label: 'Opinion' },
+        { key: 'no_checkable_claim', label: 'No claim' },
+    ];
+
     const desktopClaims = (a: ClipAnalysis) => {
         const r = reasoningMeta[a.reasoning];
         const tone = r.tone === 'emerald' ? c.emerald : r.tone === 'amber' ? c.amber : c.text;
         return (
             <View style={styles.dStack}>
-                <View style={styles.dVerdict}>
-                    <Ionicons name={r.icon} size={18} color={tone} />
-                    <Text style={[styles.dVerdictText, { color: tone, fontFamily: c.fonts.semibold }]}>{r.label}</Text>
+                <View style={[styles.dHero, { backgroundColor: c.heroBg }]}>
+                    <Text style={[styles.dQuoteMark, { color: c.heroSub, fontFamily: c.fonts.semibold }]}>{'\u201C'}</Text>
+                    <Text style={[styles.dHeroLead, { color: c.heroInk, fontFamily: c.fonts.medium }]}>{a.claim}</Text>
                 </View>
-                <Text style={[styles.dLead, { color: c.text, fontFamily: c.fonts.medium }]}>{`\u201C${a.claim}\u201D`}</Text>
+
+                <View accessibilityLabel={`Verdict: ${r.label}`}>
+                    <View style={styles.dScale}>
+                        {evidenceScale.map(step => {
+                            const on = step.key === a.reasoning;
+                            return (
+                                <View key={step.key} style={styles.dScaleStep}>
+                                    <View style={[styles.dScaleBar, { backgroundColor: on ? tone : c.rail }]} />
+                                    <Text style={[styles.dScaleLabel, { color: on ? tone : c.sub, fontFamily: on ? c.fonts.semibold : c.fonts.regular }]}>
+                                        {step.label}
+                                    </Text>
+                                </View>
+                            );
+                        })}
+                    </View>
+                </View>
 
                 <View>
                     {heading('In the clip')}
                     <Text style={[styles.dBody, { color: c.text, fontFamily: c.fonts.regular }]}>{a.evidence}</Text>
                 </View>
-                <View style={[styles.dBand, { backgroundColor: c.iceBand }]}>
-                    <Text style={[styles.dBody, { color: c.text, fontFamily: c.fonts.regular }]}>
-                        <Text style={{ fontFamily: c.fonts.semibold }}>What it leaves out. </Text>
-                        {a.missingContext}
-                    </Text>
-                </View>
+                <Text style={[styles.dPull, { color: c.text, fontFamily: c.fonts.medium }]}>
+                    <Text style={{ color: c.sub }}>What it leaves out: </Text>
+                    {a.missingContext}
+                </Text>
 
                 <Pressable
                     disabled={sending}
@@ -772,10 +862,10 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: 
                         send('Check the main factual claim in this clip against authoritative sources. Explain what is verified and what remains contested.', 'check')
                     }
                     accessibilityRole="button"
-                    style={(st: any) => [styles.dPrimary, { backgroundColor: c.accent, opacity: st.pressed ? 0.8 : st.hovered ? 0.9 : 1 }]}
+                    style={(st: any) => [styles.dPrimary, { backgroundColor: c.heroBg, opacity: st.pressed ? 0.7 : st.hovered ? 0.85 : 1 }]}
                 >
-                    <Text style={[styles.dPrimaryText, { color: c.onAccent, fontFamily: c.fonts.semibold }]}>Check sources with search</Text>
-                    <Ionicons name="arrow-forward" size={17} color={c.onAccent} />
+                    <Text style={[styles.dPrimaryText, { color: c.heroInk, fontFamily: c.fonts.semibold }]}>Check sources with search</Text>
+                    <Ionicons name="arrow-forward" size={17} color={c.heroInk} />
                 </Pressable>
 
                 {!!a.replyOutline.length && (
@@ -787,8 +877,8 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: 
                                 <Text style={[styles.dBody, { flex: 1, color: c.text, fontFamily: c.fonts.regular }]}>{line}</Text>
                             </View>
                         ))}
-                        <View style={[styles.dToolbar, { borderColor: c.rail, marginTop: 14 }]}>
-                            {desktopAction('Turn this into a reply', 'videocam-outline', 'reply', 'Help me turn this outline into a concise 30-second video reply.', true, true)}
+                        <View style={[styles.dTiles, { marginTop: 14 }]}>
+                            {desktopTile('Turn this into a reply', 'Script, shots and a closing line', 'videocam-outline', 'reply', 'Help me turn this outline into a concise 30-second video reply.')}
                         </View>
                     </View>
                 )}
@@ -1434,6 +1524,155 @@ const styles = StyleSheet.create({
         paddingTop: 28,
         paddingBottom: 56,
     },
+    dHero: {
+        position: 'relative',
+        overflow: 'hidden',
+        borderRadius: 22,
+        paddingHorizontal: 30,
+        paddingTop: 30,
+        paddingBottom: 26,
+        gap: 26,
+    },
+    dHeroGhost: {
+        position: 'absolute',
+        right: -70,
+        top: -80,
+    },
+    dHeroLead: {
+        fontSize: 27,
+        lineHeight: 36,
+        letterSpacing: -0.75,
+    },
+    dQuoteMark: {
+        fontSize: 64,
+        lineHeight: 52,
+        height: 34,
+        marginBottom: -14,
+    },
+    dTrackWrap: {
+        gap: 16,
+    },
+    dTrack: {
+        position: 'relative',
+        height: 26,
+        justifyContent: 'center',
+    },
+    dTrackLine: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        height: 2,
+        borderRadius: 1,
+    },
+    dTrackHit: {
+        position: 'absolute',
+        top: 0,
+        width: 26,
+        height: 26,
+        marginLeft: -13,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    dTrackDot: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        borderWidth: 2,
+    },
+    dTrackDotOn: {
+        width: 16,
+        height: 16,
+        borderRadius: 8,
+        borderWidth: 2,
+    },
+    dTrackCaption: {
+        fontSize: 14.5,
+        lineHeight: 21,
+        minHeight: 42,
+    },
+    dPull: {
+        fontSize: 20,
+        lineHeight: 29,
+        letterSpacing: -0.35,
+    },
+    dTiles: {
+        flexDirection: 'row',
+        gap: 10,
+    },
+    dTile: {
+        flex: 1,
+        gap: 22,
+        borderRadius: 18,
+        paddingHorizontal: 18,
+        paddingTop: 18,
+        paddingBottom: 16,
+    },
+    dTileIcon: {
+        width: 36,
+        height: 36,
+        borderRadius: 11,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    dTileLabel: {
+        fontSize: 15.5,
+        lineHeight: 20,
+        letterSpacing: -0.2,
+    },
+    dTileHint: {
+        fontSize: 13.5,
+        lineHeight: 18,
+    },
+    dTermRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 20,
+        paddingVertical: 14,
+    },
+    dTermName: {
+        width: 150,
+        fontSize: 15.5,
+        lineHeight: 22,
+    },
+    dQuizRow: {
+        flexDirection: 'row',
+        alignItems: 'stretch',
+        gap: 10,
+    },
+    dQuizTile: {
+        flex: 1,
+        minHeight: 128,
+        gap: 14,
+        padding: 16,
+        borderWidth: 1.5,
+        borderRadius: 18,
+    },
+    dQuizHead: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+    },
+    dQuizLetter: {
+        fontSize: 30,
+        lineHeight: 32,
+        letterSpacing: -0.8,
+    },
+    dScale: {
+        flexDirection: 'row',
+        gap: 6,
+    },
+    dScaleStep: {
+        flex: 1,
+        gap: 10,
+    },
+    dScaleBar: {
+        height: 6,
+        borderRadius: 3,
+    },
+    dScaleLabel: {
+        fontSize: 13.5,
+        lineHeight: 18,
+    },
     dStack: {
         gap: 36,
     },
@@ -1455,38 +1694,6 @@ const styles = StyleSheet.create({
     dBodySmall: {
         fontSize: 15,
         lineHeight: 22,
-    },
-    dBand: {
-        borderRadius: 16,
-        paddingHorizontal: 22,
-        paddingVertical: 20,
-    },
-    dToolbar: {
-        flexDirection: 'row',
-        borderWidth: 1,
-        borderRadius: 14,
-        overflow: 'hidden',
-    },
-    dTool: {
-        flex: 1,
-        alignItems: 'flex-start',
-        justifyContent: 'space-between',
-        gap: 14,
-        minHeight: 84,
-        paddingHorizontal: 16,
-        paddingVertical: 14,
-    },
-    dToolInline: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        gap: 10,
-        minHeight: 54,
-        paddingVertical: 0,
-    },
-    dToolText: {
-        fontSize: 14.5,
-        lineHeight: 18,
     },
     dRailWrap: {
         position: 'relative',
@@ -1540,49 +1747,11 @@ const styles = StyleSheet.create({
         fontSize: 15.5,
         lineHeight: 22,
     },
-    dTerm: {
-        gap: 4,
-        paddingVertical: 14,
-    },
-    dTermTitle: {
-        fontSize: 15.5,
-        lineHeight: 21,
-    },
     dQuestion: {
         fontSize: 18,
         lineHeight: 26,
         letterSpacing: -0.3,
         marginBottom: 14,
-    },
-    dOption: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 14,
-        minHeight: 52,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        borderWidth: 1,
-        borderRadius: 14,
-    },
-    dLetter: {
-        width: 26,
-        height: 26,
-        borderRadius: 13,
-        borderWidth: 1.5,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    dLetterText: {
-        fontSize: 12.5,
-    },
-    dVerdict: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        marginBottom: -20,
-    },
-    dVerdictText: {
-        fontSize: 15,
     },
     dPrimary: {
         flexDirection: 'row',
