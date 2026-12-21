@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, KeyboardAvoidingView, Platform, Pressable, ActivityIndicator } from 'react-native';
-import { useRouter } from 'expo-router';
+import { View, Text, TextInput, StyleSheet, KeyboardAvoidingView, ScrollView, Platform, Pressable, ActivityIndicator } from 'react-native';
+import { Redirect, useRouter } from 'expo-router';
 import { SafeAreaView } from '@components/UI/SafeAreaView';
 import { useAuth } from '@lib/supabase/hooks/useAuth';
 import { theme } from '@design-system/theme';
@@ -15,7 +15,7 @@ import {
 } from '../../lib/utils/authValidation';
 
 export default function SignupFormScreen() {
-    const { signUp } = useAuth();
+    const { signUp, signInWithGoogle, user } = useAuth();
     const router = useRouter();
     const { theme: currentTheme, mode } = useTheme();
     const isDark = mode === 'dark';
@@ -28,6 +28,8 @@ export default function SignupFormScreen() {
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const [loading, setLoading] = useState(false);
+    const [googleLoading, setGoogleLoading] = useState(false);
+    const busy = loading || googleLoading;
     const [error, setError] = useState('');
     const [emailTypoSuggestion, setEmailTypoSuggestion] = useState<string | null>(null);
     const [usernameChecking, setUsernameChecking] = useState(false);
@@ -75,7 +77,22 @@ export default function SignupFormScreen() {
         }
     };
 
+    const handleGoogleSignUp = async () => {
+        if (busy) return;
+        setGoogleLoading(true);
+        setError('');
+        try {
+            const result = await signInWithGoogle();
+            if (result.error) setError(result.error.message);
+        } catch {
+            setError('Could not sign in with Google. Please try again.');
+        } finally {
+            setGoogleLoading(false);
+        }
+    };
+
     const handleSignUp = async () => {
+        if (busy) return;
         setError('');
 
         // 1. Username validation
@@ -136,17 +153,16 @@ export default function SignupFormScreen() {
             if (!result.data?.session) {
                 setRegisteredEmail(cleanEmail);
                 setNeedsVerification(true);
-                return;
             }
-
-            // Session established
-            router.replace('/(tabs)');
         } catch {
             setError('Something went wrong while creating your account. Try again.');
         } finally {
             setLoading(false);
         }
     };
+
+    // Also covers returning members following a link from the private beta.
+    if (user) return <Redirect href="/(tabs)" />;
 
     // If confirmation is required, show verification instruction view
     if (needsVerification) {
@@ -212,14 +228,18 @@ export default function SignupFormScreen() {
                 style={styles.container}
             >
                 {/* Back Button */}
-                <Pressable onPress={() => router.back()} style={styles.backButton}>
+                <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} style={styles.backButton}>
                     <Text style={[styles.backButtonText, { color: isDark ? '#D9E4FF' : '#182131' }]}>← Back</Text>
                 </Pressable>
 
-                <View style={styles.content}>
+                <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
                     <View style={styles.header}>
                         <Text style={[styles.title, { color: currentTheme.colors.text.primary }]}>Sign Up</Text>
-                        <Text style={[styles.subtitle, { color: currentTheme.colors.text.secondary }]}>Create your account</Text>
+                        <Pressable accessibilityRole="link" disabled={busy} onPress={() => router.replace('/auth/login-form')}>
+                            <Text style={[styles.subtitle, { color: currentTheme.colors.text.secondary }]}>
+                                Already have an account? <Text style={{ color: currentTheme.colors.text.primary, fontWeight: '600' }}>Sign in</Text>
+                            </Text>
+                        </Pressable>
                     </View>
 
                     <View style={styles.form}>
@@ -358,8 +378,9 @@ export default function SignupFormScreen() {
 
                         <Pressable
                             style={[styles.signupButton, loading && styles.buttonDisabled]}
+                            accessibilityRole="button"
                             onPress={handleSignUp}
-                            disabled={loading}
+                            disabled={busy}
                         >
                             <LinearGradient
                                 colors={['#D9E4FF', '#D9E4FF']}
@@ -385,13 +406,17 @@ export default function SignupFormScreen() {
                                 },
                                 pressed && styles.buttonPressed
                             ]}
-                            onPress={() => {/* TODO: Google Auth */ }}
+                            accessibilityRole="button"
+                            disabled={busy}
+                            onPress={handleGoogleSignUp}
                         >
                             <AntDesign name="google" size={20} color="#4285F4" style={styles.googleIcon} />
-                            <Text style={[styles.googleButtonText, { color: isDark ? '#FFFFFF' : '#000000' }]}>Continue with Google</Text>
+                            <Text style={[styles.googleButtonText, { color: isDark ? '#FFFFFF' : '#000000' }]}>
+                                {googleLoading ? 'Connecting…' : 'Continue with Google'}
+                            </Text>
                         </Pressable>
                     </View>
-                </View>
+                </ScrollView>
             </KeyboardAvoidingView>
         </SafeAreaView>
     );
@@ -412,7 +437,8 @@ const styles = StyleSheet.create({
         fontWeight: '500',
     },
     content: {
-        flex: 1,
+        flexGrow: 1,
+        paddingBottom: theme.spacing.lg,
         justifyContent: 'center',
         paddingHorizontal: theme.spacing.xl,
     },

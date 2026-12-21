@@ -375,7 +375,7 @@
                     <div class="arch__arrow" aria-hidden="true">→</div>
                     <div class="arch__col">
                         <p class="arch__head">Supabase</p>
-                        <div class="arch__box">Postgres + RLS<span>data, invites, budgets</span></div>
+                        <div class="arch__box">Postgres + RLS<span>content, privacy, budgets</span></div>
                         <div class="arch__box">Auth<span>accounts and sessions</span></div>
                         <div class="arch__box">Storage<span>videos, avatars</span></div>
                         <div class="arch__box">Edge Functions<span>orvelis-ai, moderate-upload</span></div>
@@ -448,7 +448,7 @@ npm run test:orvelis</code></pre>
                 <p class="eyebrow">Developers</p>
                 <h2 id="supabase-title">Supabase</h2>
                 <ol class="steps">
-                    <li><strong>Apply the SQL</strong> in <code>supabase/migrations/</code> in date order, then <code>supabase/schema/orvelis_live.sql</code>. The migrations add the invite system, Orvelis clip badges and the access rules on core data.</li>
+                    <li><strong>Apply the SQL</strong> in <code>supabase/migrations/</code> in date order, then <code>supabase/schema/orvelis_live.sql</code>. The final open-access migration lets guests browse public content and removes the need for an invitation.</li>
                     <li><strong>Create two storage buckets</strong>, <code>videos</code> and <code>avatars</code>. Both are public to read. Signed-in users upload, and owners update or delete their own files.</li>
                     <li><strong>Deploy the function</strong> and set its secrets:
 <pre><code>supabase functions deploy orvelis-ai
@@ -456,7 +456,7 @@ supabase secrets set GEMINI_API_KEY=… OPENAI_API_KEY=…</code></pre></li>
                 </ol>
                 <div class="callout callout--warn">
                     <p class="callout__title">Access is enforced in the database</p>
-                    <p>Core data is readable only by members with access, through <code>has_access()</code>. If the app shows an empty feed after setup, check that your account has an access grant.</p>
+                    <p>Guests can read public content. To post or react, sign in with a regular account. <code>has_access()</code> checks the session. Messages, saves and drafts still have separate privacy rules.</p>
                 </div>
             </section>
 
@@ -495,9 +495,9 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=YOUR-ANON-KEY</code></pre>
                     <div class="card"><p class="card__title">People</p><p><code>profiles</code> <code>follows</code> <code>followers</code></p></div>
                     <div class="card"><p class="card__title">Content</p><p><code>videos</code> <code>posts</code> <code>comments</code> <code>likes</code> <code>post_likes</code> <code>comment_likes</code> <code>save_actions</code></p></div>
                     <div class="card"><p class="card__title">Messages</p><p><code>chats</code> <code>messages</code> <code>notifications</code></p></div>
-                    <div class="card"><p class="card__title">Access</p><p><code>access_codes</code> <code>access_grants</code> <code>access_attempts</code></p></div>
+                    <div class="card"><p class="card__title">Legacy invites</p><p><code>access_codes</code> <code>access_grants</code> <code>access_attempts</code></p></div>
                     <div class="card"><p class="card__title">Orvelis</p><p><code>orvelis_clip_cache</code> <code>orvelis_clip_badges</code> <code>orvelis_request_budget</code></p></div>
-                    <div class="card"><p class="card__title">Functions (RPC)</p><p><code>has_access</code> <code>invite_preview</code> <code>my_referral</code> <code>get_or_create_direct_chat</code></p></div>
+                    <div class="card"><p class="card__title">Functions (RPC)</p><p><code>has_access</code> <code>get_or_create_direct_chat</code></p></div>
                 </div>
                 <p>Debate threads are <code>posts</code>; each argument in one carries a side, <code>FOR</code> or <code>AGAINST</code>. The full generated API description is in <code>full_db_schema.json</code> at the repository root.</p>
             </section>

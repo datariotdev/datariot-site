@@ -1,14 +1,15 @@
 // Applied after every Expo export: generated HTML is never the SEO source of truth.
 const cardImage = 'https://info.datariot.xyz/assets/datariot-x-card-v3.png';
 const cardAlt = 'Datariot — Short videos. Sharper minds. Three screens show short videos about hurricanes, volcanoes and solar flares.';
+const description = 'The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch.';
 const publicHead = `    <title>Datariot — Short videos. Sharper minds.</title>
-    <meta name="description" content="The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta." />
+    <meta name="description" content="${description}" />
     <link rel="canonical" href="https://datariot.xyz/" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Datariot" />
     <meta property="og:title" content="Datariot — Short videos. Sharper minds." />
-    <meta property="og:description" content="The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta." />
+    <meta property="og:description" content="${description}" />
     <meta property="og:url" content="https://datariot.xyz/" />
     <meta property="og:image" content="${cardImage}" />
     <meta property="og:image:type" content="image/png" />
@@ -18,11 +19,11 @@ const publicHead = `    <title>Datariot — Short videos. Sharper minds.</title>
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@datariot_xyz" />
     <meta name="twitter:title" content="Datariot" />
-    <meta name="twitter:description" content="The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta." />
+    <meta name="twitter:description" content="${description}" />
     <meta name="twitter:image" content="${cardImage}" />
     <meta name="twitter:image:alt" content="${cardAlt}" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://datariot.xyz/#website","url":"https://datariot.xyz/","name":"Datariot","description":"The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta.","publisher":{"@id":"https://datariot.xyz/#organization"}},{"@type":"Organization","@id":"https://datariot.xyz/#organization","name":"Datariot","url":"https://datariot.xyz/","logo":"https://datariot.xyz/favicon.ico"}]}</script>`;
-const publicFallback = "<noscript><main style=\"max-width:640px;margin:48px auto;padding:24px;font-family:system-ui,sans-serif\"><h1>Datariot — Short videos. Sharper minds.</h1><p>The feed that leaves you smarter. Short videos on science, space, tech and big ideas, with Orvelis AI to explain anything you watch. Now in private beta.</p><p>Enable JavaScript to enter your invite code or sign in.</p><p><a href=\"https://info.datariot.xyz/\">Learn about Datariot</a> · <a href=\"https://docs.datariot.xyz/\">Documentation</a></p></main></noscript>";
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://datariot.xyz/#website","url":"https://datariot.xyz/","name":"Datariot","description":"${description}","publisher":{"@id":"https://datariot.xyz/#organization"}},{"@type":"Organization","@id":"https://datariot.xyz/#organization","name":"Datariot","url":"https://datariot.xyz/","logo":"https://datariot.xyz/favicon.ico"}]}</script>`;
+const publicFallback = `<noscript><main style="max-width:640px;margin:48px auto;padding:24px;font-family:system-ui,sans-serif"><h1>Datariot — Short videos. Sharper minds.</h1><p>${description}</p><p>Enable JavaScript to watch videos or create an account.</p><p><a href="https://info.datariot.xyz/">Learn about Datariot</a> · <a href="https://docs.datariot.xyz/">Documentation</a></p></main></noscript>`;
 
 function replaceRequired(html, pattern, value) {
     if (!pattern.test(html)) throw new Error('Missing required Expo HTML element: ' + pattern);

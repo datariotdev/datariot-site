@@ -1,6 +1,7 @@
 import React from 'react';
-import { Stack } from 'expo-router';
-import { WelcomeScreen } from '../components/Access/WelcomeScreen';
+import { Redirect } from 'expo-router';
+
+// Bookmarks from the private beta used to show a member's invite codes.
 export default function WelcomeRoute() {
-    return <><Stack.Screen options={{ headerShown: false }} /><WelcomeScreen /></>;
+    return <Redirect href="/(tabs)" />;
 }
