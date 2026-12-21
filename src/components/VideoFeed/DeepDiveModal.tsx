@@ -6,6 +6,7 @@ import {
     Animated,
     Easing,
     FlatList,
+    Image,
     KeyboardAvoidingView,
     Linking,
     Modal,
@@ -19,6 +20,7 @@ import {
     View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { WebView } from 'react-native-webview';
@@ -38,7 +40,7 @@ import {
 type Tab = 'understand' | 'examine' | 'ask';
 interface Props {
     visible: boolean;
-    video: { id: string; title?: string } | null;
+    video: { id: string; title?: string; thumbnailUrl?: string; duration?: number } | null;
     onClose: () => void;
     seconds?: number;
     onSeek?: (seconds: number) => void;
@@ -107,8 +109,6 @@ function useThemeColors() {
         heroInk: p.isDark ? '#EEF3FB' : '#07080C',
         heroSub: p.isDark ? 'rgba(238, 243, 251, 0.66)' : 'rgba(7, 8, 12, 0.62)',
         heroRail: p.isDark ? 'rgba(219, 232, 248, 0.2)' : 'rgba(7, 8, 12, 0.16)',
-        heroGhost: p.isDark ? 'rgba(219, 232, 248, 0.05)' : 'rgba(7, 8, 12, 0.04)',
-        heroGhostCore: p.isDark ? 'rgba(219, 232, 248, 0.09)' : 'rgba(255, 255, 255, 0.55)',
         tile: p.isDark ? 'rgba(219, 232, 248, 0.06)' : '#EEF3FB',
         tileHover: p.isDark ? 'rgba(219, 232, 248, 0.11)' : '#DBE8F8',
         skeleton: p.isDark ? 'rgba(217, 228, 255, 0.09)' : 'rgba(15, 23, 42, 0.07)',
@@ -417,6 +417,60 @@ function SearchSuggestions({ html }: { html: string }) {
     );
 }
 
+// A term you turn over: the word on the front, its meaning on the back.
+function FlipCard({ term, definition, c }: { term: string; definition: string; c: Colors }) {
+    const [open, setOpen] = useState(false);
+    const [turn] = useState(() => new Animated.Value(0));
+    const toggle = () => {
+        const next = !open;
+        setOpen(next);
+        AccessibilityInfo.isReduceMotionEnabled()
+            .catch(() => false)
+            .then(reduce => {
+                if (reduce) turn.setValue(next ? 1 : 0);
+                else Animated.timing(turn, { toValue: next ? 1 : 0, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
+            });
+    };
+    const front = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
+    const back = turn.interpolate({ inputRange: [0, 1], outputRange: ['180deg', '360deg'] });
+    return (
+        <Pressable
+            onPress={toggle}
+            accessibilityRole="button"
+            accessibilityLabel={open ? `${term}: ${definition}` : `${term}. Show meaning`}
+            accessibilityState={{ expanded: open }}
+            style={(st: any) => [styles.dFlip, { opacity: st.pressed ? 0.85 : 1 }]}
+        >
+            {(st: any) => (
+                <>
+                    <Animated.View
+                        style={[
+                            styles.dFlipFace,
+                            { borderColor: st.hovered ? c.text : c.rail, backgroundColor: c.sheetBg, transform: [{ perspective: 900 }, { rotateY: front }] },
+                        ]}
+                    >
+                        <Text style={[styles.dFlipTerm, { color: c.text, fontFamily: c.fonts.semibold }]}>{term}</Text>
+                        <View style={styles.dFlipHint}>
+                            <Ionicons name="sync-outline" size={14} color={c.sub} />
+                            <Text style={[styles.dTileHint, { color: c.sub, fontFamily: c.fonts.regular }]}>Turn over</Text>
+                        </View>
+                    </Animated.View>
+                    <Animated.View
+                        style={[
+                            styles.dFlipFace,
+                            styles.dFlipBack,
+                            { borderColor: c.heroBg, backgroundColor: c.heroBg, transform: [{ perspective: 900 }, { rotateY: back }] },
+                        ]}
+                    >
+                        <Text style={[styles.dTileHint, { color: c.heroSub, fontFamily: c.fonts.semibold }]}>{term}</Text>
+                        <Text style={[styles.dBodySmall, { color: c.heroInk, fontFamily: c.fonts.regular }]}>{definition}</Text>
+                    </Animated.View>
+                </>
+            )}
+        </Pressable>
+    );
+}
+
 export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: Props) {
     const c = useThemeColors();
     const router = useRouter();
@@ -626,60 +680,82 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: 
         </Pressable>
     );
 
-    // The clip as a strip of time: where you are, and where Orvelis found something.
-    const timeTrack = (a: ClipAnalysis) => {
-        const span = Math.max(10, Math.max(...a.moments.map(m => m.seconds), moment) * 1.12);
-        const pct = (n: number) => Math.min(97, Math.max(3, (n / span) * 100));
+    // The clip itself, as a poster with a scrubber: where you are and where Orvelis found something.
+    const clipPoster = (a: ClipAnalysis) => {
+        const known = Math.max(0, ...a.moments.map(m => m.seconds), moment);
+        const length = video?.duration && video.duration >= known && video.duration < 7200 ? video.duration : Math.max(10, known * 1.12);
+        const pct = (n: number) => Math.min(94, Math.max(6, (n / length) * 100));
         const focus = peek ?? (currentIndex >= 0 ? currentIndex : 0);
-        const shown = a.moments[focus];
         return (
-            <View style={styles.dTrackWrap}>
-                <View style={styles.dTrack}>
-                    <View style={[styles.dTrackLine, { backgroundColor: c.heroRail }]} />
-                    <View style={[styles.dTrackLine, { width: `${pct(moment)}%`, backgroundColor: c.heroInk }]} />
-                    {a.moments.map((m, i) => {
-                        const active = i === focus;
-                        const passed = m.seconds <= moment;
-                        return (
-                            <Pressable
-                                key={i}
-                                onPress={() => jump(m.seconds)}
-                                onHoverIn={() => setPeek(i)}
-                                onHoverOut={() => setPeek(null)}
-                                onFocus={() => setPeek(i)}
-                                onBlur={() => setPeek(null)}
-                                accessibilityRole="button"
-                                accessibilityLabel={`${onSeek ? 'Play from' : 'Ask about'} ${stamp(m.seconds)}: ${m.text}`}
-                                style={[styles.dTrackHit, { left: `${pct(m.seconds)}%` }]}
-                            >
-                                <View
-                                    style={[
-                                        active ? styles.dTrackDotOn : styles.dTrackDot,
-                                        { borderColor: c.heroInk, backgroundColor: passed || active ? c.heroInk : c.sheetBg },
-                                    ]}
-                                />
-                            </Pressable>
-                        );
-                    })}
-                </View>
-                {shown && (
-                    <Text numberOfLines={2} style={[styles.dTrackCaption, { color: c.heroInk, fontFamily: c.fonts.regular }]}>
-                        <Text style={{ fontFamily: c.fonts.mono, color: c.heroSub }}>{stamp(shown.seconds)}   </Text>
-                        {shown.text}
-                    </Text>
+            <View style={[styles.dPoster, { backgroundColor: c.heroBg }]}>
+                {video?.thumbnailUrl ? (
+                    <Image source={{ uri: video.thumbnailUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
+                ) : (
+                    <View style={[StyleSheet.absoluteFill, styles.dPosterEmpty]}>
+                        <OrvelisMark size={64} animated={false} color={c.heroInk} coreColor={c.heroSub} />
+                    </View>
                 )}
+                <LinearGradient pointerEvents="none" colors={['rgba(7, 8, 12, 0)', 'rgba(7, 8, 12, 0.62)']} style={styles.dPosterFade} />
+                <View style={[styles.dPosterChip, { backgroundColor: c.ice }]}>
+                    <Text style={[styles.dPosterChipText, { color: '#07080C', fontFamily: c.fonts.semibold }]}>{stamp(moment)}</Text>
+                </View>
+                <View style={styles.dScrub}>
+                    <View style={[styles.dTrackLine, { backgroundColor: 'rgba(255, 255, 255, 0.35)' }]} />
+                    <View style={[styles.dTrackLine, { right: undefined, width: `${pct(moment)}%`, backgroundColor: '#FFFFFF' }]} />
+                    {a.moments.map((m, i) => (
+                        <Pressable
+                            key={i}
+                            onPress={() => jump(m.seconds)}
+                            onHoverIn={() => setPeek(i)}
+                            onHoverOut={() => setPeek(null)}
+                            onFocus={() => setPeek(i)}
+                            onBlur={() => setPeek(null)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${onSeek ? 'Play from' : 'Ask about'} ${stamp(m.seconds)}: ${m.text}`}
+                            style={[styles.dTrackHit, { left: `${pct(m.seconds)}%` }]}
+                        >
+                            <View
+                                style={[
+                                    i === focus ? styles.dTrackDotOn : styles.dTrackDot,
+                                    { borderColor: '#FFFFFF', backgroundColor: m.seconds <= moment || i === focus ? '#FFFFFF' : 'transparent' },
+                                ]}
+                            />
+                        </Pressable>
+                    ))}
+                </View>
             </View>
+        );
+    };
+
+    const nowLine = (a: ClipAnalysis) => {
+        const focus = peek ?? (currentIndex >= 0 ? currentIndex : 0);
+        const m = a.moments[focus];
+        if (!m) return null;
+        const kind = m.kind.charAt(0).toUpperCase() + m.kind.slice(1);
+        return (
+            <Pressable
+                onPress={() => jump(m.seconds)}
+                accessibilityRole="button"
+                style={(st: any) => [styles.dNow, { backgroundColor: st.hovered ? c.tileHover : c.tile }]}
+            >
+                <Text style={[styles.dNowStamp, { color: c.text, fontFamily: c.fonts.semibold }]}>{stamp(m.seconds)}</Text>
+                <Text style={[styles.dBodySmall, { flex: 1, color: c.text, fontFamily: c.fonts.regular }]}>
+                    <Text style={{ fontFamily: c.fonts.semibold, color: c.sub }}>{kind}. </Text>
+                    {m.text}
+                </Text>
+                <Ionicons name={onSeek ? 'play' : 'chatbubble-outline'} size={14} color={c.text} />
+            </Pressable>
         );
     };
 
     const desktopSummary = (a: ClipAnalysis) => (
         <View style={styles.dStack}>
-            <View style={[styles.dHero, { backgroundColor: c.heroBg }]}>
-                <View pointerEvents="none" style={styles.dHeroGhost}>
-                    <OrvelisMark size={260} animated={false} color={c.heroGhost} coreColor={c.heroGhostCore} />
+            <View style={styles.dOpen}>
+                {clipPoster(a)}
+                <View style={styles.dOpenText}>
+                    <Text style={[styles.dOpenLead, { color: c.text, fontFamily: c.fonts.medium }]}>{a.summary}</Text>
+                    {nowLine(a)}
                 </View>
-                <Text style={[styles.dHeroLead, { color: c.heroInk, fontFamily: c.fonts.medium }]}>{a.summary}</Text>
-                {!!a.moments.length && timeTrack(a)}
             </View>
 
             <Text style={[styles.dPull, { color: c.text, fontFamily: c.fonts.medium }]}>
@@ -710,7 +786,7 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: 
                                     accessibilityState={{ selected: state === 'now' }}
                                     style={(st: any) => [
                                         styles.dMoment,
-                                        { backgroundColor: st.hovered || state === 'now' ? c.hover : 'transparent', opacity: st.pressed ? 0.7 : 1 },
+                                        { backgroundColor: st.hovered || state === 'now' || peek === i ? c.hover : 'transparent', opacity: st.pressed ? 0.7 : 1 },
                                     ]}
                                 >
                                     {(st: any) => (
@@ -756,12 +832,11 @@ export function DeepDiveModal({ visible, video, onClose, seconds = 0, onSeek }: 
             {!!a.keyTerms.length && (
                 <View>
                     {heading('Terms')}
-                    {a.keyTerms.map((term, i) => (
-                        <View key={term.term} style={[styles.dTermRow, i > 0 && { borderTopWidth: 1, borderColor: c.border }]}>
-                            <Text style={[styles.dTermName, { color: c.text, fontFamily: c.fonts.semibold }]}>{term.term}</Text>
-                            <Text style={[styles.dBodySmall, { flex: 1, color: c.sub, fontFamily: c.fonts.regular }]}>{term.definition}</Text>
-                        </View>
-                    ))}
+                    <View style={styles.dFlips}>
+                        {a.keyTerms.map(term => (
+                            <FlipCard key={term.term} term={term.term} definition={term.definition} c={c} />
+                        ))}
+                    </View>
                 </View>
             )}
 
@@ -1524,6 +1599,113 @@ const styles = StyleSheet.create({
         paddingTop: 28,
         paddingBottom: 56,
     },
+    dOpen: {
+        flexDirection: 'row',
+        alignItems: 'stretch',
+        gap: 28,
+    },
+    dOpenText: {
+        flex: 1,
+        justifyContent: 'space-between',
+        gap: 20,
+        paddingTop: 4,
+    },
+    dOpenLead: {
+        fontSize: 30,
+        lineHeight: 39,
+        letterSpacing: -0.9,
+    },
+    dPoster: {
+        width: 180,
+        aspectRatio: 9 / 16,
+        borderRadius: 20,
+        overflow: 'hidden',
+        shadowColor: '#07080C',
+        shadowOffset: { width: 0, height: 14 },
+        shadowOpacity: 0.18,
+        shadowRadius: 28,
+        transform: [{ rotate: '-2deg' }],
+    },
+    dPosterEmpty: {
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    dPosterFade: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: '45%',
+    },
+    dPosterChip: {
+        position: 'absolute',
+        top: 12,
+        left: 12,
+        borderRadius: 999,
+        paddingHorizontal: 9,
+        paddingVertical: 3,
+    },
+    dPosterChipText: {
+        fontSize: 12.5,
+        fontVariant: ['tabular-nums'],
+    },
+    dScrub: {
+        position: 'absolute',
+        left: 14,
+        right: 14,
+        bottom: 12,
+        height: 26,
+        justifyContent: 'center',
+    },
+    dNow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 14,
+        borderRadius: 16,
+        paddingHorizontal: 16,
+        paddingVertical: 14,
+    },
+    dNowStamp: {
+        fontSize: 15,
+        lineHeight: 22,
+        fontVariant: ['tabular-nums'],
+    },
+    dFlips: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 10,
+    },
+    dFlip: {
+        flexGrow: 1,
+        flexBasis: 200,
+        minHeight: 132,
+    },
+    dFlipFace: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        borderWidth: 1.5,
+        borderRadius: 18,
+        padding: 18,
+        justifyContent: 'space-between',
+        backfaceVisibility: 'hidden',
+    },
+    dFlipBack: {
+        justifyContent: 'flex-start',
+        gap: 8,
+    },
+    dFlipTerm: {
+        fontSize: 22,
+        lineHeight: 27,
+        letterSpacing: -0.5,
+    },
+    dFlipHint: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
     dHero: {
         position: 'relative',
         overflow: 'hidden',
@@ -1532,11 +1714,6 @@ const styles = StyleSheet.create({
         paddingTop: 30,
         paddingBottom: 26,
         gap: 26,
-    },
-    dHeroGhost: {
-        position: 'absolute',
-        right: -70,
-        top: -80,
     },
     dHeroLead: {
         fontSize: 27,
