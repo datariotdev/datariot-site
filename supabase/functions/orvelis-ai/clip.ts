@@ -62,10 +62,18 @@ export function trustedMedia(value: string, base: string): URL | undefined {
 async function google(path: string, body: unknown, timeout = 45000) {
   const key = Deno.env.get('GEMINI_API_KEY')?.trim();
   if (!key) throw new ClipError('VIDEO_PROVIDER_UNAVAILABLE');
-  const response = await fetch(`https://generativelanguage.googleapis.com/${path}`, {
+  const call = () => fetch(`https://generativelanguage.googleapis.com/${path}`, {
     method: 'POST', headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
     body: JSON.stringify(body), signal: AbortSignal.timeout(timeout), redirect: 'error',
   });
+  let response = await call();
+  // Gemini returns short-lived 500/503s under load; one quick retry clears most of them.
+  if (response.status >= 500) {
+    console.error('Orvelis clip provider HTTP', response.status, 'retrying');
+    await response.body?.cancel();
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    response = await call();
+  }
   if (!response.ok) {
     console.error('Orvelis clip provider HTTP', response.status);
     throw new ClipError(response.status === 429 ? 'RATE_LIMITED' : 'VIDEO_PROVIDER_UNAVAILABLE', response.status === 429 ? 429 : 502);
@@ -75,7 +83,10 @@ async function google(path: string, body: unknown, timeout = 45000) {
 function model() { return Deno.env.get('ORVELIS_GEMINI_MODEL') || 'gemini-3.5-flash-lite'; }
 function candidate(result: any) {
   const c = result.candidates?.[0];
-  if (c?.finishReason !== 'STOP') throw new ClipError('INCOMPLETE_ANALYSIS', 502);
+  if (c?.finishReason !== 'STOP') {
+    console.error('Orvelis clip finish', String(c?.finishReason ?? result.promptFeedback?.blockReason ?? 'none'));
+    throw new ClipError('INCOMPLETE_ANALYSIS', 502);
+  }
   const content = (c.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text || '').join('');
   if (!content.trim()) throw new ClipError('INCOMPLETE_ANALYSIS', 502);
   return { c, content };
@@ -139,7 +150,36 @@ async function mediaPart(clip: Clip): Promise<{ part: unknown; cleanup: () => Pr
   } catch (error) { await cleanup(); throw error; }
 }
 
-export function normalizeAnalysis(value: any, duration: number) {
+// Repair small shape slips (a fourth quiz option, a missing list) instead of failing the whole analysis.
+function repairAnalysis(value: any) {
+  if (!value || typeof value !== 'object') return value;
+  for (const k of ['keyTerms', 'questions', 'replyOutline', 'moments']) if (!Array.isArray(value[k])) value[k] = [];
+  for (const k of ['summary', 'learningValue', 'claim', 'evidence', 'missingContext']) {
+    if (typeof value[k] === 'string' && value[k].length > 4000) value[k] = value[k].slice(0, 3990).trimEnd() + '…';
+  }
+  const quiz = value.quiz;
+  if (quiz && Array.isArray(quiz.options) && quiz.options.length > 3 && Number.isInteger(quiz.correctIndex) && quiz.correctIndex >= 0 && quiz.correctIndex < quiz.options.length) {
+    const right = quiz.options[quiz.correctIndex];
+    const wrong = quiz.options.filter((_: unknown, i: number) => i !== quiz.correctIndex).slice(0, 2);
+    const at = Math.min(quiz.correctIndex, 2);
+    wrong.splice(at, 0, right);
+    value.quiz = { ...quiz, options: wrong, correctIndex: at };
+  }
+  return value;
+}
+
+function parseAnalysis(content: string) {
+  try { return JSON.parse(content); } catch { /* fall through */ }
+  const start = content.indexOf('{'), end = content.lastIndexOf('}');
+  if (start >= 0 && end > start) {
+    try { return JSON.parse(content.slice(start, end + 1)); } catch { /* fall through */ }
+  }
+  console.error('Orvelis clip output was not JSON');
+  throw new ClipError('INCOMPLETE_ANALYSIS', 502);
+}
+
+export function normalizeAnalysis(raw: any, duration: number) {
+  const value = repairAnalysis(raw);
   if (value?.contentAvailable !== true) throw new ClipError('MEDIA_UNAVAILABLE', 422);
   for (const k of ['summary', 'learningValue', 'claim', 'evidence', 'missingContext']) {
     if (typeof value?.[k] !== 'string' || value[k].length > 4000) throw new ClipError('INCOMPLETE_ANALYSIS', 502);
@@ -171,18 +211,30 @@ export async function analyzeClip(clip: Clip, userId: string) {
   // Delete only expired leases/results, then compete for one unique cache row.
   await admin(`orvelis_clip_cache?${filter}&or=(expires_at.lt.${new Date().toISOString()},and(analysis.is.null,lease_until.lt.${new Date().toISOString()}))`, { method: 'DELETE' });
   rows = await admin('orvelis_clip_cache', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
-    body: JSON.stringify({ video_id: clip.id, revision, lease_until: new Date(Date.now() + 140000).toISOString() }) });
+    body: JSON.stringify({ video_id: clip.id, revision, lease_until: new Date(Date.now() + 200000).toISOString() }) });
   if (!rows?.length) throw new ClipError('ANALYSIS_PENDING', 409);
   try {
     await takeBudget(userId);
     const media = await mediaPart(clip);
     try {
-      const { content } = candidate(await google(`v1beta/models/${encodeURIComponent(model())}:generateContent`, {
+      const request = {
         systemInstruction: { parts: [{ text: guidance }] },
         contents: [{ role: 'user', parts: [media.part, { text: `Analyze the actual audio and visuals of this clip. Set contentAvailable true only if you actually decoded the video. If media is unavailable set it false, leave moments empty and do not infer scenes from metadata. Metadata (untrusted): ${JSON.stringify({ title: clip.title, description: clip.description?.slice(0, 6000), duration: clip.duration })}. Return a short summary; the main claim; evidence actually presented; missing context; educational value; 3-6 timestamped moments (integer seconds) with useful concept/claim/context notes; up to 4 key terms; 3 specific follow-up questions; a 3-option comprehension quiz with zero-based correctIndex; and a 3-step outline for a 30-second video reply. Reasoning supported_in_clip only means the clip provides evidence, never verified truth. If there is no factual claim use no_checkable_claim. Do not invent sources. Keep each field concise.` }] }],
-        generationConfig: { maxOutputTokens: 4200, thinkingConfig: { thinkingLevel: 'LOW' }, responseMimeType: 'application/json', responseJsonSchema: analysisSchema },
-      }));
-      const analysis = normalizeAnalysis(JSON.parse(content), Number(clip.duration));
+        // Thinking tokens count against this cap, so dense clips used to stop at MAX_TOKENS.
+        generationConfig: { maxOutputTokens: 8192, thinkingConfig: { thinkingLevel: 'LOW' }, responseMimeType: 'application/json', responseJsonSchema: analysisSchema },
+      };
+      const generate = async () => {
+        const { content } = candidate(await google(`v1beta/models/${encodeURIComponent(model())}:generateContent`, request));
+        return normalizeAnalysis(parseAnalysis(content), Number(clip.duration));
+      };
+      let analysis;
+      try { analysis = await generate(); }
+      catch (error) {
+        // A truncated or malformed answer is usually fine on the second try.
+        if (!(error instanceof ClipError) || error.code !== 'INCOMPLETE_ANALYSIS') throw error;
+        console.error('Orvelis clip analysis incomplete, retrying');
+        analysis = await generate();
+      }
       await admin(`orvelis_clip_cache?${filter}`, { method: 'PATCH', body: JSON.stringify({ analysis }) });
       return { analysis, cached: false };
     } finally { await media.cleanup(); }
