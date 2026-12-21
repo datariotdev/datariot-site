@@ -6,19 +6,14 @@ import { usePalette } from '../../design-system/palette';
 import { useRouter } from 'expo-router';
 import { ProfileTabs } from './ProfileTabs';
 import { Connections } from './MobileProfileHeader';
-import { CreatorActivityCard } from './CreatorActivityCard';
-import type { Video } from '../../lib/supabase/hooks/useVideos';
-import type { Post } from '../../lib/supabase/hooks/usePosts';
-
 type Tab = 'videos' | 'posts' | 'saved';
 type Props = {
     profile: { display_name?: string; username?: string; bio?: string | null; banner_url?: string | null; avatar_url?: string | null;
         followers_count?: number; following_count?: number; videos_count?: number; theses_count?: number } | null;
-    userId: string; fallbackName: string; activeTab: Tab; onTab: (tab: Tab) => void; onActivity: () => void;
+    userId: string; fallbackName: string; activeTab: Tab; onTab: (tab: Tab) => void; creatorTools: React.ReactNode;
     onShare: () => void; shareStatus: string; loading: boolean;
-    videos: Video[]; posts: Post[]; activityLoading: boolean; activityError: boolean; hasMore: boolean;
 };
-export function DesktopProfileHeader({ profile, userId, fallbackName, activeTab, onTab, onActivity, onShare, shareStatus, loading, videos, posts, activityLoading, activityError, hasMore }: Props) {
+export function DesktopProfileHeader({ profile, userId, fallbackName, activeTab, onTab, creatorTools, onShare, shareStatus, loading }: Props) {
     const p = usePalette();
     const router = useRouter();
     const [connections, setConnections] = React.useState<'followers' | 'following' | null>(null);
@@ -59,8 +54,7 @@ export function DesktopProfileHeader({ profile, userId, fallbackName, activeTab,
                     </Pressable>)}
                 </View>
             </View>
-            <CreatorActivityCard videos={videos} posts={posts} loading={activityLoading} error={activityError} partial={hasMore} onPress={onActivity}
-                onTheses={() => onTab('posts')} onCreate={() => router.push('/create')} />
+            {creatorTools}
         </View>
         <ProfileTabs active={activeTab} onChange={onTab} />
         <Connections visible={connections} userId={userId} onClose={() => setConnections(null)} />

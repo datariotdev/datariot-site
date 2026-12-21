@@ -12,12 +12,11 @@ type Profile = {
     username?: string; display_name?: string; avatar_url?: string | null; banner_url?: string | null; bio?: string | null;
     followers_count?: number; following_count?: number; videos_count?: number;
 };
-export type CreatorActivitySummary = { views: string; likes: string; replies: string; note?: string };
 
 type Props = {
     profile: Profile | null; userId: string; fallbackName?: string; own?: boolean; showSaved?: boolean;
-    activeTab: ProfileTab; onTab: (tab: any) => void; activity?: CreatorActivitySummary; onEdit?: () => void; onSettings?: () => void;
-    onActivity?: () => void; onBack?: () => void; onFollow?: () => void; onMessage?: () => void;
+    activeTab: ProfileTab; onTab: (tab: any) => void; creatorTools?: React.ReactNode; onEdit?: () => void; onSettings?: () => void;
+    onBack?: () => void; onFollow?: () => void; onMessage?: () => void;
     isFollowing?: boolean; followPending?: boolean;
 };
 const number = (value = 0) => value >= 1000000 ? `${(value / 1000000).toFixed(1).replace('.0', '')}M`
@@ -39,7 +38,7 @@ async function shareProfile(id: string) {
 }
 
 export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator', own = false, showSaved = own,
-    activeTab, onTab, activity, onEdit, onSettings, onActivity, onBack, onFollow, onMessage, isFollowing, followPending = false }: Props) {
+    activeTab, onTab, creatorTools, onEdit, onSettings, onBack, onFollow, onMessage, isFollowing, followPending = false }: Props) {
     const { theme, mode } = useTheme();
     const insets = useSafeAreaInsets();
     const [shareStatus, setShareStatus] = useState('');
@@ -106,25 +105,7 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
                         <Ionicons name={shareStatus ? 'checkmark' : 'share-outline'} size={17} color={ink} />
                     </Pressable>
                 </View>
-                {own && onActivity && (
-                    <Pressable accessibilityRole="button" onPress={onActivity}
-                        accessibilityLabel={activity ? `Creator activity: ${activity.views} views, ${activity.likes} likes, ${activity.replies} replies` : 'Creator activity'}
-                        style={({ pressed }) => [s.activity, { borderColor: theme.colors.surface.border, opacity: pressed ? 0.6 : 1 }]}>
-                        <View style={s.activityHead}>
-                            <Text style={[s.activityLabel, { color: ink }]}>Creator activity</Text>
-                            <Text style={[s.activityNote, { color: muted }]} numberOfLines={1}>{activity?.note ?? 'Only you'}</Text>
-                            <Ionicons name="chevron-forward" size={15} color={muted} />
-                        </View>
-                        <View style={s.activityStats}>
-                            {([['views', 'Views'], ['likes', 'Likes'], ['replies', 'Replies']] as const).map(([key, label]) => (
-                                <View key={key} style={s.activityStat}>
-                                    <Text style={[s.activityValue, { color: ink }]}>{activity ? activity[key] : '–'}</Text>
-                                    <Text style={[s.activityStatLabel, { color: muted }]}>{label}</Text>
-                                </View>
-                            ))}
-                        </View>
-                    </Pressable>
-                )}
+                {own && creatorTools}
             </View>
             <ProfileTabs compact active={activeTab} onChange={onTab} showSaved={showSaved} />
             <Connections visible={connections} userId={userId} onClose={() => setConnections(null)} />
@@ -202,14 +183,6 @@ const s = StyleSheet.create({
     action: { minHeight: 40, borderWidth: 1, borderRadius: 10, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingHorizontal: 12 },
     shareAction: { width: 40, height: 40, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     actionText: { fontFamily: 'Outfit_600SemiBold', fontSize: 14 },
-    activity: { marginTop: 18, paddingTop: 14, paddingBottom: 4, borderTopWidth: StyleSheet.hairlineWidth, gap: 10 },
-    activityHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    activityLabel: { fontFamily: 'Outfit_600SemiBold', fontSize: 14, lineHeight: 18 },
-    activityNote: { flex: 1, fontFamily: 'Outfit_400Regular', fontSize: 12, textAlign: 'right' },
-    activityStats: { flexDirection: 'row' },
-    activityStat: { flex: 1, gap: 1 },
-    activityValue: { fontFamily: 'Outfit_600SemiBold', fontSize: 22, lineHeight: 27, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
-    activityStatLabel: { fontFamily: 'Outfit_400Regular', fontSize: 12 },
     modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' },
     sheet: { maxHeight: '80%', minHeight: 250, paddingHorizontal: 20, borderTopLeftRadius: 26, borderTopRightRadius: 26 },
     sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 16 },

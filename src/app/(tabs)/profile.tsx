@@ -13,7 +13,8 @@ import { usePalette } from '../../design-system/palette';
 import { MobileProfileHeader } from '../../components/Profile/MobileProfileHeader';
 import { DesktopProfileHeader } from '../../components/Profile/DesktopProfileHeader';
 import { ProfileEmptyState } from '../../components/Profile/ProfileEmptyState';
-import { formatActivity, summarizeActivity } from '../../lib/utils/creatorActivity';
+import { fetchCreatorTopics, type CreatorTopic } from '../../lib/utils/creatorTopics';
+import { CreatorActivityCard } from '../../components/Profile/CreatorActivityCard';
 import { ProfileClipCard } from '../../components/Profile/ProfileClipCard';
 import { ProfileTheses } from '../../components/Profile/ProfileTheses';
 import { ProfileActivity } from '../../components/Profile/ProfileActivity';
@@ -21,6 +22,7 @@ import { ProfileActivity } from '../../components/Profile/ProfileActivity';
 type Tab = 'videos' | 'posts' | 'saved';
 interface Profile {
     username: string; display_name: string; avatar_url: string | null; banner_url: string | null; bio: string | null;
+    topics: CreatorTopic[];
     followers_count: number; following_count: number; videos_count: number; theses_count: number;
 }
 
@@ -52,15 +54,6 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
     useEffect(() => { refreshOnFocus.current = () => { void refresh(); void refreshPosts(); }; }, [refresh, refreshPosts]);
     const ownVideos = useMemo(() => videos.filter(video => video.authorId === user?.id), [videos, user?.id]);
     const ownPosts = useMemo(() => posts.filter(post => post.userId === user?.id), [posts, user?.id]);
-    const activity = useMemo(() => {
-        if (desktop) return undefined;
-        const totals = summarizeActivity(ownVideos, ownPosts);
-        const value = (n: number) => `${formatActivity(n)}${hasMore ? '+' : ''}`;
-        const note = fetchError ? 'Couldn’t update · Tap to retry'
-            : loadingVideos || refreshing || loadingPosts ? 'Updating…'
-            : !ownVideos.length && !ownPosts.length ? 'Post a clip to start tracking' : 'Only you';
-        return { views: value(totals.views), likes: value(totals.likes), replies: value(totals.replies), note };
-    }, [desktop, fetchError, loadingVideos, refreshing, loadingPosts, ownVideos, ownPosts, hasMore]);
     const padding = desktop ? 32 : 0;
     const gap = desktop ? 14 : 2;
     const columns = useMemo(() => {
@@ -77,14 +70,14 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
         try {
             const results = await Promise.all([
                 supabase.from('profiles').select('*').eq('id', user.id).single(),
-                supabase.from('videos').select('id', { head: true, count: 'exact' }).eq('user_id', user.id),
+                fetchCreatorTopics(supabase, user.id, alive),
                 supabase.from('posts').select('id', { head: true, count: 'exact' }).eq('user_id', user.id).eq('is_published', true),
                 supabase.from('follows').select('*', { head: true, count: 'exact' }).eq('following_id', user.id),
                 supabase.from('follows').select('*', { head: true, count: 'exact' }).eq('follower_id', user.id),
             ]);
             const [identity, clips, theses, followers, following] = results;
             if (results.some(result => result.error)) throw new Error('Profile unavailable');
-            if (alive()) setProfile({ ...identity.data, videos_count: clips.count ?? 0, theses_count: theses.count ?? 0,
+            if (alive()) setProfile({ ...identity.data, videos_count: clips.count, topics: clips.topics, theses_count: theses.count ?? 0,
                 followers_count: followers.count ?? 0, following_count: following.count ?? 0 });
         } catch { if (alive()) setProfileError(true); }
         finally { if (alive()) setLoadingProfile(false); }
@@ -118,7 +111,7 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
             else await Share.share({ message: url });
         } catch (error: any) { if (error?.name !== 'AbortError') { if (Platform.OS === 'web') window.alert('Couldn’t share the profile. Please try again.'); else Alert.alert('Couldn’t share', 'Please try again.'); } }
     };
-    const refreshAll = () => { void refresh(); void refreshPosts(); };
+    const refreshAll = () => { retryProfile(); void refresh(); void refreshPosts(); };
     const action = (label: string, onPress: () => void) => <Pressable accessibilityRole="button" onPress={onPress} style={s.action}>
         <Text style={{ color: LOGO_INK, fontFamily: p.fonts.semibold, fontSize: 14 }}>{label}</Text><Ionicons name="arrow-forward" size={16} color={LOGO_INK} />
     </Pressable>;
@@ -128,6 +121,9 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
         <Ionicons name="person-circle-outline" size={56} color={p.sub} /><Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 25 }}>Your corner of Datariot</Text>
         <Text style={{ color: p.sub, textAlign: 'center' }}>Sign in to share your ideas and build your library.</Text>{action('Sign in', () => router.push('/auth/login'))}
     </View>;
+    const creatorTools = <CreatorActivityCard userId={user.id} topics={profile?.topics ?? []} compact={!desktop}
+        loading={!profile && loadingProfile} error={!profile && profileError} onRetry={retryProfile}
+        onPress={() => setShowActivity(true)} onCreate={() => router.push('/create')} />;
     return <View style={[s.container, { backgroundColor: p.bg, paddingHorizontal: padding }]} onLayout={event => setGridWidth(event.nativeEvent.layout.width - padding * 2)}>
         <StatusBar barStyle={p.isDark ? 'light-content' : 'dark-content'} />
         <FlatList<Video>
@@ -147,10 +143,10 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
             )}
             ListHeaderComponent={<>
                 {desktop ? <DesktopProfileHeader userId={user.id} profile={profile} fallbackName={user.email?.split('@')[0] || 'Creator'} activeTab={activeTab} onTab={changeTab}
-                    onActivity={() => setShowActivity(true)} onShare={() => { void share(); }} shareStatus={shareStatus} loading={loadingProfile}
-                    videos={ownVideos} posts={ownPosts} activityLoading={loadingVideos || refreshing || loadingPosts} activityError={!!fetchError} hasMore={hasMore} />
-                    : <MobileProfileHeader profile={profile} userId={user.id} fallbackName={user.email?.split('@')[0]} own activity={activity} activeTab={activeTab} onTab={changeTab}
-                        onEdit={() => router.push('/edit-profile')} onSettings={() => router.push('/settings')} onActivity={() => setShowActivity(true)} />}
+                    creatorTools={creatorTools} onShare={() => { void share(); }} shareStatus={shareStatus} loading={loadingProfile}
+                    />
+                    : <MobileProfileHeader profile={profile} userId={user.id} fallbackName={user.email?.split('@')[0]} own creatorTools={creatorTools} activeTab={activeTab} onTab={changeTab}
+                        onEdit={() => router.push('/edit-profile')} onSettings={() => router.push('/settings')} />}
                 {profileError && <View style={[s.notice, { backgroundColor: p.cardHigh }]}><Text style={{ color: p.sub }}>Couldn’t update profile details.</Text><Pressable accessibilityRole="button" onPress={retryProfile} style={s.action}><Text style={{ color: LOGO_INK, fontFamily: p.fonts.semibold }}>Retry</Text></Pressable></View>}
                 {activeTab === 'posts' && <View style={{ paddingHorizontal: desktop ? 0 : 16 }}>
                     <ProfileTheses posts={ownPosts} loading={loadingPosts} onDelete={handleDelete} />

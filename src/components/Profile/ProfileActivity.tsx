@@ -41,8 +41,8 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
     const noun = sort === 'views' ? 'views' : sort === 'comments' ? 'replies' : 'saves';
     const headline = unavailable ? (error ? 'Couldn’t update your numbers just now.' : 'Counting…')
         : !videos.length ? 'Nothing published yet. Your first clip starts the count.'
-        : totals.views === 0 ? `${videos.length} ${videos.length === 1 ? 'clip is' : 'clips are'} live. The first views will show up here.`
-        : `${videos.length}${hasMore ? '+' : ''} ${videos.length === 1 ? 'clip' : 'clips'}, watched ${totals.views.toLocaleString('en')} ${totals.views === 1 ? 'time' : 'times'}.` +
+        : totals.views === 0 ? 'The first views will show up here.'
+        : `${hasMore ? 'Latest ' : ''}${videos.length} ${videos.length === 1 ? 'clip' : 'clips'}, watched ${totals.views.toLocaleString('en')} ${totals.views === 1 ? 'time' : 'times'}.` +
             (leader && leaderValue > 0 ? ` “${leader.title}” leads with ${leaderValue.toLocaleString('en')} ${noun}.` : '');
     const stats = [
         { label: 'likes', value: totals.likes },
@@ -53,12 +53,12 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
 
     return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
         <View style={[s.backdrop, { paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 12) }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close creator activity" onPress={onClose} style={StyleSheet.absoluteFill} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Close analytics" onPress={onClose} style={StyleSheet.absoluteFill} />
             <View accessibilityViewIsModal style={[s.panel, { backgroundColor: p.card }]}>
                 <View style={[s.header, { paddingHorizontal: gutter }]}>
-                    <Text style={[s.kicker, { color: p.sub, fontFamily: p.fonts.medium }]}>Creator activity · only you</Text>
+                    <Text style={[s.kicker, { color: p.sub, fontFamily: p.fonts.medium }]}>Analytics · only you</Text>
                     {loading && <ActivityIndicator size="small" color={ink} />}
-                    <Pressable accessibilityRole="button" accessibilityLabel="Close activity" onPress={onClose} hitSlop={8}
+                    <Pressable accessibilityRole="button" accessibilityLabel="Close analytics" onPress={onClose} hitSlop={8}
                         style={({ pressed }) => [s.close, pressed && s.pressed]}>
                         <Ionicons name="close" size={22} color={p.text} />
                     </Pressable>
@@ -70,7 +70,7 @@ export function ProfileActivity({ visible, onClose, videos, posts, loading, hasM
                             style={[s.big, { color: p.text, fontFamily: p.fonts.semibold, fontSize: narrow ? 64 : compact ? 76 : 92, lineHeight: narrow ? 66 : compact ? 78 : 94 }]}>
                             {summaryNumber(totals.views)}
                         </Text>
-                        <Text style={[s.bigLabel, { color: p.sub, fontFamily: p.fonts.medium }]}>views, all time</Text>
+                        <Text style={[s.bigLabel, { color: p.sub, fontFamily: p.fonts.medium }]}>{hasMore ? `views · latest ${videos.length} clips` : 'views, all time'}</Text>
                     </View>
                     <Text style={[s.sentence, { color: p.text, fontFamily: p.fonts.regular }]}>{headline}</Text>
 
