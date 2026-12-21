@@ -239,6 +239,17 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
     const [openingError, setOpeningError] = useState(false);
     const data = useMemo(() => mergeFeedEntries(videos, reels), [videos, reels]);
     const [listWidth, setListWidth] = useState(0);
+    // Paging only fires on scroll, so a tall screen whose first page fits never asked for more.
+    const listHeight = useRef(0);
+    const contentHeight = useRef(0);
+    const fillScreen = () => {
+        if (!loading && data.length > 0 && listHeight.current > 0 && contentHeight.current > 0
+            && contentHeight.current < listHeight.current + 400) onEndReached();
+    };
+    useEffect(() => {
+        const timer = setTimeout(fillScreen, 120);
+        return () => clearTimeout(timer);
+    });
     const availableWidth = Platform.OS === 'web' && listWidth > 0 ? listWidth : width;
     const columns = desktop ? (grid ? (availableWidth >= 1120 ? 4 : availableWidth >= 744 ? 3 : 2) : 2)
         : grid ? (availableWidth > 1000 ? 3 : 2) : (availableWidth > 560 ? 2 : 1);
@@ -268,7 +279,11 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
                 data={data}
                 keyExtractor={entry => entry.key}
                 numColumns={columns}
-                onLayout={Platform.OS === 'web' ? event => setListWidth(event.nativeEvent.layout.width) : undefined}
+                onLayout={event => {
+                    listHeight.current = event.nativeEvent.layout.height;
+                    if (Platform.OS === 'web') setListWidth(event.nativeEvent.layout.width);
+                }}
+                onContentSizeChange={(_, height) => { contentHeight.current = height; fillScreen(); }}
                 contentContainerStyle={desktop ? styles.webList : { paddingTop, paddingBottom: 120, paddingHorizontal: 8 }}
                 columnWrapperStyle={desktop && columns > 1 ? styles.webRow : undefined}
                 showsVerticalScrollIndicator={false}
