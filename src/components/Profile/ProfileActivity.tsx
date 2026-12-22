@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePalette } from '../../design-system/palette';
 import { LOGO_ICE, LOGO_INK } from '../Navigation/navigationColors';
 import type { Post } from '../../lib/supabase/hooks/usePosts';
 import { activityCount, formatActivity, rankActivity, summarizeActivity, type ActivityVideo, type ActivitySort } from '../../lib/utils/creatorActivity';
 import { TechIcon } from '../UI/TechIcon';
-import { ClipBubbles } from './ClipBubbles';
+import { ClipRing } from './ClipRing';
 
 type Props = {
     onClose: () => void; videos: ActivityVideo[]; posts: Post[]; loading: boolean;
@@ -20,7 +21,26 @@ const metrics = [
     { key: 'comments', one: 'reply', many: 'replies', icon: 'reply' },
     { key: 'saved', one: 'save', many: 'saves', icon: 'bookmark' },
 ] as const;
-const MOST_BUBBLES = 12;
+const MOST_CLIPS = 12;
+
+/** Runs up to the number once; screen readers get the final value from the tab's label. */
+function CountUp({ value, format }: { value: number; format: (value: number) => string }) {
+    const still = useReducedMotion();
+    const [share, setShare] = useState(still ? 1 : 0);
+    useEffect(() => {
+        if (still) return;
+        let frame = 0;
+        const start = Date.now();
+        const tick = () => {
+            const t = Math.min(1, (Date.now() - start) / 900);
+            setShare(1 - Math.pow(1 - t, 4));
+            if (t < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(frame);
+    }, [still]);
+    return <>{format(Math.round(value * share))}</>;
+}
 
 export function ProfileActivity({ onClose, videos, posts, loading, error, onRetry, onVideo, onTheses, onCreate }: Props) {
     const p = usePalette();
@@ -38,7 +58,7 @@ export function ProfileActivity({ onClose, videos, posts, loading, error, onRetr
     const [chosen, setChosen] = useState<string>();
 
     const counted = videos.filter(video => activityCount(video[sort]) > 0).length;
-    const clips = rankActivity(videos, sort, MOST_BUBBLES).filter(video => activityCount(video[sort]) > 0);
+    const clips = rankActivity(videos, sort, MOST_CLIPS).filter(video => activityCount(video[sort]) > 0);
     const selected = clips.find(clip => clip.id === chosen) ?? clips[0];
     // A refresh keeps the last numbers on screen; only a first load or a failure hides them.
     const waiting = loading && !videos.length;
@@ -53,7 +73,8 @@ export function ProfileActivity({ onClose, videos, posts, loading, error, onRetr
     const tight = longest > 3 && width < 350;
     const big = tight ? 36 : longest > 3 && width < 480 ? 46 : compact ? 64 : 80;
     const small = tight ? 16 : longest > 3 && width < 480 ? 19 : 26;
-    const field = Math.round(Math.min(compact ? 250 : 300, Math.max(170, height * 0.36)));
+    const field = Math.round(Math.min(compact ? 330 : 360, Math.max(200, height * 0.42)));
+    const ground = p.isDark ? '#141C29' : LOGO_ICE;
 
     const about = waiting ? 'Counting…'
         : unavailable ? 'Couldn’t load your video stats.'
@@ -61,7 +82,7 @@ export function ProfileActivity({ onClose, videos, posts, loading, error, onRetr
         : videos.length === 1 ? (counted ? 'On your first clip.' : `Your clip has no ${metric.many} yet.`)
         : !counted ? `None of your ${videos.length.toLocaleString('en')} clips have ${metric.many} yet.`
         : `${counted.toLocaleString('en')} of your ${videos.length.toLocaleString('en')} clips ${counted === 1 ? 'has' : 'have'} ${metric.many}.`
-            + (counted > MOST_BUBBLES ? ` Here are the top ${MOST_BUBBLES}.` : '');
+            + (counted > MOST_CLIPS ? ` Here are the top ${MOST_CLIPS}.` : '');
     const button = (label: string, onPress: () => void) => <Pressable accessibilityRole="button" onPress={onPress}
         style={({ pressed }) => [s.button, { backgroundColor: raised }, pressed && s.pressed]}>
         <Text style={{ color: ink, fontFamily: p.fonts.semibold, fontSize: 14 }}>{label}</Text>
@@ -70,7 +91,7 @@ export function ProfileActivity({ onClose, videos, posts, loading, error, onRetr
     return <Modal visible transparent animationType={compact ? 'slide' : 'fade'} onRequestClose={onClose}>
         <View style={[s.stage, compact ? s.stageSheet : { padding: 24 }, compact && { paddingTop: insets.top + 20 }]}>
             <Pressable accessibilityRole="button" accessibilityLabel="Close analytics" onPress={onClose} style={StyleSheet.absoluteFill} />
-            <View accessibilityViewIsModal style={[s.panel, compact ? s.sheet : s.dialog, { backgroundColor: p.isDark ? '#141C29' : LOGO_ICE }]}>
+            <View accessibilityViewIsModal style={[s.panel, compact ? s.sheet : s.dialog, { backgroundColor: ground }]}>
                 <View style={[s.header, { paddingHorizontal: gutter }]}>
                     <Text accessibilityRole="header" style={[s.title, { color: ink, fontFamily: p.fonts.semibold }]}>Video analytics</Text>
                     {loading && <ActivityIndicator size="small" color={ink} />}
@@ -89,7 +110,8 @@ export function ProfileActivity({ onClose, videos, posts, loading, error, onRetr
                                 onPress={() => { setPicked(item.key); setChosen(undefined); }}
                                 style={({ pressed }) => [s.total, pressed && !on && s.pressed]}>
                                 <Text style={{ color: ink, fontFamily: on ? p.fonts.semibold : p.fonts.medium, fontSize: on ? big : small,
-                                    lineHeight: on ? big : small + 6, letterSpacing: on ? -big * 0.035 : -0.4 }}>{shown(value)}</Text>
+                                    lineHeight: on ? big : small + 6, letterSpacing: on ? -big * 0.035 : -0.4, fontVariant: ['tabular-nums'] }}>
+                                    {on && !unavailable && value > 0 ? <CountUp value={value} format={shown} /> : shown(value)}</Text>
                                 <Text style={{ color: on ? ink : quiet, fontFamily: on ? p.fonts.semibold : p.fonts.regular, fontSize: 14, lineHeight: 20 }}>
                                     {value === 1 && !unavailable ? item.one : item.many}</Text>
                             </Pressable>;
@@ -100,8 +122,10 @@ export function ProfileActivity({ onClose, videos, posts, loading, error, onRetr
                     {unavailable && !waiting ? button('Try again', onRetry) : !videos.length && !waiting ? button('Publish a clip', onCreate) : null}
 
                     {!unavailable && !!selected && <>
-                        <ClipBubbles clips={clips} sort={sort} unit={value => value === 1 ? metric.one : metric.many} height={field}
-                            selected={selected.id} onSelect={setChosen} onOpen={onVideo} />
+                        <View style={{ marginHorizontal: -gutter }}>
+                            <ClipRing key={sort} clips={clips} sort={sort} icon={metric.icon} unit={value => value === 1 ? metric.one : metric.many}
+                                height={field} ground={ground} onFront={setChosen} onOpen={onVideo} />
+                        </View>
                         <View style={s.clip}>
                             <View style={s.clipText}>
                                 <Text numberOfLines={2} style={[s.clipTitle, { color: ink, fontFamily: p.fonts.semibold }]}>{selected.title}</Text>
@@ -139,16 +163,16 @@ const s = StyleSheet.create({
     stageSheet: { justifyContent: 'flex-end' },
     panel: { width: '100%', maxHeight: '100%', overflow: 'hidden' },
     sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28 },
-    dialog: { maxWidth: 680, borderRadius: 28 },
+    dialog: { maxWidth: 780, borderRadius: 28 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16 },
     title: { flex: 1, fontSize: 17, lineHeight: 24, letterSpacing: -0.2 },
     close: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
     pressed: { opacity: 0.6 },
-    totals: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, marginTop: 10, maxWidth: 440 },
+    totals: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, marginTop: 10, zIndex: 2 },
     total: { minHeight: 48, minWidth: 40, justifyContent: 'flex-end', ...(Platform.OS === 'web' ? { cursor: 'pointer' } as object : null) },
-    about: { fontSize: 15, lineHeight: 21, marginTop: 8, marginBottom: 16 },
+    about: { fontSize: 15, lineHeight: 21, marginTop: 8, marginBottom: 14, zIndex: 2 },
     button: { alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 20, justifyContent: 'center' },
-    clip: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 18, minHeight: 76 },
+    clip: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 14, minHeight: 72, zIndex: 2 },
     clipText: { flex: 1, minWidth: 0, gap: 6 },
     clipTitle: { fontSize: 18, lineHeight: 23, letterSpacing: -0.3 },
     clipCounts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2 },
