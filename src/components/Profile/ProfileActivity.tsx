@@ -21,6 +21,7 @@ const names: Record<Metric, readonly [string, string]> = {
 const titles: Record<Metric, string> = { views: 'Views', likes: 'Likes', replies: 'Replies', saves: 'Saves', followers: 'Followers' };
 const columns: ClipMetric[] = ['views', 'likes', 'replies', 'saves'];
 const FIRST_ROWS = 8;
+const longDate = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 /** 157.4K does not fit a phone tile; 157K does. */
 const short = (value: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumSignificantDigits: value >= 1000 ? 3 : undefined }).format(value);
 
@@ -115,7 +116,7 @@ export function ProfileActivity({ onClose, videos, analytics, loading, onRetry, 
                         </View>)}
                 </View>
                 <Text style={{ color: sub, fontFamily: p.fonts.regular, fontSize: 13, lineHeight: 19, marginTop: 12 }}>
-                    Views count signed-in people, never you{analytics.viewsSince ? `, since ${new Date(`${analytics.viewsSince}T00:00:00Z`).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}` : ''}. Likes, replies and saves include your own.
+                    {analytics.viewsSince ? `Views count signed-in people since ${longDate(analytics.viewsSince)}` : 'Views count signed-in people'}{analytics.guestsSince ? ` and guests since ${longDate(analytics.guestsSince)}` : ''}, but not you while you are signed in. Likes, replies and saves include your own.
                 </Text>
             </View>
             <View style={{ flex: compact ? undefined : 1, minWidth: 0 }}>

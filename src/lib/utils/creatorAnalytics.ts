@@ -5,7 +5,7 @@ export type Metric = typeof METRICS[number];
 export type ClipMetric = Exclude<Metric, 'followers'>;
 type Counted = ClipMetric | 'shown' | 'watchMs' | 'finished';
 export type AnalyticsDay = { day: string; video: string } & Partial<Record<Counted, number>>;
-export interface CreatorAnalytics { today: string; viewsSince: string | null; days: AnalyticsDay[]; followers: { day: string; n: number }[] }
+export interface CreatorAnalytics { today: string; viewsSince: string | null; guestsSince?: string | null; days: AnalyticsDay[]; followers: { day: string; n: number }[] }
 
 export const PERIODS = [{ days: 7, label: '7 days' }, { days: 28, label: '28 days' }, { days: 90, label: '90 days' }, { days: 0, label: 'All time' }] as const;
 export type PeriodDays = typeof PERIODS[number]['days'];
@@ -22,7 +22,7 @@ export function readAnalytics(data: unknown, videos: readonly ActivityVideo[]): 
     if (!raw || typeof raw.today !== 'string' || !Array.isArray(raw.days) || !Array.isArray(raw.followers)) return null;
     // Clips that are switched off on the site stay out of every number.
     const visible = new Set(videos.map(video => video.id));
-    return { today: raw.today, viewsSince: raw.viewsSince ?? null, days: raw.days.filter(row => visible.has(row.video)), followers: raw.followers };
+    return { today: raw.today, viewsSince: raw.viewsSince ?? null, guestsSince: raw.guestsSince ?? null, days: raw.days.filter(row => visible.has(row.video)), followers: raw.followers };
 }
 function points(data: CreatorAnalytics, metric: Metric) {
     return metric === 'followers' ? data.followers.map(row => ({ day: row.day, value: n(row.n) })) : data.days.map(row => ({ day: row.day, value: n(row[metric]) }));
@@ -38,7 +38,9 @@ export function periodTotal(data: CreatorAnalytics, metric: Metric, period: Peri
     const now = sumBetween(list, from, data.today);
     if (!period) return { now, before: null };
     const start = addDays(from, -period);
-    if (metric === 'views' && (!data.viewsSince || start < data.viewsSince)) return { now, before: null };
+    // Days before guests were counted would make any growth look larger than it is.
+    const comparable = [data.viewsSince, data.guestsSince].filter(Boolean).sort().pop();
+    if (metric === 'views' && (!comparable || start < comparable)) return { now, before: null };
     return { now, before: sumBetween(list, start, addDays(from, -1)) };
 }
 /** Days for short periods, weeks for a quarter, months for all time. */

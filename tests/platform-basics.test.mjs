@@ -52,6 +52,7 @@ test('counts a period, the one before it, and says when there is nothing to comp
     assert.deepEqual(periodTotal(report, 'likes', 0), { now: 11, before: null });
     assert.deepEqual(periodTotal(report, 'views', 28), { now: 2, before: null });
     assert.deepEqual(periodTotal(report, 'views', 7), { now: 2, before: 0 });
+    assert.deepEqual(periodTotal({ ...report, guestsSince: '2026-12-10' }, 'views', 7), { now: 2, before: null });
     assert.equal(readAnalytics({ code: 'PGRST202' }, clips), null);
 });
 test('draws bars that always add up to the total', () => {

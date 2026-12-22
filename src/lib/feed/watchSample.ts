@@ -12,15 +12,15 @@ const FLUSH_EVERY_MS = 15_000;
 function send(video: string, surface: WatchSurface, watchMs: number, durationMs: number, sections: number) {
     const client = supabase;
     if (!client) return Promise.resolve();
-    // Guests have nothing to record: the server refuses them, so do not ask.
     return Promise.resolve(client.auth.getSession())
-        .then(({ data }) => data.session ? client.rpc('record_video_sample', {
+        // Guests are counted for the creator only, without an id; they never influence the feed.
+        .then(({ data }) => client.rpc(data.session ? 'record_video_sample' : 'record_guest_sample', {
             p_video: video, p_surface: surface, p_watch_ms: watchMs, p_duration_ms: durationMs, p_sections: sections,
-        }) : undefined)
+        }))
         .then(() => undefined, () => undefined);
 }
 
-/** One continuous viewing of one clip. Signed-out viewers are not recorded. */
+/** One continuous viewing of one clip. */
 class WatchSession {
     private watchedMs = 0;
     private sections = 0;
