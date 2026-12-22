@@ -5,7 +5,7 @@ import { timeAgo } from '../src/lib/utils/timeAgo.ts';
 import { parseArgument } from '../src/lib/utils/argument.ts';
 import { clipSeconds } from '../src/lib/utils/duration.ts';
 import { embeddedCount } from '../src/lib/utils/engagement.ts';
-import { dialClips, dialIndex, dialMonths, dialNext, dialRest, dialTarget, rayShare } from '../src/lib/utils/clipDial.ts';
+import { addDays, clipRows, dateRange, formatWatch, periodBars, periodTotal, readAnalytics, scaleTicks, watching } from '../src/lib/utils/creatorAnalytics.ts';
 
 test('keeps a real title, whatever words or alphabet it uses', () => {
     for (const title of ['A Video Game About Grief', 'Turning Physical Therapy Into a Video Game', 'Daphne Bavelier: Your Brain on Video Games', 'Как устроен вулкан', 'Go']) {
@@ -37,25 +37,40 @@ test('reads a clip length saved in seconds or in milliseconds', () => {
     assert.deepEqual([clipSeconds('1379.8'), clipSeconds('22200'), clipSeconds(54), clipSeconds(null), clipSeconds('0')], [1379.8, 22.2, 54, undefined, undefined]);
 });
 
-test('puts clips on the dial by date and keeps the strongest of a large library', () => {
-    const clip = (id, day, likes = 0) => ({ id, title: id, createdAt: new Date(Date.UTC(2026, 0, day)).toISOString(), likes, comments: 0, saved: 0, views: 0 });
-    assert.deepEqual(dialClips([clip('b', 9), clip('a', 2), clip('c', 30)]).map(c => c.id), ['a', 'b', 'c']);
-    const large = dialClips([clip('old hit', 1, 50), ...Array.from({ length: 400 }, (_, i) => clip(`c${i}`, i + 2))]);
-    assert.equal(large.length, 144);
-    assert.equal(large[0].id, 'old hit');
-    assert.equal(large.at(-1).id, 'c399');
+const clips = [{ id: 'a', title: 'A', createdAt: '2026-01-02' }, { id: 'b', title: 'B', createdAt: '2026-02-02' }];
+const report = readAnalytics({
+    today: '2026-12-22', viewsSince: '2026-11-21', followers: [{ day: '2026-12-16', n: 1 }],
+    days: [
+        { day: '2023-05-05', video: 'a', likes: 3 }, { day: '2026-11-20', video: 'a', likes: 2 }, { day: '2026-12-15', video: 'b', likes: 4 },
+        { day: '2026-12-16', video: 'a', likes: 1, views: 2, shown: 5, watchMs: 90000, finished: 1 }, { day: '2026-12-22', video: 'b', likes: 1 },
+        { day: '2026-12-22', video: 'hidden', likes: 99 },
+    ],
+}, clips);
+test('counts a period, the one before it, and says when there is nothing to compare', () => {
+    assert.deepEqual(periodTotal(report, 'likes', 7), { now: 2, before: 4 });
+    assert.deepEqual(periodTotal(report, 'likes', 28), { now: 6, before: 2 });
+    assert.deepEqual(periodTotal(report, 'likes', 0), { now: 11, before: null });
+    assert.deepEqual(periodTotal(report, 'views', 28), { now: 2, before: null });
+    assert.deepEqual(periodTotal(report, 'views', 7), { now: 2, before: 0 });
+    assert.equal(readAnalytics({ code: 'PGRST202' }, clips), null);
 });
-test('turns the dial the short way and stops a short one at its ends', () => {
-    assert.equal(dialIndex(-1, 133), 132);
-    assert.equal(dialTarget(1, 132, 133), -1);
-    assert.equal(dialRest(-4.2, 7), 0);
-    assert.equal(dialRest(12, 7), 6);
-    assert.equal(dialTarget(0, 6, 7), 6);
-    assert.equal(dialNext([0, 2, 0, 0, 1], 1, 1), 4);
-    assert.equal(dialNext([0, 2, 0, 0, 1], 1, -1), 4);
-    assert.equal(dialNext([0, 0], 1, 1), 1);
-    assert.deepEqual(dialMonths(['2026-01-15T12:00:00Z', '2026-01-20T12:00:00Z', '2026-02-15T12:00:00Z', undefined, '2026-03-15T12:00:00Z'], 2, false), { 0: 'Jan', 2: 'Feb', 4: 'Mar' });
-    assert.equal(rayShare(0, 9), 0);
-    assert.equal(rayShare(9, 9), 1);
-    assert.ok(rayShare(1, 90000) >= 0.3);
+test('draws bars that always add up to the total', () => {
+    for (const metric of ['views', 'likes', 'followers']) for (const period of [7, 28, 90, 0]) {
+        const bars = periodBars(report, metric, period);
+        assert.equal(bars.reduce((sum, bar) => sum + bar.value, 0), periodTotal(report, metric, period).now, `${metric} ${period}`);
+        for (let i = 1; i < bars.length; i++) assert.equal(addDays(bars[i - 1].to, 1), bars[i].from);
+        assert.equal(bars.at(-1).to, '2026-12-22');
+    }
+    assert.deepEqual([7, 28, 90, 0].map(period => periodBars(report, 'likes', period).length), [7, 28, 13, 24]);
+    assert.deepEqual(scaleTicks(0), [0, 1]);
+    assert.deepEqual(scaleTicks(3), [0, 1, 2, 3]);
+    for (const most of [5, 9, 17, 101, 4830, 1234567]) { const ticks = scaleTicks(most); assert.ok(ticks.at(-1) >= most && ticks.length <= 6 && ticks.every(Number.isInteger), String(most)); }
+});
+test('ranks clips inside the period and describes watching', () => {
+    assert.deepEqual(clipRows(report, clips, 7, 'likes').map(row => [row.id, row.likes, row.views]), [['a', 1, 2], ['b', 1, 0]]);
+    assert.deepEqual(clipRows(report, clips, 28, 'likes').map(row => [row.id, row.likes]), [['b', 5], ['a', 1]]);
+    assert.deepEqual(watching(report, 28), { shown: 5, views: 2, watchMs: 90000, finished: 1, averageMs: 45000, finishedShare: 0.5 });
+    assert.equal(watching({ ...report, days: [] }, 7).averageMs, null);
+    assert.deepEqual([0, 45000, 90000, 1200000, 9000000].map(formatWatch), ['0 sec', '45 sec', '1 min 30 sec', '20 min', '2.5 h']);
+    assert.equal(dateRange('2026-12-01', '2026-12-07'), 'Dec 1 – Dec 7');
 });

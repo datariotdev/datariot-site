@@ -15,6 +15,7 @@ import { DesktopProfileHeader } from '../../components/Profile/DesktopProfileHea
 import { ProfileEmptyState } from '../../components/Profile/ProfileEmptyState';
 import { fetchCreatorVideoStats } from '../../lib/utils/creatorVideoStats';
 import type { ActivityVideo } from '../../lib/utils/creatorActivity';
+import type { CreatorAnalytics } from '../../lib/utils/creatorAnalytics';
 import { CreatorActivityCard } from '../../components/Profile/CreatorActivityCard';
 import { ProfileClipCard } from '../../components/Profile/ProfileClipCard';
 import { ProfileTheses } from '../../components/Profile/ProfileTheses';
@@ -24,7 +25,7 @@ type Tab = 'videos' | 'posts' | 'saved';
 const TABS: Tab[] = ['videos', 'posts', 'saved'];
 interface Profile {
     username: string; display_name: string; avatar_url: string | null; banner_url: string | null; bio: string | null;
-    videoStats: ActivityVideo[] | null;
+    videoStats: ActivityVideo[] | null; analytics: CreatorAnalytics | null;
     followers_count: number; following_count: number; videos_count: number; theses_count: number;
 }
 
@@ -84,7 +85,7 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
             ]);
             const [identity, clips, theses, followers, following] = results;
             if (results.some(result => result.error)) throw new Error('Profile unavailable');
-            if (alive()) setProfile({ ...identity.data, videos_count: clips.count ?? 0, videoStats: clips.videos, theses_count: theses.count ?? 0,
+            if (alive()) setProfile({ ...identity.data, videos_count: clips.count ?? 0, videoStats: clips.videos, analytics: clips.analytics, theses_count: theses.count ?? 0,
                 followers_count: followers.count ?? 0, following_count: following.count ?? 0 });
         } catch { if (alive()) setProfileError(true); }
         finally { if (alive()) setLoadingProfile(false); }
@@ -179,10 +180,9 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
             refreshing={refreshing}
             onRefresh={refreshAll}
         />
-        {showActivity && <ProfileActivity onClose={() => setShowActivity(false)} videos={profile?.videoStats ?? []} posts={ownPosts}
-            loading={loadingProfile} error={!profile?.videoStats} onRetry={retryProfile}
+        {showActivity && <ProfileActivity onClose={() => setShowActivity(false)} videos={profile?.videoStats ?? []} analytics={profile?.analytics ?? null}
+            loading={loadingProfile} onRetry={retryProfile}
             onVideo={id => { setShowActivity(false); router.push({ pathname: '/video-player', params: { videoId: id } }); }}
-            onTheses={() => { setShowActivity(false); changeTab('posts'); }}
             onCreate={() => { setShowActivity(false); router.push('/create'); }} />}
     </View>;
 }

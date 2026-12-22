@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ANIMATED_SHORTS_CATEGORY, ANIMATED_SHORTS_ENABLED } from '../constants/categories';
 import { activityCount, type ActivityVideo } from './creatorActivity';
+import { clipRows, readAnalytics } from './creatorAnalytics';
 
 // Request per-clip counts only. Never download viewers, reactions or comment text.
 // The legacy numeric fields "views" and "likes" also have namesakes in the schema.
@@ -22,6 +23,8 @@ export async function fetchCreatorVideoStats(client: SupabaseClient, userId: str
     const videos: ActivityVideo[] = [];
     const pageSize = 1000;
     let count: number | null = null;
+    // The daily results may be missing without hiding the plain totals.
+    const daily = client.rpc('creator_analytics').then(result => result.error ? null : result.data, () => null);
     try {
         do {
             let query = client.from('videos').select(projection, { count: 'exact' }).eq('user_id', userId);
@@ -43,13 +46,19 @@ export async function fetchCreatorVideoStats(client: SupabaseClient, userId: str
         if (videos.length !== count || new Set(videos.map(video => video.id)).size !== count) {
             throw new Error('Video library changed while loading');
         }
-        return { videos, count, error: null };
+        const analytics = readAnalytics(await daily, videos);
+        if (analytics) {
+            // The profile and the analytics screen show the same number of views.
+            const views = new Map(clipRows(analytics, videos, 0, 'views').map(row => [row.id, row.views]));
+            for (const video of videos) video.views = Math.max(activityCount(video.views), views.get(video.id) ?? 0);
+        }
+        return { videos, analytics, count, error: null };
     } catch {
         // A failed analytics request must not turn the profile into an empty account.
-        if (count !== null || !alive()) return { videos: null, count, error: null };
+        if (count !== null || !alive()) return { videos: null, analytics: null, count, error: null };
         let fallback = client.from('videos').select('id', { head: true, count: 'exact' }).eq('user_id', userId);
         if (!ANIMATED_SHORTS_ENABLED) fallback = fallback.or(`category.is.null,category.neq.${ANIMATED_SHORTS_CATEGORY}`);
         const result = await fallback;
-        return { videos: null, count: result.count, error: result.error };
+        return { videos: null, analytics: null, count: result.count, error: result.error };
     }
 }
