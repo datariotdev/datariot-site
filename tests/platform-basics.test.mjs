@@ -5,7 +5,7 @@ import { timeAgo } from '../src/lib/utils/timeAgo.ts';
 import { parseArgument } from '../src/lib/utils/argument.ts';
 import { clipSeconds } from '../src/lib/utils/duration.ts';
 import { embeddedCount } from '../src/lib/utils/engagement.ts';
-import { pieceRadius, piecesFor, stepPile } from '../src/lib/utils/reactionPile.ts';
+import { dialClips, dialIndex, dialMonths, dialNext, dialRest, dialTarget, rayShare } from '../src/lib/utils/clipDial.ts';
 
 test('keeps a real title, whatever words or alphabet it uses', () => {
     for (const title of ['A Video Game About Grief', 'Turning Physical Therapy Into a Video Game', 'Daphne Bavelier: Your Brain on Video Games', 'Как устроен вулкан', 'Go']) {
@@ -37,30 +37,25 @@ test('reads a clip length saved in seconds or in milliseconds', () => {
     assert.deepEqual([clipSeconds('1379.8'), clipSeconds('22200'), clipSeconds(54), clipSeconds(null), clipSeconds('0')], [1379.8, 22.2, 54, undefined, undefined]);
 });
 
-test('makes one piece per reaction and groups large counts', () => {
-    const clip = (id, likes) => ({ id, title: id, views: 0, likes, comments: 0, saved: 0 });
-    assert.deepEqual(piecesFor([clip('a', 2), clip('b', 0), clip('c', 1)], 'likes', 9).pieces.map(p => p.id), ['a:likes:0', 'a:likes:1', 'c:likes:0']);
-    const large = piecesFor([clip('a', 4000), clip('b', 900)], 'likes', 22);
-    assert.equal(large.unit, 500);
-    assert.equal(large.pieces.length, 9);
-    const wide = piecesFor(Array.from({ length: 60 }, (_, i) => clip(`c${i}`, 1)), 'likes', 22);
-    assert.equal(wide.pieces.length, 22);
-    assert.equal(wide.partial, true);
-    assert.equal(piecesFor([], 'likes', 9).pieces.length, 0);
+test('puts clips on the dial by date and keeps the strongest of a large library', () => {
+    const clip = (id, day, likes = 0) => ({ id, title: id, createdAt: new Date(Date.UTC(2026, 0, day)).toISOString(), likes, comments: 0, saved: 0, views: 0 });
+    assert.deepEqual(dialClips([clip('b', 9), clip('a', 2), clip('c', 30)]).map(c => c.id), ['a', 'b', 'c']);
+    const large = dialClips([clip('old hit', 1, 50), ...Array.from({ length: 400 }, (_, i) => clip(`c${i}`, i + 2))]);
+    assert.equal(large.length, 144);
+    assert.equal(large[0].id, 'old hit');
+    assert.equal(large.at(-1).id, 'c399');
 });
-test('settles the pile inside its field without piling pieces into each other', () => {
-    for (const count of [1, 11, 27]) {
-        const r = pieceRadius(count, 390, 400);
-        const bodies = Array.from({ length: count }, (_, i) => {
-            const x = r + ((i * 0.618) % 1) * (390 - 2 * r), y = -r - i * r;
-            return { x, y, px: x, py: y, r, size: r, angle: 0, spin: 0 };
-        });
-        let speed = Infinity;
-        for (let i = 0; i < 120 * 9; i++) speed = stepPile(bodies, { width: 390, height: 400, tiltX: 0 }, 1 / 120);
-        assert.ok(speed < 14, `${count} pieces still move at ${speed}`);
-        bodies.forEach((a, i) => {
-            assert.ok(a.x >= r - 1 && a.x <= 390 - r + 1 && a.y <= 400 - r + 1 && a.y > 0);
-            for (const b of bodies.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 2 * r * 0.93);
-        });
-    }
+test('turns the dial the short way and stops a short one at its ends', () => {
+    assert.equal(dialIndex(-1, 133), 132);
+    assert.equal(dialTarget(1, 132, 133), -1);
+    assert.equal(dialRest(-4.2, 7), 0);
+    assert.equal(dialRest(12, 7), 6);
+    assert.equal(dialTarget(0, 6, 7), 6);
+    assert.equal(dialNext([0, 2, 0, 0, 1], 1, 1), 4);
+    assert.equal(dialNext([0, 2, 0, 0, 1], 1, -1), 4);
+    assert.equal(dialNext([0, 0], 1, 1), 1);
+    assert.deepEqual(dialMonths(['2026-01-15T12:00:00Z', '2026-01-20T12:00:00Z', '2026-02-15T12:00:00Z', undefined, '2026-03-15T12:00:00Z'], 2, false), { 0: 'Jan', 2: 'Feb', 4: 'Mar' });
+    assert.equal(rayShare(0, 9), 0);
+    assert.equal(rayShare(9, 9), 1);
+    assert.ok(rayShare(1, 90000) >= 0.3);
 });
