@@ -1,6 +1,7 @@
 /** @jsxImportSource react */
 import React, { useRef, useState } from 'react';
-import { View, ActivityIndicator, Alert, Platform } from 'react-native';
+import { View, ActivityIndicator, Platform } from 'react-native';
+import { notify } from '../../lib/utils/dialog';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -41,14 +42,14 @@ export default function CreateScreen() {
             if (Platform.OS !== 'web') {
                 const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
                 if (status !== 'granted') {
-                    Alert.alert('Permission needed', 'Allow access to your videos to choose a clip.');
+                    notify('Permission needed', 'Allow access to your videos to choose a clip.');
                     return;
                 }
             }
             const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], allowsEditing: true, quality: 1 });
             if (!result.canceled && result.assets?.[0]) openEditor(result.assets[0].uri);
         } catch {
-            Alert.alert('Couldn’t open your videos', 'Please try again.');
+            notify('Couldn’t open your videos', 'Please try again.');
         } finally {
             pickingRef.current = false;
             setPicking(false);

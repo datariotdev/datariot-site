@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { LOGO_ICE, LOGO_INK } from '../../components/Navigation/navigationColors';
 import { MobileProfileHeader } from '../../components/Profile/MobileProfileHeader';
 import { ProfileClipCard } from '../../components/Profile/ProfileClipCard';
 import { realThumb } from '../../components/VideoFeed/feedMedia';
@@ -11,6 +12,7 @@ import { useAuth } from '@lib/supabase/hooks/useAuth';
 import { useVideos, type Video } from '@lib/supabase/hooks/useVideos';
 import { usePosts, type Post } from '@lib/supabase/hooks/usePosts';
 import { supabase } from '@lib/supabase/client';
+import { notify } from '@lib/utils/dialog';
 
 interface ProfileData {
     username: string;
@@ -56,24 +58,30 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
     const insets = useSafeAreaInsets();
     const router = useRouter();
     const [profile, setProfile] = useState<ProfileData | null>(null);
+    const [missing, setMissing] = useState(false);
+    const [failed, setFailed] = useState(false);
     const [activeTab, setActiveTab] = useState<'posts' | 'videos'>('videos');
     const [isFollowing, setIsFollowing] = useState(false);
     const followPendingRef = useRef(false);
     const [followPending, setFollowPending] = useState(false);
-    const { videos, loading: loadingVideos } = useVideos({ type: 'user', userId: id });
+    const { videos, loading: loadingVideos, fetchError, hasMore, loadMore } = useVideos({ type: 'user', userId: id });
     const { posts, loading: loadingPosts } = usePosts(id);
 
     const fetchProfile = useCallback(async () => {
         if (!supabase) return;
+        // Anything but a real account id cannot match a profile.
+        if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) { setMissing(true); return; }
 
+        setFailed(false);
         try {
             const { data: profileData, error: profileError } = await supabase
                 .from('profiles')
                 .select('*')
                 .eq('id', id)
-                .single();
+                .maybeSingle();
 
             if (profileError) throw profileError;
+            if (!profileData) { setMissing(true); return; }
 
             const { count } = await supabase
                 .from('videos')
@@ -94,6 +102,7 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
             }
         } catch (error) {
             console.error('Error fetching profile:', error);
+            setFailed(true);
         }
     }, [id]);
 
@@ -105,7 +114,8 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
             .select('*')
             .eq('follower_id', currentUserId)
             .eq('following_id', id)
-            .single();
+            .limit(1)
+            .maybeSingle();
 
         if (data) {
             setIsFollowing(true);
@@ -124,7 +134,7 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
 
     const handleFollow = async () => {
         if (!currentUserId) {
-            Alert.alert("Sign in", "Please sign in to follow users.");
+            router.push('/auth/login');
             return;
         }
 
@@ -144,7 +154,7 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
             } : previous);
         } catch {
             setIsFollowing(wasFollowing);
-            Alert.alert('Couldn’t update follow', 'Please try again.');
+            notify('Couldn’t update follow', 'Please try again.');
         } finally {
             followPendingRef.current = false;
             setFollowPending(false);
@@ -153,7 +163,7 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
 
     const handleMessage = () => {
         if (!currentUserId) {
-            Alert.alert("Sign in", "Please sign in to message users.");
+            router.push('/auth/login');
             return;
         }
         router.push({
@@ -193,9 +203,25 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
                 {item.content}
             </Text>
             <Text style={{ color: p.faint, marginTop: 10 }}>
-                {item.timestamp} · {item.comments} arguments
+                {item.timestamp} · {item.comments} {item.comments === 1 ? 'argument' : 'arguments'}
             </Text>
         </Pressable>
+    );
+
+    if (missing || (failed && !profile)) return (
+        <View style={[styles.container, styles.missing, { backgroundColor: p.bg }]}>
+            <Stack.Screen options={{ headerShown: false }} />
+            <Text accessibilityRole="header" style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 22, textAlign: 'center' }}>
+                {missing ? 'This profile doesn’t exist' : 'Couldn’t load this profile'}
+            </Text>
+            <Text style={{ color: p.sub, fontFamily: p.fonts.regular, fontSize: 15, textAlign: 'center' }}>
+                {missing ? 'The link may be wrong, or the account was removed.' : 'Check your connection and try again.'}
+            </Text>
+            <Pressable accessibilityRole="button" onPress={() => { if (missing) router.replace('/'); else void fetchProfile(); }}
+                style={({ pressed }) => [styles.missingAction, { backgroundColor: LOGO_ICE, opacity: pressed ? 0.8 : 1 }]}>
+                <Text style={{ color: LOGO_INK, fontFamily: p.fonts.semibold, fontSize: 14 }}>{missing ? 'Back to feed' : 'Try again'}</Text>
+            </Pressable>
+        </View>
     );
 
     const showVideos = activeTab === 'videos';
@@ -227,6 +253,10 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
                         />
                     </View>
                 }
+                onEndReached={showVideos ? loadMore : undefined}
+                onEndReachedThreshold={0.6}
+                ListFooterComponent={showVideos && hasMore && !fetchError && videos.length > 0
+                    ? <ActivityIndicator style={{ paddingVertical: 20 }} color={p.accent} /> : undefined}
                 ListEmptyComponent={
                     <View style={styles.empty}>
                         {loading ? <ActivityIndicator color={p.accent} /> : (
@@ -249,4 +279,6 @@ const styles = StyleSheet.create({
     container: { flex: 1, alignItems: 'center' },
     post: { marginHorizontal: 20, padding: 16, borderRadius: 16, borderWidth: 1 },
     empty: { padding: 40, alignItems: 'center' },
+    missing: { justifyContent: 'center', gap: 12, paddingHorizontal: 28 },
+    missingAction: { minHeight: 44, marginTop: 8, paddingHorizontal: 20, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

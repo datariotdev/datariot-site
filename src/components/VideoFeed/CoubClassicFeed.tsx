@@ -52,7 +52,7 @@ export function CoubClassicFeed({
             id: v.id,
             title: v.title,
             author: v.author,
-            avatarUrl: v.avatarUrl || 'https://picsum.photos/seed/' + v.id + '/100',
+            avatarUrl: v.avatarUrl,
             videoUrl: v.videoUrl,
             thumbnailUrl: v.thumbnailUrl,
             views: v.views,

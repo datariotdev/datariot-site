@@ -66,7 +66,7 @@ export function InviteScreen({ inviteCode, embedded = false }: { inviteCode?: st
     const wide = width >= 900;
     const ready = code.length === CODE_LENGTH;
     // the spiral fills the room above the text block; measure where that block starts
-    const col = useRef<View>(null);
+    const col = useRef<React.ComponentRef<typeof View>>(null);
     const [stageEnd, setStageEnd] = useState(height * 0.5);
     const measure = () => col.current?.measureInWindow((_x, y) => { if (y > 0) setStageEnd(y); });
     const loading = busy || status === 'loading';
@@ -128,7 +128,7 @@ type Colors = { bg: string; text: string; faint: string; line: string; box: stri
  * field; the cells only draw it. The next empty cell blinks a block cursor; a wrong code shakes the row.
  */
 function CodeCells({ value, onChange, onDone, error, done, locked, c, danger, plate, onPlate }: { value: string; onChange: (t: string) => void; onDone: () => void; error: boolean; done: boolean; locked: boolean; c: Colors; danger: string; plate: string; onPlate: string }) {
-    const input = useRef<TextInput>(null);
+    const input = useRef<React.ComponentRef<typeof TextInput>>(null);
     const [focused, setFocused] = useState(false);
     const blink = useRef(new Animated.Value(1)).current;
     const shake = useRef(new Animated.Value(0)).current;

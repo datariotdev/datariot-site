@@ -92,6 +92,7 @@
     },
     "extra": {
       "router": {
+        "sitemap": false,
         "asyncRoutes": {
           "web": true
         }

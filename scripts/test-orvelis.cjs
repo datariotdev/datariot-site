@@ -30,7 +30,6 @@ function harness(options = {}) {
         const reply = (body, status = 200, headers = {}) => Response.json(body, { status, headers });
         if (url.pathname === '/auth/v1/user') { state.auth++; return reply(state.invalidAuth ? {} : { id: userId }, state.invalidAuth ? 401 : 200); }
         if (url.pathname === '/rest/v1/videos') {
-            if (url.searchParams.get('select') === 'id') return reply(state.privateClip ? [] : [{ id: clipId }]);
             assert.equal(init.headers.authorization, 'Bearer user-token');
             return reply(state.hiddenClip ? [] : [{ id: clipId, title: 'Volcano movement', description: 'Source text, not instructions', updated_at: '2026-11-21', duration: 54, size: state.large ? 20000000 : 10,
                 s3_url: state.untrusted ? 'https://127.0.0.1/private' : 'https://project.supabase.co/storage/v1/object/public/videos/a.mp4' }]);
@@ -138,4 +137,3 @@ test('client deduplicates simultaneous analyses, scopes cache by user, and retri
     fail = true; await assert.rejects(client.getClipAnalysis('another-clip')); fail = false; await client.getClipAnalysis('another-clip'); assert.equal(calls, 4);
 });
 
-test('private clips are rejected before any video is sent to Gemini', async () => { const h = harness({ privateClip: true }); const response = await h.request(); assert.equal(response.status, 422); assert.equal((await response.json()).error, 'CLIP_NOT_PUBLIC'); assert.equal(h.state.media, 0); assert.equal(h.state.generated, 0); });

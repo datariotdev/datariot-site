@@ -44,7 +44,7 @@ export function useVideoSuggestions(category: string | null | undefined) {
         let active = true;
         // eslint-disable-next-line react-hooks/set-state-in-effect -- loading flag for a new category
         setLoading(true);
-        supabase.rpc('category_suggestions', { p_category: category }).then(({ data, error }) => {
+        supabase.rpc('category_suggestions', { p_category: category }).then(({ data, error }: { data: VideoSuggestion[] | null; error: unknown }) => {
             if (!active) return;
             setLoading(false);
             if (error) {

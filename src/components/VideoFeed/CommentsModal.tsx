@@ -8,12 +8,10 @@ import {
     TextInput,
     Pressable,
     FlatList,
-    Image,
     Animated,
     KeyboardAvoidingView,
     Platform,
     ActivityIndicator,
-    Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +19,9 @@ import { useComments, Comment } from '@lib/supabase/hooks/useComments';
 import { useAuth } from '@lib/supabase/hooks/useAuth';
 import { readReply, shareURL } from '../WhatIf/model';
 import { useTheme } from '../Theme/ThemeProvider';
+import { Avatar } from '../UI/Avatar';
+import { confirmAction } from '../../lib/utils/dialog';
+import { useRouter } from 'expo-router';
 
 interface CommentsModalProps {
     focusComposer?: boolean;
@@ -33,7 +34,7 @@ function CommentRow({
     comment,
     clipId,
     isDark,
-    isOwn,
+    viewerId,
     onLike,
     onReply,
     onDelete,
@@ -41,7 +42,7 @@ function CommentRow({
     comment: Comment;
     clipId: string;
     isDark: boolean;
-    isOwn: boolean;
+    viewerId?: string;
     onLike: (id: string) => void;
     onReply: (id: string, name: string) => void;
     onDelete: (id: string) => void;
@@ -57,19 +58,17 @@ function CommentRow({
         onLike(comment.id);
     };
 
-    const handleDelete = () => {
-        Alert.alert('Delete comment', 'Are you sure?', [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Delete', style: 'destructive', onPress: () => onDelete(comment.id) },
-        ]);
-    };
+    const accent = isDark ? '#D9E4FF' : '#345983';
+    const deleteButton = (id: string, authorId: string) => !!viewerId && authorId === viewerId && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Delete comment" hitSlop={12} style={styles.deleteBtn}
+            onPress={() => confirmAction('Delete comment?', 'This cannot be undone.', 'Delete', () => onDelete(id))}>
+            <Ionicons name="trash-outline" size={17} color={isDark ? 'rgba(255,80,80,0.85)' : 'rgba(200,0,0,0.7)'} />
+        </Pressable>
+    );
 
     return (
         <View style={styles.commentRow}>
-            <Image
-                source={{ uri: comment.authorAvatar || `https://ui-avatars.com/api/?name=${comment.authorName}&background=222&color=fff` }}
-                style={styles.commentAvatar}
-            />
+            <Avatar uri={comment.authorAvatar} name={comment.authorName} size={36} />
             <View style={styles.commentBody}>
                 <View style={styles.commentBubble}>
                     <Text style={[styles.commentAuthor, { color: isDark ? '#fff' : '#111' }]}>
@@ -86,23 +85,19 @@ function CommentRow({
                 <View style={styles.commentMeta}>
                     <Text style={styles.commentTime}>{comment.timestamp}</Text>
                     <Pressable onPress={() => onReply(comment.id, comment.authorName)} hitSlop={12}>
-                        <Text style={[styles.replyBtn]}>Reply</Text>
+                        <Text style={[styles.replyBtn, { color: accent }]}>Reply</Text>
                     </Pressable>
                     <Pressable onPress={handleLike} style={[styles.commentLike, comment.isLiked && styles.commentLikePill]} hitSlop={16}>
                         <Animated.View style={{ transform: [{ scale: heartScale }] }}>
-                            <Text style={[styles.sparkle, comment.isLiked && { color: '#D9E4FF' }]}>✦</Text>
+                            <Text style={[styles.sparkle, comment.isLiked && { color: accent }]}>✦</Text>
                         </Animated.View>
                         {comment.likes > 0 && (
-                            <Text style={[styles.commentLikeCount, comment.isLiked && { color: '#D9E4FF' }]}>
+                            <Text style={[styles.commentLikeCount, comment.isLiked && { color: accent }]}>
                                 {comment.likes}
                             </Text>
                         )}
                     </Pressable>
-                    {isOwn && (
-                        <Pressable onPress={handleDelete} hitSlop={16} style={styles.deleteBtn}>
-                            <Ionicons name="trash-outline" size={17} color={isDark ? 'rgba(255,80,80,0.85)' : 'rgba(200,0,0,0.7)'} />
-                        </Pressable>
-                    )}
+                    {deleteButton(comment.id, comment.authorId)}
                 </View>
 
                 {/* Replies */}
@@ -110,11 +105,8 @@ function CommentRow({
                     <View style={styles.repliesContainer}>
                         {comment.replies.map(reply => (
                             <View key={reply.id} style={styles.replyRow}>
-                                <Image
-                                    source={{ uri: reply.authorAvatar || `https://ui-avatars.com/api/?name=${reply.authorName}&background=333&color=fff` }}
-                                    style={styles.replyAvatar}
-                                />
-                                <View style={styles.commentBubble}>
+                                <Avatar uri={reply.authorAvatar} name={reply.authorName} size={26} />
+                                <View style={[styles.commentBubble, { flex: 1 }]}>
                                     <Text style={[styles.commentAuthor, { color: isDark ? '#fff' : '#111' }]}>
                                         {reply.authorName}
                                     </Text>
@@ -122,6 +114,7 @@ function CommentRow({
                                         {reply.content}
                                     </Text>
                                 </View>
+                                {deleteButton(reply.id, reply.authorId)}
                             </View>
                         ))}
                     </View>
@@ -136,7 +129,8 @@ export function CommentsModal({ visible, videoId, onClose, focusComposer = false
     const isDark = mode === 'dark';
     const insets = useSafeAreaInsets();
     const { user } = useAuth();
-    const { comments, loading, posting, fetchComments, postComment, toggleLikeComment, deleteComment } = useComments(videoId);
+    const router = useRouter();
+    const { comments, loading, posting, error, loaded, fetchComments, postComment, toggleLikeComment, deleteComment } = useComments(videoId);
     const [text, setText] = useState('');
     const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null);
     const slideAnim = useRef(new Animated.Value(0)).current;
@@ -156,14 +150,17 @@ export function CommentsModal({ visible, videoId, onClose, focusComposer = false
         }
     }, [visible, videoId]);
 
+    const signIn = useCallback(() => { onClose(); router.push('/auth/login'); }, [onClose, router]);
     const handleReply = useCallback((id: string, name: string) => {
+        if (!user) { signIn(); return; }
         setReplyTo({ id, name });
         inputRef.current?.focus();
-    }, []);
+    }, [user, signIn]);
 
     const handleSend = async () => {
         if (!text.trim() || !user) return;
-        await postComment(text, replyTo?.id);
+        // Keep the text when it could not be posted.
+        if (!await postComment(text, replyTo?.id)) return;
         setText('');
         setReplyTo(null);
     };
@@ -200,7 +197,7 @@ export function CommentsModal({ visible, videoId, onClose, focusComposer = false
                             <View style={styles.loader}>
                                 <ActivityIndicator color="#D9E4FF" />
                             </View>
-                        ) : comments.length === 0 ? (
+                        ) : comments.length === 0 && !error ? (
                             <View style={styles.empty}>
                                 <Text style={[styles.emptyText, { color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)' }]}>
                                     No comments yet. Be the first!
@@ -215,8 +212,8 @@ export function CommentsModal({ visible, videoId, onClose, focusComposer = false
                                         comment={item}
                                         clipId={videoId ?? ''}
                                         isDark={isDark}
-                                        isOwn={item.authorId === user?.id}
-                                        onLike={toggleLikeComment}
+                                        viewerId={user?.id}
+                                        onLike={id => user ? void toggleLikeComment(id) : signIn()}
                                         onReply={handleReply}
                                         onDelete={deleteComment}
                                     />
@@ -227,54 +224,69 @@ export function CommentsModal({ visible, videoId, onClose, focusComposer = false
                         )}
                     </View>
 
+                    {!!error && (
+                        <View accessibilityRole="alert" style={styles.errorRow}>
+                            <Text style={{ flex: 1, fontSize: 13, color: isDark ? '#FFB4B4' : '#A12626' }}>{error}</Text>
+                            {!loaded && <Pressable accessibilityRole="button" onPress={() => { void fetchComments(); }} hitSlop={10}>
+                                <Text style={{ fontSize: 13, fontWeight: '600', color: isDark ? '#D9E4FF' : '#345983' }}>Retry</Text>
+                            </Pressable>}
+                        </View>
+                    )}
+
                     {/* Reply indicator */}
                     {replyTo && (
-                        <View style={[styles.replyIndicator, { backgroundColor: isDark ? 'rgba(217, 228, 255, 0.15)' : 'rgba(217, 228, 255, 0.08)' }]}>
-                            <Text style={styles.replyIndicatorText}>Replying to @{replyTo.name}</Text>
+                        <View style={[styles.replyIndicator, { backgroundColor: isDark ? 'rgba(217, 228, 255, 0.15)' : '#E5EDF9' }]}>
+                            <Text style={[styles.replyIndicatorText, { color: isDark ? '#D9E4FF' : '#345983' }]}>Replying to @{replyTo.name}</Text>
                             <Pressable onPress={() => setReplyTo(null)} hitSlop={8}>
-                                <Ionicons name="close" size={16} color="rgba(217, 228, 255, 0.8)" />
+                                <Ionicons name="close" size={16} color={isDark ? 'rgba(217, 228, 255, 0.8)' : '#345983'} />
                             </Pressable>
                         </View>
                     )}
 
-                    {/* Input row */}
-                    <View style={[styles.inputRow, { borderTopColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)', paddingBottom: insets.bottom + 8 }]}>
+                    {/* Input row: guests get a way in instead of a dead field */}
+                    {!user ? <View style={[styles.inputRow, { borderTopColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)', paddingBottom: insets.bottom + 8 }]}>
+                        <Pressable accessibilityRole="button" onPress={signIn} style={({ pressed }) => [styles.signIn, pressed && { opacity: 0.8 }]}>
+                            <Text style={styles.signInText}>Sign in to comment</Text>
+                        </Pressable>
+                    </View> : <View style={[styles.inputRow, { borderTopColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)', paddingBottom: insets.bottom + 8 }]}>
                         <TextInput
                             ref={inputRef}
                             value={text}
                             onChangeText={setText}
-                            placeholder={user ? 'Write a comment...' : 'Sign in to comment'}
+                            placeholder="Write a comment..."
                             placeholderTextColor={isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)'}
                             style={[
                                 styles.input,
                                 {
                                     backgroundColor: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)',
                                     color: isDark ? '#fff' : '#111',
-                                }
+                                },
+                                Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
                             ]}
                             multiline
                             maxLength={500}
-                            editable={!!user}
                             returnKeyType="send"
                             onSubmitEditing={handleSend}
                         />
                         <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Send comment"
                             onPress={handleSend}
-                            disabled={posting || !text.trim() || !user}
+                            disabled={posting || !text.trim()}
                             style={[
                                 styles.sendBtn,
                                 {
-                                    backgroundColor: text.trim() && user ? '#D9E4FF' : isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)',
+                                    backgroundColor: text.trim() ? '#D9E4FF' : isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)',
                                 }
                             ]}
                         >
                             {posting ? (
                                 <ActivityIndicator size="small" color="#000" />
                             ) : (
-                                <Ionicons name="arrow-up" size={18} color={text.trim() && user ? '#000' : isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)'} />
+                                <Ionicons name="arrow-up" size={18} color={text.trim() ? '#000' : isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)'} />
                             )}
                         </Pressable>
-                    </View>
+                    </View>}
                 </KeyboardAvoidingView>
             </View>
         </Modal>
@@ -343,12 +355,6 @@ const styles = StyleSheet.create({
         gap: 10,
         paddingVertical: 8,
     },
-    commentAvatar: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        flexShrink: 0,
-    },
     commentBody: {
         flex: 1,
         gap: 4,
@@ -411,11 +417,6 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         gap: 8,
     },
-    replyAvatar: {
-        width: 26,
-        height: 26,
-        borderRadius: 13,
-    },
     replyIndicator: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -457,8 +458,8 @@ const styles = StyleSheet.create({
         flexShrink: 0,
         marginBottom: 2,
     },
-    deleteBtn: {
-        padding: 4,
-        marginLeft: 'auto',
-    },
+    deleteBtn: { padding: 4 },
+    errorRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
+    signIn: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#DBE8F8' },
+    signInText: { color: '#28364C', fontSize: 15, fontWeight: '600' },
 });

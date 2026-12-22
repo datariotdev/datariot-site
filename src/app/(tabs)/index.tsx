@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CoubClassicFeed } from '@components/VideoFeed/CoubClassicFeed';
 import { useVideos, FeedType } from '@lib/supabase/hooks/useVideos';
+import { useMemberAction } from '@lib/supabase/hooks/useMemberAction';
 import { useRouter, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { SideMenu } from '../../components/Navigation/SideMenu';
@@ -96,6 +97,7 @@ const HomeScreen = () => {
         loadMore,
         toggleLike,
         toggleFollow,
+        toggleSave,
     } = useVideos({
         type: activeTab,
         category: (!isWeb || activeTab === 'trending') ? activeCategory || undefined : undefined,
@@ -112,20 +114,15 @@ const HomeScreen = () => {
         setSelectedVideoId(videoId);
     };
     const handleComment = (videoId: string) => setCommentsVideoId(videoId);
-    const handleSave = (videoId: string) => console.log('Save:', videoId);
+    const asMember = useMemberAction();
+    const handleLike = (videoId: string) => asMember(() => { void toggleLike(videoId); });
+    const handleSave = (videoId: string) => asMember(() => { void toggleSave(videoId); });
+    const handleFollow = (authorId: string) => asMember(() => { void toggleFollow(authorId); });
 
     const handleMore = (videoId: string) => {
         setOpenOptionsOnMount(true);
         setSelectedVideoId(videoId);
     };
-
-    if (!isWeb && activeTab === 'ai' && loading && videos.length === 0) {
-        return (
-            <View style={[styles.loadingContainer, { backgroundColor: 'transparent' }]}>
-                <ActivityIndicator size="large" color={theme.colors.primary.DEFAULT} />
-            </View>
-        );
-    }
 
     const isFeedActive =
         isFocused &&
@@ -154,22 +151,22 @@ const HomeScreen = () => {
             <PulseFeed
                 videos={videos}
                 isFocused={isFeedActive}
-                onLike={toggleLike}
+                onLike={handleLike}
                 onComment={handleComment}
                 onSave={handleSave}
                 onMore={handleMore}
-                onFollow={toggleFollow}
+                onFollow={handleFollow}
             />
         ) : (
             <CoubClassicFeed
                 videos={videos}
                 isScreenFocused={isFeedActive}
                 onEndReached={loadMore}
-                onLike={toggleLike}
+                onLike={handleLike}
                 onComment={handleComment}
                 onSave={handleSave}
                 onMore={handleMore}
-                onFollow={toggleFollow}
+                onFollow={handleFollow}
                 onSelect={handleSelectVideo}
                 paddingTop={feedPaddingTop}
             />
@@ -211,14 +208,18 @@ const HomeScreen = () => {
                 <Text style={[styles.emptySubtitle, { color: theme.colors.text.secondary, fontFamily: MONO }]}>
                     NOTHING IS BROADCASTING ON THIS CHANNEL. CLEAR YOUR FILTERS OR CHECK BACK LATER.
                 </Text>
-                <Pressable style={[styles.retryButton, { borderColor: theme.colors.primary.DEFAULT }]} onPress={loadMore}>
+                <Pressable style={[styles.retryButton, { borderColor: theme.colors.primary.DEFAULT }]} onPress={refresh}>
                     <Text style={[styles.retryText, { color: theme.colors.primary.DEFAULT, fontFamily: MONO }]}>
                         [ RESCAN ]
                     </Text>
                 </Pressable>
             </BlurView>
         </View>
-    ) : null;
+    ) : (
+        <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={theme.colors.primary.DEFAULT} />
+        </View>
+    );
 
     const modals = (
         <>
@@ -234,7 +235,7 @@ const HomeScreen = () => {
                 videos={videos}
                 initialVideoId={selectedVideoId}
                 onClose={() => setSelectedVideoId(null)}
-                onLike={toggleLike}
+                onLike={handleLike}
                 onSave={handleSave}
                 openOptionsOnMount={openOptionsOnMount}
                 onEndReached={isWeb ? loadMore : undefined}

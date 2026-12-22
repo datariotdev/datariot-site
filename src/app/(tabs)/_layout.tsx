@@ -122,7 +122,7 @@ const TabLayout = () => {
                         left: 0,
                         right: 0,
                         height: barHeight,
-                        backgroundColor: activeWebRoute === 'index' ? 'transparent' : p.card,
+                        backgroundColor: p.card,
                         borderWidth: 0,
                         borderTopWidth: 0,
                         borderTopColor: 'transparent',

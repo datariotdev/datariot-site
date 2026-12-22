@@ -1,6 +1,8 @@
 import { useState, useCallback, useEffect } from 'react';
 import { supabase } from '../client';
 import { useAuth } from './useAuth';
+import { parseArgument } from '../../utils/argument';
+import { timeAgo } from '../../utils/timeAgo';
 
 export interface Argument {
     id: string;
@@ -20,6 +22,7 @@ export function useDebateArguments(postId: string | null) {
     const [argumentsList, setArguments] = useState<Argument[]>([]);
     const [loading, setLoading] = useState(false);
     const [posting, setPosting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     const fetchArguments = useCallback(async () => {
         if (!supabase || !postId) return;
@@ -64,25 +67,7 @@ export function useDebateArguments(postId: string | null) {
 
             const formatArgument = (c: any): Argument => {
                 const profile = profilesMap[c.user_id] || {};
-                const now = new Date();
-                const created = new Date(c.created_at || new Date());
-                const diffMs = now.getTime() - created.getTime();
-                const diffMin = Math.floor(diffMs / 60000);
-                const timestamp = diffMin < 1 ? 'just now'
-                    : diffMin < 60 ? `${diffMin}m ago`
-                        : diffMin < 1440 ? `${Math.floor(diffMin / 60)}h ago`
-                            : `${Math.floor(diffMin / 1440)}d ago`;
-
-                let rawText = c.text || c.content || '';
-                let side: 'FOR' | 'AGAINST' | 'NEUTRAL' = 'NEUTRAL';
-
-                if (rawText.startsWith('FOR:|')) {
-                    side = 'FOR';
-                    rawText = rawText.substring(5);
-                } else if (rawText.startsWith('AGAINST:|')) {
-                    side = 'AGAINST';
-                    rawText = rawText.substring(9);
-                }
+                const { side, text } = parseArgument(c.text || c.content);
 
                 return {
                     id: c.id,
@@ -91,9 +76,9 @@ export function useDebateArguments(postId: string | null) {
                         profile.username ||
                         (user?.id === c.user_id ? (user?.user_metadata?.display_name || user?.user_metadata?.username || user?.email?.split('@')[0]) : 'User'),
                     authorAvatar: profile.avatar_url,
-                    content: rawText,
+                    content: text,
                     side,
-                    timestamp,
+                    timestamp: timeAgo(c.created_at),
                     strength: c.likes_count || 0,
                     isVoted: votedIds.has(c.id),
                     videoUrl: c.videos?.url, // From the join
@@ -115,8 +100,9 @@ export function useDebateArguments(postId: string | null) {
     }, [fetchArguments, postId]);
 
     const postArgument = useCallback(async (content: string, side: 'FOR' | 'AGAINST') => {
-        if (!supabase || !user || !postId || !content.trim()) return;
+        if (!supabase || !user || !postId || !content.trim()) return false;
         setPosting(true);
+        setError(null);
         try {
             const prefix = side === 'FOR' ? 'FOR:|' : 'AGAINST:|';
             const { error } = await supabase.from('comments').insert({
@@ -126,8 +112,11 @@ export function useDebateArguments(postId: string | null) {
             });
             if (error) throw error;
             await fetchArguments();
+            return true;
         } catch (err) {
             console.error('Error posting argument:', err);
+            setError('Your argument couldn’t be posted. Please try again.');
+            return false;
         } finally {
             setPosting(false);
         }
@@ -142,20 +131,18 @@ export function useDebateArguments(postId: string | null) {
 
         // Optimistic
         const updated = [...argumentsList];
-        updated[idx] = { ...c, isVoted: !wasVoted, strength: wasVoted ? c.strength - 1 : c.strength + 1 };
+        updated[idx] = { ...c, isVoted: !wasVoted, strength: wasVoted ? Math.max(0, c.strength - 1) : c.strength + 1 };
 
         // Re-sort by strength
         updated.sort((a, b) => b.strength - a.strength);
         setArguments(updated);
 
-        try {
-            if (wasVoted) {
-                await supabase.from('comment_likes').delete().eq('user_id', user.id).eq('comment_id', argumentId);
-            } else {
-                await supabase.from('comment_likes').insert({ user_id: user.id, comment_id: argumentId });
-            }
-        } catch {
-            fetchArguments(); // revert on fail
+        const { error: voteError } = wasVoted
+            ? await supabase.from('comment_likes').delete().eq('user_id', user.id).eq('comment_id', argumentId)
+            : await supabase.from('comment_likes').insert({ user_id: user.id, comment_id: argumentId });
+        if (voteError) {
+            console.warn('Vote was not saved:', voteError.message);
+            fetchArguments(); // Show what the server has
         }
     }, [supabase, user, argumentsList, fetchArguments]);
 
@@ -171,9 +158,10 @@ export function useDebateArguments(postId: string | null) {
             if (error) throw error;
         } catch (err) {
             console.error('Error deleting argument:', err);
+            setError('The argument couldn’t be deleted. Please try again.');
             setArguments(previousArguments); // revert on fail
         }
     }, [supabase, user, argumentsList]);
 
-    return { argumentsList, loading, posting, fetchArguments, postArgument, toggleVoteArgument, deleteArgument };
+    return { argumentsList, loading, posting, error, fetchArguments, postArgument, toggleVoteArgument, deleteArgument };
 }

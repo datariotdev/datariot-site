@@ -1,5 +1,5 @@
 import React, { memo, useRef, useEffect, useState } from 'react';
-import { View, StyleSheet, Dimensions, Text, Pressable, Image, Animated as RNAnimated } from 'react-native';
+import { View, StyleSheet, Dimensions, Text, Pressable, Animated as RNAnimated } from 'react-native';
 import Animated, {
     useAnimatedStyle,
     withSpring,
@@ -12,6 +12,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { Avatar } from '../../UI/Avatar';
 import { useTheme } from '../../Theme/ThemeProvider';
 import { theme } from '@design-system/theme';
 
@@ -147,7 +148,7 @@ export const PulseItem = memo(({
                         >
                             <View style={styles.header}>
                                 <View style={styles.authorBadge}>
-                                    <Image source={{ uri: video.avatarUrl || 'https://i.pravatar.cc/100' }} style={styles.avatar} />
+                                    <Avatar uri={video.avatarUrl} name={video.author} size={24} />
                                     <Text style={styles.authorName}>{video.author}</Text>
                                 </View>
                             </View>
@@ -236,12 +237,6 @@ const styles = StyleSheet.create({
         backgroundColor: 'rgba(255,255,255,0.1)',
         padding: 4,
         borderRadius: 20,
-    },
-    avatar: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        marginRight: 8,
     },
     authorName: {
         color: '#FFF',

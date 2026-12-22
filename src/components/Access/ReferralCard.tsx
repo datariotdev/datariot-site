@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { notify } from '../../lib/utils/dialog';
 import { Ionicons } from '@expo/vector-icons';
 import { usePalette } from '../../design-system/palette';
 import { fetchMyReferral, inviteLink, type Referral } from '../../lib/access/AccessProvider';
@@ -20,7 +21,7 @@ export function ReferralCard() {
             else await Share.share({ message });
         } catch (error: any) {
             if (error?.name === 'AbortError') return;
-            Alert.alert('Couldn’t share', 'Please try again.');
+            notify('Couldn’t share', 'Please try again.');
         }
     };
     return <View style={[s.card, { backgroundColor: p.card, borderColor: p.border }]}>

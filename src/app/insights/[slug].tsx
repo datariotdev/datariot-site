@@ -45,8 +45,8 @@ function NotFound() {
         <SafeAreaView style={[styles.screen, styles.center]} edges={['top', 'left', 'right']}>
             <Ionicons name="document-text-outline" size={34} color={c.accent} />
             <Text style={[styles.h2, { color: c.text }]}>{'This article isn\'t here'}</Text>
-            <Text style={[styles.small, { color: c.muted }]}>{'It may have moved. Everything we\'ve published is on the Insights page.'}</Text>
-            <Pressable accessibilityRole="link" onPress={() => router.replace('/insights')} style={[styles.primary, { backgroundColor: c.accent }]}>
+            <Text style={[styles.small, { color: c.muted, textAlign: 'center' }]}>{'It may have moved. Everything we\'ve published is on the Insights page.'}</Text>
+            <Pressable accessibilityRole="link" onPress={() => router.replace('/insights')} style={[styles.primary, { alignSelf: 'center', backgroundColor: c.accent }]}>
                 <Text style={[styles.primaryLabel, { color: c.onAccent }]}>Browse Insights</Text>
             </Pressable>
         </SafeAreaView>

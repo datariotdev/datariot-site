@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../client';
 import { useAuth } from './useAuth';
+import { embeddedCount, POST_COUNTS } from '../../utils/engagement';
+import { timeAgo } from '../../utils/timeAgo';
+import { parseArgument } from '../../utils/argument';
 
 export interface Post {
     id: string;
@@ -40,7 +43,7 @@ export function usePosts(filterUserId?: string) {
             // Fetch posts
             let query = supabase
                 .from('posts')
-                .select('*')
+                .select(`*,${POST_COUNTS}`)
                 .eq('is_published', true);
 
             if (filterUserId) {
@@ -98,16 +101,9 @@ export function usePosts(filterUserId?: string) {
                         const pid = c.post_id;
                         if (!logicStatsMap[pid]) logicStatsMap[pid] = { forScore: 0, againstScore: 0 };
 
-                        let text = c.text || '';
-                        if (text.startsWith('AI_ORACLE:|')) {
-                            text = text.replace('AI_ORACLE:|', '');
-                        }
-
-                        if (text.startsWith('FOR:|')) {
-                            logicStatsMap[pid].forScore += c.likes_count || 0;
-                        } else if (text.startsWith('AGAINST:|')) {
-                            logicStatsMap[pid].againstScore += c.likes_count || 0;
-                        }
+                        const { side } = parseArgument(c.text);
+                        if (side === 'FOR') logicStatsMap[pid].forScore += c.likes_count || 0;
+                        else if (side === 'AGAINST') logicStatsMap[pid].againstScore += c.likes_count || 0;
                     });
                 }
             }
@@ -133,13 +129,6 @@ export function usePosts(filterUserId?: string) {
                     profile?.username ||
                     (user?.id === p.user_id ? (user?.user_metadata?.display_name || user?.user_metadata?.username || user?.email?.split('@')[0]) : 'User');
 
-                // Format timestamp (simple version)
-                const date = new Date(p.created_at);
-                const now = new Date();
-                const diffMs = now.getTime() - date.getTime();
-                const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-                const timestamp = diffHours < 1 ? 'Just now' : `${diffHours}h ago`;
-
                 return {
                     id: p.id,
                     userId: p.user_id,
@@ -148,11 +137,11 @@ export function usePosts(filterUserId?: string) {
                     content: p.content,
                     imageUrl: p.image_url,
                     videoUrl: p.video_url,
-                    likes: p.likes_count || 0,
-                    comments: p.comments_count || 0,
+                    likes: embeddedCount(p.stars),
+                    comments: embeddedCount(p.replies),
                     isLiked: likedPostIds.has(p.id),
                     createdAt: p.created_at,
-                    timestamp,
+                    timestamp: timeAgo(p.created_at),
                     logicStats: logicStatsMap[p.id] ? {
                         forScore: logicStatsMap[p.id].forScore,
                         againstScore: logicStatsMap[p.id].againstScore,
@@ -177,39 +166,18 @@ export function usePosts(filterUserId?: string) {
     }, [fetchPosts]);
 
     const toggleLike = async (postId: string) => {
-        if (!user) return;
-
-        const postIndex = posts.findIndex(p => p.id === postId);
-        if (postIndex === -1) return;
-
-        const post = posts[postIndex];
+        const post = posts.find(p => p.id === postId);
+        if (!user || !supabase || !post) return;
         const wasLiked = post.isLiked;
-
-        // Optimistic update
-        const updatedPosts = [...posts];
-        updatedPosts[postIndex] = {
-            ...post,
-            isLiked: !wasLiked,
-            likes: wasLiked ? Math.max(0, post.likes - 1) : post.likes + 1
-        };
-        setPosts(updatedPosts);
-
-        try {
-            if (wasLiked) {
-                await supabase
-                    .from('post_likes')
-                    .delete()
-                    .eq('user_id', user.id)
-                    .eq('post_id', postId);
-            } else {
-                await supabase
-                    .from('post_likes')
-                    .insert({ user_id: user.id, post_id: postId });
-            }
-        } catch (error) {
-            console.error('Error toggling post like:', error);
-            // Revert on error
-            setPosts(posts);
+        const setLiked = (liked: boolean) => setPosts(prev => prev.map(p => p.id === postId && p.isLiked !== liked
+            ? { ...p, isLiked: liked, likes: Math.max(0, p.likes + (liked ? 1 : -1)) } : p));
+        setLiked(!wasLiked);
+        const { error } = wasLiked
+            ? await supabase.from('post_likes').delete().eq('user_id', user.id).eq('post_id', postId)
+            : await supabase.from('post_likes').insert({ user_id: user.id, post_id: postId });
+        if (error) {
+            console.warn('Post like was not saved:', error.message);
+            setLiked(wasLiked);
         }
     };
 

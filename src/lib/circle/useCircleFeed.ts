@@ -1,3 +1,5 @@
+import { clipSeconds } from '../utils/duration';
+import { embeddedCount, VIDEO_COUNTS } from '../utils/engagement';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../supabase/client';
 import { useAuth } from '../supabase/hooks/useAuth';
@@ -91,7 +93,7 @@ export function useCircleFeed(mode: CircleMode, category: string | null, search:
                 setHasMore(false);
                 return;
             }
-            let dbQuery = supabase.from('videos').select('*')
+            let dbQuery = supabase.from('videos').select(`*,${VIDEO_COUNTS}`)
                 .or(`category.is.null,category.neq.${ANIMATED_SHORTS_CATEGORY}`)
                 .order('created_at', { ascending: false }).order('id', { ascending: false });
             if (category) dbQuery = dbQuery.eq('category', category);
@@ -122,8 +124,8 @@ export function useCircleFeed(mode: CircleMode, category: string | null, search:
                     description: row.description || '', author: author?.display_name || author?.username || 'Creator',
                     authorId: row.user_id, avatarUrl: author?.avatar_url || undefined,
                     thumbnailUrl: row.thumbnail_url || row.thumbnail || undefined, category: row.category || undefined,
-                    duration: row.duration || undefined, likes: row.likes_count || row.likes || 0,
-                    comments: row.comments_count || row.comments || 0, views: row.views_count || row.views || 0,
+                    duration: clipSeconds(row.duration), likes: embeddedCount(row.stars),
+                    comments: embeddedCount(row.replies), views: row.views_count || row.views || 0,
                     saved: row.saved_count || row.saved || 0, shares: row.shares_count || row.shares || 0,
                     isLiked: false, isSaved: false, isFollowing: false,
                 }];

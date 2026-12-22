@@ -95,29 +95,15 @@ export function useRecommendedUsers() {
         const wasFollowing = targetUser.isFollowing;
 
         // Optimistic update
-        const updatedUsers = [...users];
-        updatedUsers[userIndex] = {
-            ...targetUser,
-            isFollowing: !wasFollowing
-        };
-        setUsers(updatedUsers);
-
-        try {
-            if (wasFollowing) {
-                await supabase
-                    .from('follows')
-                    .delete()
-                    .eq('follower_id', user.id)
-                    .eq('following_id', userIdToFollow);
-            } else {
-                await supabase
-                    .from('follows')
-                    .insert({ follower_id: user.id, following_id: userIdToFollow });
-            }
-        } catch (error) {
-            console.error('Error toggling follow:', error);
-            // Revert
-            setUsers(users);
+        const setFollowing = (following: boolean) => setUsers(prev => prev.map(item =>
+            item.id === userIdToFollow ? { ...item, isFollowing: following } : item));
+        setFollowing(!wasFollowing);
+        const { error } = wasFollowing
+            ? await supabase.from('follows').delete().eq('follower_id', user.id).eq('following_id', userIdToFollow)
+            : await supabase.from('follows').insert({ follower_id: user.id, following_id: userIdToFollow });
+        if (error) {
+            console.warn('Follow was not saved:', error.message);
+            setFollowing(wasFollowing);
         }
     };
 

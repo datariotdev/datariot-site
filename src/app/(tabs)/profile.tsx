@@ -3,7 +3,7 @@ import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Platform, Pressable, Share, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { useVideos, Video } from '../../lib/supabase/hooks/useVideos';
@@ -21,6 +21,7 @@ import { ProfileTheses } from '../../components/Profile/ProfileTheses';
 import { ProfileActivity } from '../../components/Profile/ProfileActivity';
 
 type Tab = 'videos' | 'posts' | 'saved';
+const TABS: Tab[] = ['videos', 'posts', 'saved'];
 interface Profile {
     username: string; display_name: string; avatar_url: string | null; banner_url: string | null; bio: string | null;
     videoStats: ActivityVideo[] | null;
@@ -41,19 +42,24 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
     const [profile, setProfile] = useState<Profile | null>(null);
     const [loadingProfile, setLoadingProfile] = useState(true);
     const [profileError, setProfileError] = useState(false);
-    const [activeTab, setActiveTab] = useState<Tab>('videos');
+    // The tab lives in the address, so “Saved clips” in the menus opens it directly.
+    const { tab } = useLocalSearchParams<{ tab?: string }>();
+    const activeTab: Tab = TABS.find(item => item === tab) ?? 'videos';
+    const showsClips = activeTab !== 'posts';
     const [showActivity, setShowActivity] = useState(false);
     const [shareStatus, setShareStatus] = useState('');
     const [gridWidth, setGridWidth] = useState(0);
     const list = useRef<FlatList<Video>>(null);
     const mounted = useRef(true);
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-    const { videos, loading: loadingVideos, fetchError, refreshing, refresh, loadMore, hasMore } = useVideos({ type: 'user', userId: user?.id });
+    const { videos, loading: loadingVideos, fetchError, refreshing, refresh, loadMore, hasMore } = useVideos(
+        activeTab === 'saved' ? { type: 'saved' } : { type: 'user', userId: user?.id });
     const { posts, loading: loadingPosts, refresh: refreshPosts, deletePost } = usePosts(user?.id);
     const refreshOnFocus = useRef(() => {});
     const hasFocused = useRef(false);
     useEffect(() => { refreshOnFocus.current = () => { void refresh(); void refreshPosts(); }; }, [refresh, refreshPosts]);
-    const ownVideos = useMemo(() => videos.filter(video => video.authorId === user?.id), [videos, user?.id]);
+    const clips = useMemo(() => activeTab === 'saved' ? videos.filter(video => video.isSaved) : videos.filter(video => video.authorId === user?.id),
+        [videos, activeTab, user?.id]);
     const ownPosts = useMemo(() => posts.filter(post => post.userId === user?.id), [posts, user?.id]);
     const padding = desktop ? 32 : 0;
     const gap = desktop ? 14 : 2;
@@ -91,10 +97,11 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
         return () => { alive = false; };
     }, [fetchProfile]));
     const retryProfile = () => { void fetchProfile(() => mounted.current); };
-    const changeTab = (tab: Tab) => { setActiveTab(tab); list.current?.scrollToOffset({ offset: 0, animated: false }); };
+    const changeTab = (tab: Tab) => { router.setParams({ tab }); list.current?.scrollToOffset({ offset: 0, animated: false }); };
     const openVideo = (id: string) => {
         setShowActivity(false);
-        router.push({ pathname: '/video-player', params: { type: 'user', userId: user?.id, initialVideoId: id } });
+        router.push({ pathname: '/video-player', params: activeTab === 'saved'
+            ? { type: 'saved', initialVideoId: id } : { type: 'user', userId: user?.id, initialVideoId: id } });
     };
     const handleDelete = (id: string) => {
         const remove = async () => {
@@ -129,7 +136,7 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
         <FlatList<Video>
             ref={list}
             key={`profile-videos-${columns}`}
-            data={activeTab === 'videos' && gridWidth > 0 ? ownVideos : []}
+            data={showsClips && gridWidth > 0 ? clips : []}
             numColumns={columns}
             keyExtractor={item => item.id}
             columnWrapperStyle={{ gap, marginBottom: gap }}
@@ -152,16 +159,16 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
                     <ProfileTheses posts={ownPosts} loading={loadingPosts} onDelete={handleDelete} />
                 </View>}
                 {activeTab === 'posts' && loadingPosts && <ActivityIndicator style={{ padding: 24 }} color={p.text} />}
-                {activeTab === 'saved' && <ProfileEmptyState tab="saved" onPress={() => router.push('/')} />}
-                {activeTab === 'videos' && !ownVideos.length && !loadingVideos && !fetchError &&
+                {activeTab === 'saved' && !clips.length && !loadingVideos && !fetchError && <ProfileEmptyState tab="saved" onPress={() => router.push('/')} />}
+                {activeTab === 'videos' && !clips.length && !loadingVideos && !fetchError &&
                     <ProfileEmptyState tab="videos" onPress={() => router.push('/create')} />}
             </>}
-            ListFooterComponent={activeTab === 'videos' ? <View style={{ paddingVertical: 16, gap: 12 }}>
+            ListFooterComponent={showsClips ? <View style={{ paddingVertical: 16, gap: 12 }}>
                 {loadingVideos && <ActivityIndicator color={p.text} />}
-                {fetchError && <View style={s.empty}><Text style={{ color: p.sub }}>Couldn’t load your clips.</Text>{action('Try again', () => { void refresh(); })}</View>}
+                {fetchError && <View style={s.empty}><Text style={{ color: p.sub }}>Couldn’t load {activeTab === 'saved' ? 'your saved clips' : 'your clips'}.</Text>{action('Try again', () => { void refresh(); })}</View>}
                 {hasMore && !loadingVideos && !fetchError && action('Load more clips', loadMore)}
             </View> : undefined}
-            onEndReached={() => { if (activeTab === 'videos' && !loadingVideos && hasMore && !fetchError) loadMore(); }}
+            onEndReached={() => { if (showsClips && !loadingVideos && hasMore && !fetchError) loadMore(); }}
             onEndReachedThreshold={0.5}
             contentContainerStyle={{ paddingBottom: 88 + insets.bottom }}
             showsVerticalScrollIndicator={false}

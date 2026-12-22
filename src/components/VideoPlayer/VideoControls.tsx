@@ -18,7 +18,6 @@ interface VideoControlsProps {
     onSeek: (value: number) => void;
     likes: number;
     comments: number;
-    saved: number;
     isLiked: boolean;
     isSaved: boolean;
     onLike: () => void;
@@ -38,7 +37,7 @@ const countFormat = new Intl.NumberFormat('en', { notation: 'compact', maximumFr
 
 export function VideoControls({
     attribution, companion, bottomPadding, title, hashtag, credit, flatBackground = false,
-    currentTime, duration, onSeek, likes, comments, saved,
+    currentTime, duration, onSeek, likes, comments,
     isLiked, isSaved, onLike, onComment, onSave, onComposeComment, onMore, onFullscreen,
 }: VideoControlsProps) {
     const [expanded, setExpanded] = useState(false);
@@ -98,8 +97,7 @@ export function VideoControls({
                         <Pressable accessibilityRole="button" accessibilityLabel={isSaved ? 'Unsave' : 'Save'}
                             accessibilityState={{ selected: isSaved }} style={styles.action} onPress={onSave}>
                             <Ionicons name="bookmark" size={23} color={isSaved ? '#D9E4FF' : '#FFF'} />
-                            <Text style={styles.actionLabel}>Save</Text>
-                            <Text style={styles.count}>{countFormat.format(saved)}</Text>
+                            <Text style={styles.actionLabel}>{isSaved ? 'Saved' : 'Save'}</Text>
                         </Pressable>
                         <Pressable accessibilityRole="button" accessibilityLabel="More options" style={styles.action} onPress={onMore}>
                             <Ionicons name="ellipsis-horizontal" size={23} color="#FFF" />

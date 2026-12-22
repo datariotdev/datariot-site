@@ -196,7 +196,7 @@ export function VideoPublisher({ reviewRequired = true }: { reviewRequired?: boo
                                 {previewError && <View style={s.previewFallback}><Feather name="video-off" size={24} color={p.sub} /><Text style={[font, s.help, { color: p.sub, textAlign: 'center' }]}>Preview unavailable. Select the original video again.</Text></View>}
                             </View>
                             <Text numberOfLines={2} style={[heading, s.previewTitle]}>{title || 'Your next good idea.'}</Text>
-                            <Text style={[font, s.help, { color: p.sub }]}>Full video · Original proportions · Up to 10 min / 140 MB</Text>
+                            <Text style={[font, s.help, { color: p.sub }]}>Full video · Original proportions · Up to 10 min / 50 MB</Text>
                         </View>
                         <LinearGradient colors={p.isDark ? ['#202C43', '#151D2D'] : ['#E2ECFF', '#F2F6FE']} style={s.reviewCard}>
                             <View style={s.reviewHeading}><OrvelisMark size={31} color={p.text} /><View style={{ flex: 1 }}><Text style={[font, s.eyebrow, { color: p.sub }]}>ORVELIS</Text><Text accessibilityLiveRegion="polite" style={[heading, s.sectionHeading]}>{statusTitle}</Text></View>{busy && <ActivityIndicator color={p.text} />}</View>

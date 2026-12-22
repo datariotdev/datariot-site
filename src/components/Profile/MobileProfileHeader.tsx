@@ -1,6 +1,7 @@
 import { LOGO_ICE, LOGO_INK, navigationColors } from '../Navigation/navigationColors';
 import React, { useEffect, useState } from 'react';
-import { View, Text, Image, Pressable, StyleSheet, Share, Platform, Alert, Modal, FlatList, ActivityIndicator } from 'react-native';
+import { View, Text, Image, Pressable, StyleSheet, Share, Platform, Modal, FlatList, ActivityIndicator } from 'react-native';
+import { notify } from '../../lib/utils/dialog';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -30,10 +31,10 @@ async function shareProfile(id: string) {
             else if (navigator.clipboard) {
                 await navigator.clipboard.writeText(url);
                 return 'Link copied';
-            } else Alert.alert('Profile link', url);
+            } else notify('Profile link', url);
         } else await Share.share({ message: url });
     } catch (error: any) {
-        if (error?.name !== 'AbortError') Alert.alert('Couldn’t share', 'Please try again.');
+        if (error?.name !== 'AbortError') notify('Couldn’t share', 'Please try again.');
     }
 }
 

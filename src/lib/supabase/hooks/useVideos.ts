@@ -2,7 +2,10 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../client';
 import { useAuth } from './useAuth';
 import { encodeVideoUrl } from '../../utils/url';
-import { isDatariotVideoUrl } from '../../utils/feed';
+import { feedSearchTerm, isDatariotVideoUrl } from '../../utils/feed';
+import { clipSeconds } from '../../utils/duration';
+import { embeddedCount, VIDEO_COUNTS } from '../../utils/engagement';
+import { videoTitle } from '../../utils/videoTitle';
 import { ANIMATED_SHORTS_CATEGORY, ANIMATED_SHORTS_ENABLED } from '../../constants/categories';
 
 export interface Video {
@@ -37,7 +40,7 @@ export interface Video {
     };
 }
 
-export type FeedType = 'trending' | 'following' | 'ai' | 'user' | 'search';
+export type FeedType = 'trending' | 'following' | 'ai' | 'user' | 'search' | 'saved';
 
 interface UseVideosProps {
     type: FeedType;
@@ -54,7 +57,9 @@ function getPlaybackUrl(video: { url?: string | null; s3_url?: string | null }) 
 }
 
 export function useVideos({ type, userId, videoId, searchQuery, hashtag, category, sort = 'recent' }: UseVideosProps) {
-    const { user } = useAuth();
+    const { user, loading: authLoading } = useAuth();
+    // The user object is replaced on every token refresh; only a different account should reload the feed.
+    const viewerId = user?.id;
     const [videos, setVideos] = useState<Video[]>([]);
     const [loading, setLoading] = useState(true);
     const [fetchError, setFetchError] = useState<string | null>(null);
@@ -62,42 +67,34 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
     const [error, setError] = useState<string | null>(null);
     const [page, setPage] = useState(0);
     const [hasMore, setHasMore] = useState(true);
-    // Ranked order for the main feed, fetched once per refresh and paged locally.
-    const rankedOrder = useRef<{ category: string; ids: string[] } | null>(null);
+    // Order of the ranked feed or of the saved list, fetched once per refresh and paged locally.
+    const listOrder = useRef<{ key: string; ids: string[] } | null>(null);
+    // Answers that belong to an earlier topic, search or account are dropped.
+    const generation = useRef(0);
+    const loadingMore = useRef(false);
+    const pending = useRef(new Set<string>());
 
-    const formatVideo = useCallback((video: any, profile?: any, isLiked: boolean = false): Video => {
+    const formatVideo = useCallback((video: any, profile: any, relations: { liked: boolean; saved: boolean; following: boolean }): Video => {
         const authorName = profile?.display_name || profile?.username || profile?.nickname || 'Unknown';
-
-        // Sanitize title: remove Russian strings and specific placeholders
-        let sanitizedTitle = video.title || '';
-        const isPlaceholder = !sanitizedTitle ||
-            sanitizedTitle.length <= 2 ||
-            sanitizedTitle.toLowerCase().includes('video') ||
-            sanitizedTitle.toLowerCase().includes('название') || // "Title" in Russian
-            /[а-яА-ЯёЁ]/.test(sanitizedTitle); // Detect any Cyrillic characters
-
-        const finalTitle = video.category === ANIMATED_SHORTS_CATEGORY
-            ? (sanitizedTitle.trim() || 'Animated Short')
-            : !isPlaceholder ? sanitizedTitle : `Orvelis ${video.category || 'Strategic'} Insight #${video.id.slice(0, 4)}`;
 
         return {
             id: video.id,
             videoUrl: encodeVideoUrl(getPlaybackUrl(video)) || '',
-            title: finalTitle,
+            title: videoTitle(video.title, video.category),
             description: video.description || '',
             author: authorName,
             authorId: video.user_id || '',
-            avatarUrl: profile?.avatar_url || 'https://i.pravatar.cc/150?u=' + video.user_id,
-            likes: video.likes_count || video.likes || 0,
-            comments: video.comments_count || video.comments || 0,
-            saved: video.saved_count || video.saved || 0,
+            avatarUrl: profile?.avatar_url || undefined,
+            likes: embeddedCount(video.stars),
+            comments: embeddedCount(video.replies),
+            saved: relations.saved ? 1 : 0,
             views: video.views_count || video.views || 0,
             shares: video.shares_count || video.shares || 0,
-            isLiked: isLiked,
-            isSaved: false,
-            isFollowing: false,
+            isLiked: relations.liked,
+            isSaved: relations.saved,
+            isFollowing: relations.following,
             thumbnailUrl: video.thumbnail_url || video.thumbnail || undefined,
-            duration: Number(video.duration) || undefined,
+            duration: clipSeconds(video.duration),
             analysisExpiresAt: video.orvelis_clip_badges?.expires_at,
             category: video.category || null,
             // The feed order already reflects each viewer's interests; no invented match scores.
@@ -112,30 +109,48 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
             setRefreshing(false);
             return;
         }
+        const token = pageNum === 0 ? ++generation.current : generation.current;
+        const isCurrent = () => token === generation.current;
+        if ((type === 'user' && !userId) || (type === 'saved' && !viewerId)) {
+            setVideos([]);
+            setHasMore(false);
+            setLoading(false);
+            setRefreshing(false);
+            return;
+        }
         try {
             setFetchError(null);
+            setError(null);
             if (!isRefresh) setLoading(true);
-            setFetchError(null);
 
-            const select = '*,orvelis_clip_badges(expires_at)';
+            const select = `*,orvelis_clip_badges(expires_at),${VIDEO_COUNTS}`;
             const ranked = type === 'trending' && !userId && !videoId && !searchQuery && !hashtag && sort === 'recent';
-            const rankKey = category || '';
-            if (ranked && (pageNum === 0 || rankedOrder.current?.category !== rankKey)) {
-                // Order the main feed by watch time, finishes, skips, likes, saves and the viewer's interests.
-                const { data: rankData, error: rankError } = await supabase.rpc('ranked_video_feed', { p_category: category ?? null });
-                if (rankError) console.warn('[useVideos] Ranking unavailable, showing newest first:', rankError.message);
-                const ids = (rankData as { video_id: string; rank_index: number }[] | null ?? [])
-                    .slice()
-                    .sort((a, b) => a.rank_index - b.rank_index)
-                    .map(row => row.video_id);
-                rankedOrder.current = { category: rankKey, ids };
+            const orderKey = ranked ? `ranked:${category || ''}` : type === 'saved' ? `saved:${viewerId}` : null;
+            if (orderKey && (pageNum === 0 || listOrder.current?.key !== orderKey)) {
+                let ids: string[];
+                if (ranked) {
+                    // Order the main feed by watch time, finishes, skips, likes, saves and the viewer's interests.
+                    const { data: rankData, error: rankError } = await supabase.rpc('ranked_video_feed', { p_category: category ?? null });
+                    if (rankError) console.warn('[useVideos] Ranking unavailable, showing newest first:', rankError.message);
+                    ids = (rankData as { video_id: string; rank_index: number }[] | null ?? [])
+                        .slice()
+                        .sort((a, b) => a.rank_index - b.rank_index)
+                        .map(row => row.video_id);
+                } else {
+                    const { data: savedRows, error: savedError } = await supabase.from('save_actions')
+                        .select('video_id').eq('user_id', viewerId).order('created_at', { ascending: false });
+                    if (savedError) throw savedError;
+                    ids = (savedRows ?? []).map((row: any) => row.video_id);
+                }
+                if (!isCurrent()) return;
+                listOrder.current = { key: orderKey, ids };
             }
-            const order = ranked ? rankedOrder.current?.ids ?? [] : [];
+            const order = orderKey ? listOrder.current?.ids ?? [] : [];
 
             let videoData: any[] | null;
             let videoError: unknown;
             let more: boolean;
-            if (order.length > 0) {
+            if (order.length > 0 || type === 'saved') {
                 const pageIds = order.slice(pageNum * 12, (pageNum + 1) * 12);
                 const position = new Map(pageIds.map((id, index) => [id, index]));
                 const result = pageIds.length > 0
@@ -151,7 +166,7 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
                     .select(select);
 
                 if (sort === 'popular') {
-                    query = query.order('likes', { ascending: false });
+                    query = query.order('views_count', { ascending: false, nullsFirst: false });
                 } else {
                     query = query.order('created_at', { ascending: false });
                 }
@@ -161,10 +176,11 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
                 }
                 if (videoId) query = query.eq('id', videoId);
 
+                const searchTerm = feedSearchTerm(searchQuery || '');
                 if (hashtag) {
-                    query = query.textSearch('description', `'${hashtag}'`);
-                } else if (searchQuery) {
-                    query = query.or(`title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`);
+                    query = query.textSearch('description', `'${hashtag.replace(/[^\p{L}\p{N}_-]/gu, '')}'`);
+                } else if (searchTerm) {
+                    query = query.or(`title.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%`);
                 }
 
                 if (category) {
@@ -180,13 +196,14 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
                 more = (result.data?.length ?? 0) === 12;
             }
 
+            if (!isCurrent()) return;
             if (videoError) throw videoError;
             if (!videoData) {
                 if (isRefresh) setVideos([]);
                 return;
             }
 
-            // 2. Parallelize dependent fetches (Profiles and Likes)
+            // 2. Parallelize dependent fetches: authors and the viewer's own likes, saves and follows
             const userIds = [...new Set(videoData.map((v: any) => v.user_id).filter(Boolean))];
             const videoIds = videoData.map((v: any) => v.id);
 
@@ -210,22 +227,14 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
                 return {};
             })();
 
-            const fetchLikesPromise = (async () => {
-                if (user && videoData.length > 0) {
-                    const { data: likeData } = await supabase
-                        .from('likes')
-                        .select('video_id')
-                        .eq('user_id', user.id)
-                        .in('video_id', videoIds);
-
-                    const likedSet = new Set<string>();
-                    if (likeData) {
-                        likeData.forEach((l: any) => likedSet.add(l.video_id));
-                    }
-                    return likedSet;
-                }
-                return new Set<string>();
-            })();
+            const ownRows = async (table: string, column: string, owner: string, ids: string[]) => {
+                if (!viewerId || !ids.length) return new Set<string>();
+                const { data: rows, error: rowsError } = await supabase.from(table)
+                    .select(column).eq(owner, viewerId).in(column, ids);
+                // The clips matter more than their marks: never fail the feed over these.
+                if (rowsError) console.warn(`[useVideos] Couldn’t read own ${table}:`, rowsError.message);
+                return new Set<string>((rows ?? []).map((row: any) => row[column]));
+            };
 
             // Fetch Logic Stats (Who's Winning) for these videos
             const fetchLogicStatsPromise = (async () => {
@@ -276,11 +285,14 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
                 return finalMap;
             })();
 
-            const [profilesMap, likedVideoIds, videoLogicMap] = await Promise.all([
+            const [profilesMap, liked, saved, followed, videoLogicMap] = await Promise.all([
                 fetchProfilesPromise,
-                fetchLikesPromise,
+                ownRows('likes', 'video_id', 'user_id', videoIds),
+                ownRows('save_actions', 'video_id', 'user_id', videoIds),
+                ownRows('follows', 'following_id', 'follower_id', userIds),
                 fetchLogicStatsPromise
             ]);
+            if (!isCurrent()) return;
 
             // 4. Format videos - filter for "real" user-uploaded content
             const placeholderPatterns = [
@@ -294,7 +306,9 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
 
             const formattedVideos = videoData
                 .map((v: any) => {
-                    const formatted = formatVideo(v, profilesMap[v.user_id], likedVideoIds.has(v.id));
+                    const formatted = formatVideo(v, profilesMap[v.user_id], {
+                        liked: liked.has(v.id), saved: saved.has(v.id), following: followed.has(v.user_id),
+                    });
                     const videoUrl = getPlaybackUrl(v);
                     if (videoUrl && videoLogicMap[videoUrl]) {
                         formatted.logicStats = videoLogicMap[videoUrl];
@@ -319,11 +333,6 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
                     return !v.videoUrl.includes('placeholder');
                 });
 
-            // console.log('Formatted and filtered videos:', formattedVideos.length);
-            if (formattedVideos.length > 0) {
-                console.log('[useVideos] Fetched URLs:', formattedVideos.map((v: Video) => v.videoUrl));
-            }
-
             if (isRefresh) {
                 setVideos(formattedVideos);
             } else {
@@ -336,35 +345,41 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
 
             setHasMore(more);
         } catch (err: any) {
+            if (!isCurrent()) return;
             console.error('Error fetching videos:', err);
             const msg = err instanceof Error ? err.message : (err?.message || 'Failed to load videos');
             setError(msg);
             setFetchError(msg);
         } finally {
-            setLoading(false);
-            setRefreshing(false);
+            if (isCurrent()) {
+                loadingMore.current = false;
+                setLoading(false);
+                setRefreshing(false);
+            }
         }
-    }, [type, userId, videoId, searchQuery, hashtag, category, user, formatVideo, sort]);
+    }, [type, userId, videoId, searchQuery, hashtag, category, viewerId, formatVideo, sort]);
 
-    const prevFilterRef = useRef({ category, type, searchQuery, hashtag });
+    // Saved clips need the account; until it is known they are still loading, not empty.
+    const waitingForAccount = type === 'saved' && !viewerId && authLoading;
+    const filter = JSON.stringify([type, userId, videoId, searchQuery, hashtag, category, sort]);
+    const prevFilterRef = useRef(filter);
     useEffect(() => {
-        const filterChanged =
-            prevFilterRef.current.category !== category ||
-            prevFilterRef.current.type !== type ||
-            prevFilterRef.current.searchQuery !== searchQuery ||
-            prevFilterRef.current.hashtag !== hashtag;
-        prevFilterRef.current = { category, type, searchQuery, hashtag };
+        const filterChanged = prevFilterRef.current !== filter;
+        prevFilterRef.current = filter;
+        loadingMore.current = false;
 
         setPage(0);
         if (filterChanged) {
             setVideos([]);
             setLoading(true);
         }
-        fetchVideos(0, !filterChanged);
-    }, [type, userId, videoId, searchQuery, hashtag, category, user, fetchVideos]);
+        if (!waitingForAccount) fetchVideos(0, !filterChanged);
+        return () => { generation.current++; };
+    }, [filter, fetchVideos, waitingForAccount]);
 
     const loadMore = () => {
-        if (!loading && !refreshing && !fetchError && hasMore) {
+        if (!loading && !refreshing && !fetchError && hasMore && !loadingMore.current) {
+            loadingMore.current = true;
             const nextPage = page + 1;
             setPage(nextPage);
             fetchVideos(nextPage);
@@ -373,97 +388,59 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
 
     const refresh = () => {
         setRefreshing(true);
+        loadingMore.current = false;
         setPage(0);
         fetchVideos(0, true);
     };
 
-    const toggleLike = async (videoId: string) => {
-        if (!user) return;
-
-        const videoIndex = videos.findIndex(v => v.id === videoId);
-        if (videoIndex === -1) return;
-
-        const video = videos[videoIndex];
-        const wasLiked = video.isLiked;
-
-        // Optimistic update
-        const updatedVideos = [...videos];
-        updatedVideos[videoIndex] = {
-            ...video,
-            isLiked: !wasLiked,
-            likes: wasLiked ? Math.max(0, video.likes - 1) : video.likes + 1
-        };
-        setVideos(updatedVideos);
-
+    /** Shows the change at once and takes it back if the server refuses it. Supabase reports errors, it does not throw. */
+    const optimistic = async (key: string, apply: (undo: boolean) => void, save: () => PromiseLike<{ error: unknown }>) => {
+        if (pending.current.has(key)) return;
+        pending.current.add(key);
+        apply(false);
         try {
-            if (!supabase) return;
-            if (wasLiked) {
-                await supabase
-                    .from('likes')
-                    .delete()
-                    .eq('user_id', user.id)
-                    .eq('video_id', videoId);
-            } else {
-                await supabase
-                    .from('likes')
-                    .insert({ user_id: user.id, video_id: videoId });
-            }
-        } catch (error) {
-            console.error('Error toggling like:', error);
-            // Revert on error
-            setVideos(videos);
+            const result = await save();
+            if (result.error) throw result.error;
+        } catch (err) {
+            console.warn('[useVideos] Change was not saved:', key.split(':')[0], err);
+            apply(true);
+        } finally {
+            pending.current.delete(key);
         }
+    };
+
+    const toggleLike = async (videoId: string) => {
+        const wasLiked = videos.find(v => v.id === videoId)?.isLiked;
+        if (!viewerId || !supabase || wasLiked === undefined) return;
+        await optimistic(`like:${videoId}`, undo => {
+            const liked = undo ? wasLiked : !wasLiked;
+            setVideos(prev => prev.map(v => v.id === videoId && v.isLiked !== liked
+                ? { ...v, isLiked: liked, likes: Math.max(0, v.likes + (liked ? 1 : -1)) } : v));
+        }, () => wasLiked
+            ? supabase.from('likes').delete().eq('user_id', viewerId).eq('video_id', videoId)
+            : supabase.from('likes').insert({ user_id: viewerId, video_id: videoId }));
     };
 
     const toggleFollow = async (userIdToFollow: string) => {
-        if (!user || user.id === userIdToFollow) return;
-
-        const isFollowing = videos.some(v => v.authorId === userIdToFollow && v.isFollowing);
-
-        // Optimistic update for all videos by this author
-        setVideos(prev => prev.map(v =>
-            v.authorId === userIdToFollow ? { ...v, isFollowing: !isFollowing } : v
-        ));
-
-        try {
-            if (!supabase) return;
-            if (isFollowing) {
-                await supabase
-                    .from('follows')
-                    .delete()
-                    .eq('follower_id', user.id)
-                    .eq('following_id', userIdToFollow);
-            } else {
-                await supabase
-                    .from('follows')
-                    .insert({ follower_id: user.id, following_id: userIdToFollow });
-            }
-        } catch (error) {
-            console.error('Error toggling follow:', error);
-            // Revert (harder to revert nested state, maybe just re-fetch or use a more robust state manager)
-        }
+        if (!viewerId || !supabase || viewerId === userIdToFollow) return;
+        const wasFollowing = videos.some(v => v.authorId === userIdToFollow && v.isFollowing);
+        await optimistic(`follow:${userIdToFollow}`, undo => {
+            const following = undo ? wasFollowing : !wasFollowing;
+            setVideos(prev => prev.map(v => v.authorId === userIdToFollow ? { ...v, isFollowing: following } : v));
+        }, () => wasFollowing
+            ? supabase.from('follows').delete().eq('follower_id', viewerId).eq('following_id', userIdToFollow)
+            : supabase.from('follows').insert({ follower_id: viewerId, following_id: userIdToFollow }));
     };
 
     const toggleSave = async (videoId: string) => {
-        if (!user || !supabase) return;
-        const current = videos.find(v => v.id === videoId);
-        if (!current) return;
-        const wasSaved = current.isSaved;
-        setVideos(prev => prev.map(v => v.id === videoId
-            ? { ...v, isSaved: !wasSaved, saved: !wasSaved ? v.saved + 1 : Math.max(0, v.saved - 1) }
-            : v));
-        try {
-            if (wasSaved) {
-                await supabase.from('save_actions').delete().eq('user_id', user.id).eq('video_id', videoId);
-            } else {
-                await supabase.from('save_actions').insert({ user_id: user.id, video_id: videoId });
-            }
-        } catch (err) {
-            console.error('Error toggling save:', err);
-            setVideos(prev => prev.map(v => v.id === videoId
-                ? { ...v, isSaved: wasSaved, saved: wasSaved ? v.saved + 1 : Math.max(0, v.saved - 1) }
-                : v));
-        }
+        const wasSaved = videos.find(v => v.id === videoId)?.isSaved;
+        if (!viewerId || !supabase || wasSaved === undefined) return;
+        await optimistic(`save:${videoId}`, undo => {
+            const saved = undo ? wasSaved : !wasSaved;
+            setVideos(prev => prev.map(v => v.id === videoId ? { ...v, isSaved: saved, saved: saved ? 1 : 0 } : v));
+        }, () => wasSaved
+            ? supabase.from('save_actions').delete().eq('user_id', viewerId).eq('video_id', videoId)
+            : supabase.from('save_actions').insert({ user_id: viewerId, video_id: videoId }));
     };
 
     return {

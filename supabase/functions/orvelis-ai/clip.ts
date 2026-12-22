@@ -44,10 +44,9 @@ export async function accessibleClip(videoId: string, authorization: string): Pr
   if (!response.ok) throw new ClipError('CLIP_UNAVAILABLE', 404);
   const clip = (await response.json())[0];
   if (!clip) throw new ClipError('CLIP_UNAVAILABLE', 404);
-  // Datariot is a private beta, so no video is readable by a logged-out visitor and an anonymous
-  // check would refuse every clip. The member's own read above already applies the beta gate and
-  // the paused categories, and every member sees the same videos. Media privacy is enforced in
-  // mediaPart: only public storage and allowlisted public hosts are sent to Gemini, never signed URLs.
+  // The viewer's own read above already hides archived clips and paused categories, and everyone who
+  // can read a clip sees the same video. Media privacy is enforced in mediaPart: only public storage
+  // and allowlisted public hosts are sent to Gemini, never private buckets or signed URLs.
   return clip;
 }
 export function trustedMedia(value: string, base: string): URL | undefined {

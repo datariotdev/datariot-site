@@ -10,13 +10,17 @@ const MAX_STEP_SECONDS = 1.5;
 const FLUSH_EVERY_MS = 15_000;
 
 function send(video: string, surface: WatchSurface, watchMs: number, durationMs: number, sections: number) {
-    if (!supabase) return Promise.resolve();
-    return Promise.resolve(supabase.rpc('record_video_sample', {
-        p_video: video, p_surface: surface, p_watch_ms: watchMs, p_duration_ms: durationMs, p_sections: sections,
-    })).then(() => undefined, () => undefined);
+    const client = supabase;
+    if (!client) return Promise.resolve();
+    // Guests have nothing to record: the server refuses them, so do not ask.
+    return Promise.resolve(client.auth.getSession())
+        .then(({ data }) => data.session ? client.rpc('record_video_sample', {
+            p_video: video, p_surface: surface, p_watch_ms: watchMs, p_duration_ms: durationMs, p_sections: sections,
+        }) : undefined)
+        .then(() => undefined, () => undefined);
 }
 
-/** One continuous viewing of one clip. Signed-out viewers are ignored by the server. */
+/** One continuous viewing of one clip. Signed-out viewers are not recorded. */
 class WatchSession {
     private watchedMs = 0;
     private sections = 0;

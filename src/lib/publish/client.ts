@@ -11,7 +11,8 @@ export interface UploadReview {
     id: string; decision: 'approved' | 'rejected' | 'review'; reason: string;
     summary: string; suggestedTitle: string; suggestedCaption: string; duration: number;
 }
-export const MAX_UPLOAD_BYTES = 140_000_000;
+/** Storage refuses larger files (project-wide 50 MB limit), so say so before the upload starts. */
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 export async function readVideoFile(uri: string): Promise<{ body: Blob | ArrayBuffer; mime: string; ext: string }> {
     let body: Blob | ArrayBuffer;
     let mime = 'video/mp4';
@@ -20,10 +21,10 @@ export async function readVideoFile(uri: string): Promise<{ body: Blob | ArrayBu
         if (!response.ok) throw new Error('Could not read this video. Select the file again.');
         body = await response.blob();
         mime = body.type.split(';')[0] || mime;
-        if (body.size > MAX_UPLOAD_BYTES || !body.size) throw new Error('Choose a video smaller than 140 MB.');
+        if (body.size > MAX_UPLOAD_BYTES || !body.size) throw new Error('Choose a video smaller than 50 MB.');
     } else {
         const info = await FileSystem.getInfoAsync(uri);
-        if (!info.exists || !info.size || info.size > MAX_UPLOAD_BYTES) throw new Error('Choose a video smaller than 140 MB.');
+        if (!info.exists || !info.size || info.size > MAX_UPLOAD_BYTES) throw new Error('Choose a video smaller than 50 MB.');
         if (/\.mov$/i.test(uri)) mime = 'video/quicktime';
         if (/\.webm$/i.test(uri)) mime = 'video/webm';
         body = decode(await FileSystem.readAsStringAsync(uri, { encoding: 'base64' }));
@@ -48,7 +49,7 @@ export async function uploadAction(body: Record<string, unknown>) {
             REVIEW_REQUIRED: 'Run the Orvelis check before publishing.',
             SIGN_IN_REQUIRED: 'Sign in to publish your video.',
             INVALID_REQUEST: 'Check your title, topic and source links.',
-            MEDIA_UNSUPPORTED: 'Use a readable MP4, MOV or WebM video under 140 MB.',
+            MEDIA_UNSUPPORTED: 'Use a readable MP4, MOV or WebM video under 50 MB.',
             MEDIA_PROCESSING: 'The video is still processing. Try the check again shortly.',
         };
         throw new Error(messages[detail?.error] || 'Orvelis could not finish the check. Your video has not been published. Try again.');

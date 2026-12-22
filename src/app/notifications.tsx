@@ -1,9 +1,10 @@
 /** @jsxImportSource react */
 import React, { useCallback, useState } from 'react';
 import {
-    ActivityIndicator, Alert, Image, Platform, Pressable, RefreshControl,
+    ActivityIndicator, Image, Platform, Pressable, RefreshControl,
     ScrollView, StyleSheet, Text, View,
 } from 'react-native';
+import { notify } from '../lib/utils/dialog';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from '../components/UI/SafeAreaView';
@@ -142,7 +143,7 @@ export default function NotificationsScreen() {
     const openNotification = async (item: ActivityNotification) => {
         const target = notificationTarget(item);
         if (!target) {
-            Alert.alert('Content unavailable', 'This content or account is no longer available.');
+            notify('Content unavailable', 'This content or account is no longer available.');
             await activity.markRead(item.id);
             return;
         }

@@ -1,9 +1,12 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, FlatList, TextInput, KeyboardAvoidingView, Platform, Pressable, ActivityIndicator, Image, Alert, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TextInput, KeyboardAvoidingView, Platform, Pressable, ActivityIndicator, Image, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter, Stack, useFocusEffect } from 'expo-router';
 import { useAuth } from '@lib/supabase/hooks/useAuth';
+import { useMemberAction } from '@lib/supabase/hooks/useMemberAction';
 import { supabase } from '@lib/supabase/client';
+import { confirmAction, notify } from '@lib/utils/dialog';
+import { embeddedCount, POST_COUNTS } from '@lib/utils/engagement';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DebateCard } from '@components/Debate/DebateCard';
 import { BalanceMeter, balanceVerdict } from '@components/Debate/BalanceMeter';
@@ -48,8 +51,9 @@ export default function DebateThreadScreen() {
     const [loadingPost, setLoadingPost] = useState(true);
     const [deleting, setDeleting] = useState(false);
 
-    const { argumentsList, loading, posting, fetchArguments, postArgument, toggleVoteArgument, deleteArgument } = useDebateArguments(id as string);
+    const { argumentsList, loading, posting, error: argumentError, fetchArguments, postArgument, toggleVoteArgument, deleteArgument } = useDebateArguments(id as string);
 
+    const asMember = useMemberAction();
     const [newArgument, setNewArgument] = useState('');
     const [selectedSide, setSelectedSide] = useState<'FOR' | 'AGAINST' | null>(null);
     const [replyingTo, setReplyingTo] = useState<Argument | null>(null);
@@ -58,16 +62,11 @@ export default function DebateThreadScreen() {
     const handleLikePost = async () => {
         if (!user || !post) return;
         const wasLiked = post.isLiked;
-        setPost({ ...post, isLiked: !wasLiked, likes: wasLiked ? post.likes - 1 : post.likes + 1 });
-        try {
-            if (wasLiked) {
-                await supabase.from('post_likes').delete().eq('user_id', user.id).eq('post_id', post.id);
-            } else {
-                await supabase.from('post_likes').insert({ user_id: user.id, post_id: post.id });
-            }
-        } catch {
-            setPost({ ...post }); // revert
-        }
+        setPost({ ...post, isLiked: !wasLiked, likes: Math.max(0, post.likes + (wasLiked ? -1 : 1)) });
+        const { error } = wasLiked
+            ? await supabase.from('post_likes').delete().eq('user_id', user.id).eq('post_id', post.id)
+            : await supabase.from('post_likes').insert({ user_id: user.id, post_id: post.id });
+        if (error) setPost(post); // Take it back if the server refused
     };
 
     useFocusEffect(
@@ -84,9 +83,9 @@ export default function DebateThreadScreen() {
         try {
             const { data: p, error } = await supabase
                 .from('posts')
-                .select('*')
+                .select(`*,${POST_COUNTS}`)
                 .eq('id', id)
-                .single();
+                .maybeSingle();
 
             if (error) throw error;
             if (p) {
@@ -96,12 +95,12 @@ export default function DebateThreadScreen() {
                         .from('profiles')
                         .select('id, username, display_name, avatar_url')
                         .eq('id', p.user_id)
-                        .single();
+                        .maybeSingle();
                     if (profileData) profile = profileData;
                 }
 
 
-                let likes = p.likes_count || 0;
+                const likes = embeddedCount(p.stars);
                 let isLiked = false;
                 if (user) {
                     const { data: l } = await supabase.from('post_likes').select('id').eq('user_id', user.id).eq('post_id', id);
@@ -116,8 +115,9 @@ export default function DebateThreadScreen() {
                         (user?.id === p.user_id ? (user?.user_metadata?.display_name || user?.user_metadata?.username || user?.email?.split('@')[0]) : 'User'),
                     authorAvatar: profile.avatar_url,
                     content: p.content,
+                    imageUrl: p.image_url || undefined,
                     likes,
-                    comments: p.comments_count || 0,
+                    comments: embeddedCount(p.replies),
                     isLiked,
                     createdAt: p.created_at,
                     timestamp: '' // Not strict needed here
@@ -132,7 +132,8 @@ export default function DebateThreadScreen() {
 
     const handlePostArgument = async () => {
         if (!selectedSide || !newArgument.trim()) return;
-        await postArgument(newArgument, selectedSide);
+        // Keep the text when it could not be posted.
+        if (!await postArgument(newArgument, selectedSide)) return;
         setNewArgument('');
         setSelectedSide(null);
         setReplyingTo(null);
@@ -149,23 +150,18 @@ export default function DebateThreadScreen() {
         try {
             const { error } = await supabase.from('posts').delete().eq('id', post.id);
             if (error) throw error;
-            router.back();
+            if (router.canGoBack()) router.back();
+            else router.replace('/profile');
         } catch (err) {
             console.error(err);
+            notify('Couldn’t delete the thesis', 'Please try again.');
         } finally {
             setDeleting(false);
         }
     };
 
     const confirmDeletePost = () => {
-        Alert.alert(
-            "Delete Thesis",
-            "Are you sure you want to delete this debate thread? This action cannot be undone.",
-            [
-                { text: "Cancel", style: "cancel" },
-                { text: "Delete", style: "destructive", onPress: handleDeletePost }
-            ]
-        );
+        confirmAction('Delete thesis?', 'The thesis and its arguments will be removed. This cannot be undone.', 'Delete', () => { void handleDeletePost(); });
     };
 
     const stats = useMemo(() => {
@@ -212,10 +208,7 @@ export default function DebateThreadScreen() {
                         <View style={{ flex: 1 }} />
                         {user && item.authorId === user.id && (
                             <Pressable accessibilityRole="button" accessibilityLabel="Delete argument"
-                                onPress={() => Alert.alert('Delete argument', 'Are you sure you want to delete your argument?', [
-                                    { text: 'Cancel', style: 'cancel' },
-                                    { text: 'Delete', style: 'destructive', onPress: () => deleteArgument(item.id) },
-                                ])}
+                                onPress={() => confirmAction('Delete argument?', 'This cannot be undone.', 'Delete', () => { void deleteArgument(item.id); })}
                                 style={({ pressed }) => [styles.argDeleteBtn, pressed && { backgroundColor: p.soft }]}>
                                 <TechIcon name="trash" size={15} color={p.faint} />
                             </Pressable>
@@ -242,11 +235,11 @@ export default function DebateThreadScreen() {
                     </View>
 
                     <View style={[styles.argFooter, { borderTopColor: p.border }]}>
-                        <VoteButton isVoted={item.isVoted} score={item.strength} onPress={() => toggleVoteArgument(item.id)} />
+                        <VoteButton isVoted={item.isVoted} score={item.strength} onPress={() => asMember(() => { void toggleVoteArgument(item.id); })} />
                         <View style={styles.pips} accessibilityLabel={`Strength ${pips} of 5`}>
                             {Array.from({ length: 5 }, (_, i) => <View key={i} style={[styles.pip, { backgroundColor: i < pips ? (isFor ? ink : p.sub) : p.soft }]} />)}
                         </View>
-                        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.chip, { marginLeft: 'auto' }, pressed && { opacity: 0.6 }]} onPress={() => handleReply(item)}>
+                        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.chip, { marginLeft: 'auto' }, pressed && { opacity: 0.6 }]} onPress={() => asMember(() => handleReply(item))}>
                             <TechIcon name="reply" size={15} color={p.sub} />
                             <Text style={[styles.chipText, { color: p.sub, fontFamily: p.fonts.medium }]}>Counter</Text>
                         </Pressable>
@@ -292,7 +285,7 @@ export default function DebateThreadScreen() {
         </View>
     );
 
-    const empty = !loading ? (
+    const empty = !loading && post ? (
         <View style={[styles.empty, { borderColor: p.faint }]}>
             <TechIcon name="reply" size={22} color={p.faint} />
             <Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 15 }}>No arguments yet</Text>
@@ -310,7 +303,7 @@ export default function DebateThreadScreen() {
             <Stack.Screen options={{ headerShown: false }} />
 
             <View style={[styles.header, { paddingTop: insets.top + 6, borderBottomColor: p.border }]}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()}
+                <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.canGoBack() ? router.back() : router.replace('/')}
                     style={({ pressed }) => [styles.iconButton, { marginLeft: -8 }, pressed && { backgroundColor: p.soft }]}>
                     <TechIcon name="back" size={22} color={p.text} />
                 </Pressable>
@@ -320,7 +313,7 @@ export default function DebateThreadScreen() {
                 </View>
                 {post ? (
                     <Pressable accessibilityRole="button" accessibilityLabel={post.isLiked ? 'Unlike thesis' : 'Like thesis'} accessibilityState={{ selected: post.isLiked }}
-                        onPress={handleLikePost}
+                        onPress={() => asMember(() => { void handleLikePost(); })}
                         style={({ pressed }) => [styles.likeButton, { borderColor: post.isLiked ? ink : p.border, backgroundColor: post.isLiked ? p.soft : 'transparent' }, pressed && { opacity: 0.6 }]}>
                         <TechIcon name="spark" size={15} color={post.isLiked ? ink : p.sub} filled />
                         <Text style={{ color: post.isLiked ? ink : p.sub, fontFamily: p.fonts.semibold, fontSize: 13 }}>{post.likes}</Text>
@@ -338,8 +331,9 @@ export default function DebateThreadScreen() {
                 ListEmptyComponent={empty}
             />
 
-            <View style={[styles.dock, { backgroundColor: p.bg, borderTopColor: p.border, paddingBottom: 12 + insets.bottom }]}>
+            {(post || loadingPost) && <View style={[styles.dock, { backgroundColor: p.bg, borderTopColor: p.border, paddingBottom: 12 + insets.bottom }]}>
                 <View style={styles.dockInner}>
+                    {!!argumentError && <Text accessibilityRole="alert" style={{ color: p.danger, fontFamily: p.fonts.medium, fontSize: 13, marginBottom: 8 }}>{argumentError}</Text>}
                     {selectedSide === null ? (
                         <>
                             <View style={[styles.between, { marginBottom: 10 }]}>
@@ -347,13 +341,13 @@ export default function DebateThreadScreen() {
                                 {argumentsList.length > 0 && <Text style={[styles.meta, { color: p.faint }]}>{balanceVerdict(stats.forPercentage)}</Text>}
                             </View>
                             <View style={styles.stanceButtons}>
-                                <Pressable accessibilityRole="button" accessibilityLabel="Argue for" onPress={() => setSelectedSide('FOR')}
+                                <Pressable accessibilityRole="button" accessibilityLabel="Argue for" onPress={() => asMember(() => setSelectedSide('FOR'))}
                                     style={({ pressed }) => [styles.stanceBtn, { backgroundColor: ink }, pressed && { opacity: 0.8 }]}>
                                     <TechIcon name="check" size={17} color={onInk} strokeWidth={2} />
                                     <Text style={[styles.stanceText, { color: onInk, fontFamily: p.fonts.semibold }]}>Argue for</Text>
                                     {stats.forCount > 0 && <Text style={[styles.meta, { color: onInk, opacity: 0.6 }]}>{stats.forCount}</Text>}
                                 </Pressable>
-                                <Pressable accessibilityRole="button" accessibilityLabel="Argue against" onPress={() => setSelectedSide('AGAINST')}
+                                <Pressable accessibilityRole="button" accessibilityLabel="Argue against" onPress={() => asMember(() => setSelectedSide('AGAINST'))}
                                     style={({ pressed }) => [styles.stanceBtn, { backgroundColor: p.soft }, pressed && { opacity: 0.7 }]}>
                                     <TechIcon name="close" size={17} color={p.text} strokeWidth={2} />
                                     <Text style={[styles.stanceText, { color: p.text, fontFamily: p.fonts.semibold }]}>Argue against</Text>
@@ -364,7 +358,7 @@ export default function DebateThreadScreen() {
                                 <TechIcon name="clip" size={16} color={p.sub} />
                                 <Text style={{ color: p.sub, fontFamily: p.fonts.regular, fontSize: 13 }}>{narrow ? 'Video:' : 'Answer with a video:'}</Text>
                                 {(['FOR', 'AGAINST'] as const).map(side => (
-                                    <Pressable key={side} accessibilityRole="button" accessibilityLabel={`Video ${side.toLowerCase()}`} onPress={() => openVideo(side)}
+                                    <Pressable key={side} accessibilityRole="button" accessibilityLabel={`Video ${side.toLowerCase()}`} onPress={() => asMember(() => openVideo(side))}
                                         style={({ pressed }) => [styles.videoLink, { borderColor: p.border }, pressed && { backgroundColor: p.soft }]}>
                                         <View style={[styles.dot, { backgroundColor: sideColor(side) }]} />
                                         <Text style={{ color: p.text, fontFamily: p.fonts.medium, fontSize: 13 }}>{side === 'FOR' ? 'For' : 'Against'}</Text>
@@ -416,7 +410,7 @@ export default function DebateThreadScreen() {
                         </>
                     )}
                 </View>
-            </View>
+            </View>}
         </KeyboardAvoidingView>
     );
 }

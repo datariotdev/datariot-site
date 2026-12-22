@@ -377,7 +377,6 @@ function FullScreenVideoItem({
                 onSeek={handleSeek}
                 likes={item.likes}
                 comments={item.comments}
-                saved={item.saved}
                 isLiked={item.isLiked}
                 isSaved={item.isSaved}
                 onLike={onLike}

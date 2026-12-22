@@ -23,7 +23,7 @@ export function WelcomeScreen() {
     }, [attempt]);
     const { width, height } = useWindowDimensions();
     const wide = width >= 900;
-    const col = useRef<View>(null);
+    const col = useRef<React.ComponentRef<typeof View>>(null);
     const [stageEnd, setStageEnd] = useState(height * 0.5);
     const measure = () => col.current?.measureInWindow((_x, y) => { if (y > 0) setStageEnd(y); });
     const c = p.isDark

@@ -124,7 +124,7 @@ function ThemedAppContent() {
                     <SystemBarsSync />
                     <Stack
                         screenLayout={({ children, route }) => (
-                            <ScreenFrame fullWidth={route.name === 'invite' || route.name === 'welcome' || route.name === '(tabs)' || route.name === 'profile' || route.name === 'editor' || route.name === 'publish' || route.name === 'business' || route.name === 'notifications' || route.name === 'edit-profile' || route.name.startsWith('user/') || route.name.startsWith('insights/')}>
+                            <ScreenFrame fullWidth={route.name === 'invite' || route.name === 'welcome' || route.name === '(tabs)' || route.name === 'editor' || route.name === 'publish' || route.name === 'business' || route.name === 'notifications' || route.name === 'edit-profile' || route.name.startsWith('user/') || route.name.startsWith('insights/')}>
                                 {children}
                             </ScreenFrame>
                         )}
@@ -137,7 +137,6 @@ function ThemedAppContent() {
                         <Stack.Screen name="editor" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
                         <Stack.Screen name="notifications" options={{ headerShown: false }} />
                         <Stack.Screen name="video-player" options={{ headerShown: false }} />
-                        <Stack.Screen name="profile" options={{ headerShown: false }} />
                         <Stack.Screen name="edit-profile" options={{ headerShown: false }} />
                         <Stack.Screen name="invite" options={{ headerShown: false }} />
                         <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />

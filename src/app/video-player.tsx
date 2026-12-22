@@ -3,6 +3,7 @@ import React from 'react';
 import { View, StyleSheet, ActivityIndicator, Text, Pressable, StatusBar } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack, useIsFocused } from 'expo-router';
 import { useVideos, FeedType } from '@lib/supabase/hooks/useVideos';
+import { useMemberAction } from '@lib/supabase/hooks/useMemberAction';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePalette } from '../design-system/palette';
@@ -39,10 +40,14 @@ export default function VideoPlayerScreen() {
             }
     );
 
+    const asMember = useMemberAction();
+
     const back = () => router.canGoBack() ? router.back() : router.replace('/(tabs)');
     const background = p.isDark ? '#08090D' : '#F7F8FA';
     const collectionTitle = type === 'user'
         ? 'Video library'
+        : type === 'saved'
+            ? 'Saved clips'
         : search
             ? `Search: "${search}"`
             : type === 'ai'
@@ -116,9 +121,9 @@ export default function VideoPlayerScreen() {
                     initialVideoId={initialId || (videos[0]?.id ?? null)}
                     collectionTitle={collectionTitle}
                     onClose={back}
-                    onLike={toggleLike}
-                    onSave={toggleSave}
-                    onFollow={toggleFollow}
+                    onLike={id => asMember(() => { void toggleLike(id); })}
+                    onSave={id => asMember(() => { void toggleSave(id); })}
+                    onFollow={id => asMember(() => { void toggleFollow(id); })}
                     onEndReached={loadMore}
                     openOptionsOnMount={false}
                 />

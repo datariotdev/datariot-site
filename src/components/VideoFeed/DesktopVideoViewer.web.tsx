@@ -318,7 +318,7 @@ export function DesktopVideoViewer({
                             <Icon name="message-circle" /><span>{number.format(video.comments || 0)}</span>
                         </button>
                         <button aria-label={video.isSaved ? 'Unsave' : 'Save'} aria-pressed={video.isSaved} onClick={() => onSave(video.id)}>
-                            <Icon name="bookmark" /><span>{number.format(video.saved || 0)}</span>
+                            <Icon name="bookmark" /><span>{video.isSaved ? 'Saved' : 'Save'}</span>
                         </button>
                     </div>
                     {experiment && <button className="dv-orvelis" onClick={() => setLab({ video, id: experiment })}
