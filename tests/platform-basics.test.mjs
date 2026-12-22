@@ -5,7 +5,7 @@ import { timeAgo } from '../src/lib/utils/timeAgo.ts';
 import { parseArgument } from '../src/lib/utils/argument.ts';
 import { clipSeconds } from '../src/lib/utils/duration.ts';
 import { embeddedCount } from '../src/lib/utils/engagement.ts';
-import { ringIndex, ringRest, ringTarget } from '../src/lib/utils/clipRing.ts';
+import { pieceRadius, piecesFor, stepPile } from '../src/lib/utils/reactionPile.ts';
 
 test('keeps a real title, whatever words or alphabet it uses', () => {
     for (const title of ['A Video Game About Grief', 'Turning Physical Therapy Into a Video Game', 'Daphne Bavelier: Your Brain on Video Games', 'Как устроен вулкан', 'Go']) {
@@ -37,15 +37,30 @@ test('reads a clip length saved in seconds or in milliseconds', () => {
     assert.deepEqual([clipSeconds('1379.8'), clipSeconds('22200'), clipSeconds(54), clipSeconds(null), clipSeconds('0')], [1379.8, 22.2, 54, undefined, undefined]);
 });
 
-test('turns the clip ring the short way and stops an open arc at its ends', () => {
-    assert.equal(ringIndex(-1, 7), 6);
-    assert.equal(ringIndex(15, 7), 1);
-    assert.equal(ringIndex(-2, 3), 0);
-    assert.equal(ringTarget(0, 6, 7), -1);
-    assert.equal(ringTarget(13, 1, 7), 15);
-    assert.equal(ringTarget(0, 2, 3), 2);
-    assert.equal(ringRest(1.4, 0, 7), 1);
-    assert.equal(ringRest(0, 90, 7), 3);
-    assert.equal(ringRest(1, 90, 3), 2);
-    assert.equal(ringRest(0, -90, 3), 0);
+test('makes one piece per reaction and groups large counts', () => {
+    const clip = (id, likes) => ({ id, title: id, views: 0, likes, comments: 0, saved: 0 });
+    assert.deepEqual(piecesFor([clip('a', 2), clip('b', 0), clip('c', 1)], 'likes', 9).pieces.map(p => p.id), ['a:likes:0', 'a:likes:1', 'c:likes:0']);
+    const large = piecesFor([clip('a', 4000), clip('b', 900)], 'likes', 22);
+    assert.equal(large.unit, 500);
+    assert.equal(large.pieces.length, 9);
+    const wide = piecesFor(Array.from({ length: 60 }, (_, i) => clip(`c${i}`, 1)), 'likes', 22);
+    assert.equal(wide.pieces.length, 22);
+    assert.equal(wide.partial, true);
+    assert.equal(piecesFor([], 'likes', 9).pieces.length, 0);
+});
+test('settles the pile inside its field without piling pieces into each other', () => {
+    for (const count of [1, 11, 27]) {
+        const r = pieceRadius(count, 390, 400);
+        const bodies = Array.from({ length: count }, (_, i) => {
+            const x = r + ((i * 0.618) % 1) * (390 - 2 * r), y = -r - i * r;
+            return { x, y, px: x, py: y, r, size: r, angle: 0, spin: 0 };
+        });
+        let speed = Infinity;
+        for (let i = 0; i < 120 * 9; i++) speed = stepPile(bodies, { width: 390, height: 400, tiltX: 0 }, 1 / 120);
+        assert.ok(speed < 14, `${count} pieces still move at ${speed}`);
+        bodies.forEach((a, i) => {
+            assert.ok(a.x >= r - 1 && a.x <= 390 - r + 1 && a.y <= 400 - r + 1 && a.y > 0);
+            for (const b of bodies.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 2 * r * 0.93);
+        });
+    }
 });
