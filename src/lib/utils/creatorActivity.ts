@@ -1,7 +1,7 @@
 import type { Video } from '../supabase/hooks/useVideos';
 import type { Post } from '../supabase/hooks/usePosts';
 
-export type ActivityVideo = Pick<Video, 'id' | 'title' | 'thumbnailUrl' | 'views' | 'likes' | 'comments' | 'saved'>;
+export type ActivityVideo = Pick<Video, 'id' | 'title' | 'thumbnailUrl' | 'videoUrl' | 'views' | 'likes' | 'comments' | 'saved'>;
 export type ActivitySort = 'views' | 'likes' | 'comments' | 'saved';
 
 export function activityCount(value: unknown): number {
@@ -22,8 +22,8 @@ export function summarizeActivity(videos: readonly ActivityVideo[], posts: reado
     };
 }
 
-export function rankActivity(videos: readonly ActivityVideo[], sort: ActivitySort) {
-    return [...videos].sort((a, b) => activityCount(b[sort]) - activityCount(a[sort])).slice(0, 5);
+export function rankActivity(videos: readonly ActivityVideo[], sort: ActivitySort, limit = 5) {
+    return [...videos].sort((a, b) => activityCount(b[sort]) - activityCount(a[sort])).slice(0, limit);
 }
 
 export function formatActivity(value: number) {

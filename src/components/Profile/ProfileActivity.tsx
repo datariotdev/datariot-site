@@ -1,132 +1,133 @@
-import { navigationColors } from '../Navigation/navigationColors';
 import React, { useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePalette } from '../../design-system/palette';
+import { LOGO_ICE, LOGO_INK } from '../Navigation/navigationColors';
 import type { Post } from '../../lib/supabase/hooks/usePosts';
 import { activityCount, formatActivity, rankActivity, summarizeActivity, type ActivityVideo, type ActivitySort } from '../../lib/utils/creatorActivity';
+import { TechIcon } from '../UI/TechIcon';
+import { ClipBubbles } from './ClipBubbles';
 
 type Props = {
     onClose: () => void; videos: ActivityVideo[]; posts: Post[]; loading: boolean;
     error: boolean; onRetry: () => void; onVideo: (id: string) => void;
     onTheses: () => void; onCreate: () => void;
 };
-const sorts = [
-    { key: 'views', label: 'Views' },
-    { key: 'likes', label: 'Likes' },
-    { key: 'comments', label: 'Replies' },
-    { key: 'saved', label: 'Saves' },
+const metrics = [
+    { key: 'views', one: 'view', many: 'views', icon: 'play' },
+    { key: 'likes', one: 'like', many: 'likes', icon: 'spark' },
+    { key: 'comments', one: 'reply', many: 'replies', icon: 'reply' },
+    { key: 'saved', one: 'save', many: 'saves', icon: 'bookmark' },
 ] as const;
+const MOST_BUBBLES = 12;
 
 export function ProfileActivity({ onClose, videos, posts, loading, error, onRetry, onVideo, onTheses, onCreate }: Props) {
     const p = usePalette();
     const insets = useSafeAreaInsets();
-    const { width } = useWindowDimensions();
+    const { width, height } = useWindowDimensions();
     const compact = width < 620;
-    const gutter = compact ? 16 : 24;
-    const narrow = width < 360;
+    const gutter = compact ? 20 : 32;
     const totals = summarizeActivity(videos, []);
     const thesisReplies = summarizeActivity([], posts).thesisReplies;
-    const [sort, setSort] = useState<ActivitySort>(() => totals.views ? 'views' : totals.likes ? 'likes' : totals.replies ? 'comments' : totals.saves ? 'saved' : 'views');
-    const ranked = rankActivity(videos, sort);
-    const highest = ranked.length ? activityCount(ranked[0][sort]) : 0;
-    const unavailable = loading || !!error;
-    const { ink } = navigationColors(p.isDark);
-    const summaryNumber = (value: number) => unavailable ? '—' : value < 10000 ? value.toLocaleString('en') : formatActivity(value);
-    const compactMetrics = width < 390 && Math.max(totals.likes, totals.replies, totals.saves) >= 10000;
-    const metricSize = compactMetrics ? (narrow ? 14 : 17) : compact ? 19 : 23;
+    const total = { views: totals.views, likes: totals.likes, comments: totals.replies, saved: totals.saves };
+    // Open on something that has happened; until the owner picks, follow the data as it loads.
+    const [picked, setPicked] = useState<ActivitySort>();
+    const sort = picked ?? metrics.find(metric => total[metric.key] > 0)?.key ?? 'views';
+    const metric = metrics.find(item => item.key === sort)!;
+    const [chosen, setChosen] = useState<string>();
 
-    const headline = unavailable ? (error ? 'Couldn’t load video stats.' : 'Updating…')
-        : videos.length ? `Across ${videos.length.toLocaleString('en')} ${videos.length === 1 ? 'video' : 'videos'}` : 'No videos yet';
-    const stats = [
-        { label: 'likes', value: totals.likes },
-        { label: 'replies', value: totals.replies },
-        { label: 'saves', value: totals.saves },
-    ];
-    const tint = p.isDark ? 'rgba(14,16,23,0.62)' : 'rgba(238,243,252,0.74)';
+    const counted = videos.filter(video => activityCount(video[sort]) > 0).length;
+    const clips = rankActivity(videos, sort, MOST_BUBBLES).filter(video => activityCount(video[sort]) > 0);
+    const selected = clips.find(clip => clip.id === chosen) ?? clips[0];
+    // A refresh keeps the last numbers on screen; only a first load or a failure hides them.
+    const waiting = loading && !videos.length;
+    const unavailable = waiting || error;
 
-    return <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-        <View style={[s.backdrop, { paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 12) }]}>
+    const ink = p.isDark ? LOGO_ICE : LOGO_INK;
+    const quiet = p.isDark ? 'rgba(219,232,248,0.68)' : 'rgba(40,54,76,0.80)';
+    const line = p.isDark ? 'rgba(219,232,248,0.14)' : 'rgba(40,54,76,0.14)';
+    const raised = p.isDark ? 'rgba(219,232,248,0.12)' : '#FFFFFF';
+    const shown = (value: number) => unavailable ? '–' : value < 10000 ? value.toLocaleString('en') : formatActivity(value);
+    const longest = Math.max(...metrics.map(item => shown(total[item.key]).length));
+    const tight = longest > 3 && width < 350;
+    const big = tight ? 36 : longest > 3 && width < 480 ? 46 : compact ? 64 : 80;
+    const small = tight ? 16 : longest > 3 && width < 480 ? 19 : 26;
+    const field = Math.round(Math.min(compact ? 250 : 300, Math.max(170, height * 0.36)));
+
+    const about = waiting ? 'Counting…'
+        : unavailable ? 'Couldn’t load your video stats.'
+        : !videos.length ? 'Publish a clip and its numbers will show up here.'
+        : videos.length === 1 ? (counted ? 'On your first clip.' : `Your clip has no ${metric.many} yet.`)
+        : !counted ? `None of your ${videos.length.toLocaleString('en')} clips have ${metric.many} yet.`
+        : `${counted.toLocaleString('en')} of your ${videos.length.toLocaleString('en')} clips ${counted === 1 ? 'has' : 'have'} ${metric.many}.`
+            + (counted > MOST_BUBBLES ? ` Here are the top ${MOST_BUBBLES}.` : '');
+    const button = (label: string, onPress: () => void) => <Pressable accessibilityRole="button" onPress={onPress}
+        style={({ pressed }) => [s.button, { backgroundColor: raised }, pressed && s.pressed]}>
+        <Text style={{ color: ink, fontFamily: p.fonts.semibold, fontSize: 14 }}>{label}</Text>
+    </Pressable>;
+
+    return <Modal visible transparent animationType={compact ? 'slide' : 'fade'} onRequestClose={onClose}>
+        <View style={[s.stage, compact ? s.stageSheet : { padding: 24 }, compact && { paddingTop: insets.top + 20 }]}>
             <Pressable accessibilityRole="button" accessibilityLabel="Close analytics" onPress={onClose} style={StyleSheet.absoluteFill} />
-            <View accessibilityViewIsModal style={[s.panel, { backgroundColor: p.card }]}>
+            <View accessibilityViewIsModal style={[s.panel, compact ? s.sheet : s.dialog, { backgroundColor: p.isDark ? '#141C29' : LOGO_ICE }]}>
                 <View style={[s.header, { paddingHorizontal: gutter }]}>
-                    <Text style={[s.kicker, { color: p.sub, fontFamily: p.fonts.medium }]}>Video analytics · only you</Text>
+                    <Text accessibilityRole="header" style={[s.title, { color: ink, fontFamily: p.fonts.semibold }]}>Video analytics</Text>
                     {loading && <ActivityIndicator size="small" color={ink} />}
-                    <Pressable accessibilityRole="button" accessibilityLabel="Close analytics" onPress={onClose} hitSlop={8}
-                        style={({ pressed }) => [s.close, pressed && s.pressed]}>
-                        <Ionicons name="close" size={22} color={p.text} />
+                    <Pressable accessibilityRole="button" accessibilityLabel="Close analytics" onPress={onClose} hitSlop={6}
+                        style={({ pressed }) => [s.close, { backgroundColor: raised }, pressed && s.pressed]}>
+                        <Ionicons name="close" size={20} color={ink} />
                     </Pressable>
                 </View>
-                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: gutter }}>
-                    <View style={s.hero}>
-                        <Text numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header"
-                            accessibilityLabel={unavailable ? 'Video views unavailable' : totals.views.toLocaleString('en') + ' video views'}
-                            style={[s.big, { color: p.text, fontFamily: p.fonts.semibold, fontSize: narrow ? 64 : compact ? 76 : 92, lineHeight: narrow ? 66 : compact ? 78 : 94 }]}>
-                            {summaryNumber(totals.views)}
-                        </Text>
-                        <Text style={[s.bigLabel, { color: p.sub, fontFamily: p.fonts.medium }]}>views, all time</Text>
-                    </View>
-                    <Text style={[s.sentence, { color: p.text, fontFamily: p.fonts.regular }]}>{headline}</Text>
-
-                    <View style={[s.stats, { borderColor: p.border }]}>
-                        {stats.map((stat, i) => <View key={stat.label} style={[s.stat, i > 0 && [s.statDivider, { borderColor: p.border }]]}
-                            accessible accessibilityLabel={stat.label + ', ' + (unavailable ? 'unavailable' : stat.value.toLocaleString('en'))}>
-                            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: metricSize + 4, letterSpacing: -0.6 }}>{summaryNumber(stat.value)}</Text>
-                            <Text style={{ color: p.sub, fontFamily: p.fonts.regular, fontSize: 13 }}>{stat.label}</Text>
-                        </View>)}
-                    </View>
-
-                    {!!error && <Pressable accessibilityRole="button" disabled={loading} onPress={onRetry} style={[s.textButton, s.pressable]}>
-                        <Text style={{ color: ink, fontFamily: p.fonts.semibold, fontSize: 14 }}>Try again →</Text>
-                    </Pressable>}
-
-                    {!!ranked.length && <View accessibilityRole="tablist" accessibilityLabel="Rank clips by" style={s.rankBy}>
-                        {!compact && <Text style={{ color: p.sub, fontFamily: p.fonts.regular, fontSize: 14 }}>Ranked by</Text>}
-                        {sorts.map(item => {
-                            const on = sort === item.key;
-                            return <Pressable key={item.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setSort(item.key)} hitSlop={6}
-                                style={({ pressed }) => [s.rankOption, pressed && s.pressed]}>
-                                <Text style={{ color: on ? p.text : p.faint, fontFamily: on ? p.fonts.semibold : p.fonts.regular, fontSize: 14,
-                                    textDecorationLine: on ? 'underline' : 'none' }}>{item.label}</Text>
-                            </Pressable>;
-                        })}
-                    </View>}
-
-                    <View style={s.rows}>
-                        {ranked.map((video, index) => {
-                            const value = activityCount(video[sort]);
-                            const share = highest > 0 && !unavailable ? value / highest : 0;
-                            const views = activityCount(video.views), likes = activityCount(video.likes);
-                            const replies = activityCount(video.comments), saves = activityCount(video.saved);
-                            return <Pressable key={video.id} accessibilityRole="button"
-                                accessibilityLabel={unavailable ? `Play ${video.title}` : `Play ${video.title}, ${views} views, ${likes} likes, ${replies} replies, ${saves} saves`}
-                                onPress={() => onVideo(video.id)} style={({ pressed }) => [s.row, { backgroundColor: p.soft }, pressed && s.pressed]}>
-                                {/* the clip's own cover is the bar: its width is the clip's share of the leader */}
-                                {share > 0 && <View style={[s.fill, { width: `${Math.max(share * 100, 6)}%` }]}>
-                                    {video.thumbnailUrl
-                                        ? <Image source={{ uri: video.thumbnailUrl }} resizeMode="cover" style={s.cover} />
-                                        : <View style={[StyleSheet.absoluteFill, { backgroundColor: ink, opacity: 0.28 }]} />}
-                                    <View style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} />
-                                    <View style={[s.fillEdge, { backgroundColor: ink }]} />
-                                </View>}
-                                <Text style={[s.place, { color: index === 0 && share > 0 ? ink : p.faint, fontFamily: p.fonts.semibold }]}>{index + 1}</Text>
-                                <Text numberOfLines={1} style={[s.rowTitle, { color: p.text, fontFamily: p.fonts.medium }]}>{video.title}</Text>
-                                <Text style={[s.rowValue, { color: p.text, fontFamily: p.fonts.semibold }]}>{unavailable ? '—' : formatActivity(value)}</Text>
+                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: Math.max(insets.bottom, 14) }}>
+                    <View accessibilityRole="tablist" accessibilityLabel="Show clips by" style={[s.totals, tight && { gap: 10 }]}>
+                        {metrics.map(item => {
+                            const on = item.key === sort;
+                            const value = total[item.key];
+                            return <Pressable key={item.key} accessibilityRole="tab" accessibilityState={{ selected: on }}
+                                accessibilityLabel={unavailable ? `${item.many}, unavailable` : `${value.toLocaleString('en')} ${value === 1 ? item.one : item.many}`}
+                                onPress={() => { setPicked(item.key); setChosen(undefined); }}
+                                style={({ pressed }) => [s.total, pressed && !on && s.pressed]}>
+                                <Text style={{ color: ink, fontFamily: on ? p.fonts.semibold : p.fonts.medium, fontSize: on ? big : small,
+                                    lineHeight: on ? big : small + 6, letterSpacing: on ? -big * 0.035 : -0.4 }}>{shown(value)}</Text>
+                                <Text style={{ color: on ? ink : quiet, fontFamily: on ? p.fonts.semibold : p.fonts.regular, fontSize: 14, lineHeight: 20 }}>
+                                    {value === 1 && !unavailable ? item.one : item.many}</Text>
                             </Pressable>;
                         })}
                     </View>
+                    <Text style={[s.about, { color: quiet, fontFamily: p.fonts.regular }]}>{about}</Text>
 
-                    {!ranked.length && !loading && !error && <Pressable accessibilityRole="button" onPress={onCreate} style={[s.textButton, s.pressable]}>
-                        <Text style={{ color: ink, fontFamily: p.fonts.semibold, fontSize: 15 }}>Publish your first clip →</Text>
-                    </Pressable>}
-                    <Pressable accessibilityRole="button" onPress={onTheses} style={({ pressed }) => [s.theses, { borderTopColor: p.border }, pressed && s.pressed]}>
-                        <Text style={{ flex: 1, color: p.text, fontFamily: p.fonts.regular, fontSize: 15 }}>
-                            <Text style={{ fontFamily: p.fonts.semibold }}>{posts.length} {posts.length === 1 ? 'thesis' : 'theses'}</Text>
-                            <Text style={{ color: p.sub }}>{loading ? '' : `, ${thesisReplies.toLocaleString('en')} ${thesisReplies === 1 ? 'reply' : 'replies'}`}</Text>
-                        </Text>
-                        <Text style={{ color: ink, fontFamily: p.fonts.medium, fontSize: 14 }}>Open →</Text>
-                    </Pressable>
+                    {unavailable && !waiting ? button('Try again', onRetry) : !videos.length && !waiting ? button('Publish a clip', onCreate) : null}
+
+                    {!unavailable && !!selected && <>
+                        <ClipBubbles clips={clips} sort={sort} unit={value => value === 1 ? metric.one : metric.many} height={field}
+                            selected={selected.id} onSelect={setChosen} onOpen={onVideo} />
+                        <View style={s.clip}>
+                            <View style={s.clipText}>
+                                <Text numberOfLines={2} style={[s.clipTitle, { color: ink, fontFamily: p.fonts.semibold }]}>{selected.title}</Text>
+                                <View style={s.clipCounts}>
+                                    {metrics.map(item => {
+                                        const value = activityCount(selected[item.key]);
+                                        return <View key={item.key} accessible accessibilityLabel={`${value} ${value === 1 ? item.one : item.many}`} style={s.clipCount}>
+                                            <TechIcon name={item.icon} size={15} color={value ? ink : quiet} filled={item.icon === 'spark' && value > 0} />
+                                            <Text style={{ color: value ? ink : quiet, fontFamily: p.fonts.medium, fontSize: 14, fontVariant: ['tabular-nums'] }}>{formatActivity(value)}</Text>
+                                        </View>;
+                                    })}
+                                </View>
+                            </View>
+                            <View>{button('Watch', () => onVideo(selected.id))}</View>
+                        </View>
+                    </>}
+
+                    <View style={[s.footer, { borderTopColor: line }]}>
+                        <Pressable accessibilityRole="button" onPress={onTheses} style={({ pressed }) => [s.theses, pressed && s.pressed]}>
+                            <Text style={{ color: ink, fontFamily: p.fonts.medium, fontSize: 14 }}>
+                                {posts.length} {posts.length === 1 ? 'thesis' : 'theses'}{thesisReplies > 0 ? `, ${thesisReplies.toLocaleString('en')} ${thesisReplies === 1 ? 'reply' : 'replies'}` : ''}
+                            </Text>
+                            <TechIcon name="out" size={14} color={ink} />
+                        </Pressable>
+                        <Text style={{ color: quiet, fontFamily: p.fonts.regular, fontSize: 13 }}>Only you see this</Text>
+                    </View>
                 </ScrollView>
             </View>
         </View>
@@ -134,31 +135,24 @@ export function ProfileActivity({ onClose, videos, posts, loading, error, onRetr
 }
 
 const s = StyleSheet.create({
-    backdrop: { flex: 1, backgroundColor: 'rgba(10,20,37,0.42)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10 },
-    panel: { width: '100%', maxWidth: 640, maxHeight: '100%', borderRadius: 26, overflow: 'hidden' },
-    header: { flexDirection: 'row', alignItems: 'center', paddingTop: 16, paddingBottom: 2, gap: 8 },
-    kicker: { flex: 1, fontSize: 13, letterSpacing: 0.1 },
-    pressed: { opacity: 0.55 },
-    pressable: {},
-    close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
-    hero: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 6, flexWrap: 'wrap' },
-    big: { letterSpacing: -4 },
-    bigLabel: { fontSize: 15, paddingBottom: 12 },
-    sentence: { fontSize: 17, lineHeight: 25, letterSpacing: -0.2, marginTop: 6 },
-    stats: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, marginTop: 20, paddingVertical: 14 },
-    stat: { flex: 1, minWidth: 0, gap: 1, paddingLeft: 0 },
-    statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, paddingLeft: 14 },
-    textButton: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', marginTop: 10 },
-    rankBy: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginTop: 24, marginBottom: 10 },
-    rankOption: { minHeight: 32, justifyContent: 'center' },
-    rows: { gap: 6 },
-    row: { height: 54, borderRadius: 12, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 12 },
-    fill: { position: 'absolute', left: 0, top: 0, bottom: 0, overflow: 'hidden' },
-    // the cover spans the whole row; the fill only reveals the clip's share of it
-    cover: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 640 },
-    fillEdge: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 2 },
-    place: { width: 16, fontSize: 14, fontVariant: ['tabular-nums'] },
-    rowTitle: { flex: 1, minWidth: 0, fontSize: 14 },
-    rowValue: { fontSize: 15, fontVariant: ['tabular-nums'] },
-    theses: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, marginTop: 22, borderTopWidth: StyleSheet.hairlineWidth },
+    stage: { flex: 1, backgroundColor: 'rgba(20,30,46,0.46)', justifyContent: 'center', alignItems: 'center' },
+    stageSheet: { justifyContent: 'flex-end' },
+    panel: { width: '100%', maxHeight: '100%', overflow: 'hidden' },
+    sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28 },
+    dialog: { maxWidth: 680, borderRadius: 28 },
+    header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16 },
+    title: { flex: 1, fontSize: 17, lineHeight: 24, letterSpacing: -0.2 },
+    close: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+    pressed: { opacity: 0.6 },
+    totals: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, marginTop: 10, maxWidth: 440 },
+    total: { minHeight: 48, minWidth: 40, justifyContent: 'flex-end', ...(Platform.OS === 'web' ? { cursor: 'pointer' } as object : null) },
+    about: { fontSize: 15, lineHeight: 21, marginTop: 8, marginBottom: 16 },
+    button: { alignSelf: 'flex-start', minHeight: 44, borderRadius: 22, paddingHorizontal: 20, justifyContent: 'center' },
+    clip: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 18, minHeight: 76 },
+    clipText: { flex: 1, minWidth: 0, gap: 6 },
+    clipTitle: { fontSize: 18, lineHeight: 23, letterSpacing: -0.3 },
+    clipCounts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2 },
+    clipCount: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
+    theses: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48 },
 });

@@ -5,7 +5,7 @@ import { activityCount, type ActivityVideo } from './creatorActivity';
 // Request per-clip counts only. Never download viewers, reactions or comment text.
 // The legacy numeric fields "views" and "likes" also have namesakes in the schema.
 const projection = `
-    id, title, thumbnail_url, views_count, views,
+    id, title, url, s3_url, thumbnail_url, views_count, views,
     plays:views!fk_views_videos(count),
     stars:likes!likes_video_id_fkey(count),
     replies:comments!comments_video_id_fkey(count),
@@ -33,6 +33,7 @@ export async function fetchCreatorVideoStats(client: SupabaseClient, userId: str
             for (const row of result.data) {
                 videos.push({
                     id: row.id, title: row.title?.trim() || 'Untitled clip', thumbnailUrl: row.thumbnail_url || undefined,
+                    videoUrl: row.url || row.s3_url || '',
                     // Event rows and legacy counters may describe the same playback.
                     views: Math.max(activityCount(row.views_count), activityCount(row.views), countOf(row.plays)),
                     likes: countOf(row.stars), comments: countOf(row.replies), saved: countOf(row.saves),

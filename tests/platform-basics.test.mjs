@@ -5,6 +5,7 @@ import { timeAgo } from '../src/lib/utils/timeAgo.ts';
 import { parseArgument } from '../src/lib/utils/argument.ts';
 import { clipSeconds } from '../src/lib/utils/duration.ts';
 import { embeddedCount } from '../src/lib/utils/engagement.ts';
+import { packCircles } from '../src/lib/utils/packCircles.ts';
 
 test('keeps a real title, whatever words or alphabet it uses', () => {
     for (const title of ['A Video Game About Grief', 'Turning Physical Therapy Into a Video Game', 'Daphne Bavelier: Your Brain on Video Games', 'Как устроен вулкан', 'Go']) {
@@ -34,4 +35,19 @@ test('reads an embedded count and survives a missing one', () => {
 });
 test('reads a clip length saved in seconds or in milliseconds', () => {
     assert.deepEqual([clipSeconds('1379.8'), clipSeconds('22200'), clipSeconds(54), clipSeconds(null), clipSeconds('0')], [1379.8, 22.2, 54, undefined, undefined]);
+});
+
+test('packs clip bubbles inside the field, without overlap, by area', () => {
+    for (const values of [[1], [4, 1], [1, 1, 1, 1, 1, 1, 1], [900, 400, 100, 90, 12, 3, 1, 1, 1, 1, 1, 1]]) {
+        const circles = packCircles(values, 350, 240, 110);
+        assert.equal(circles.length, values.length);
+        circles.forEach((c, i) => {
+            assert.ok(c.x - c.r > -0.01 && c.x + c.r < 350.01 && c.y - c.r > -0.01 && c.y + c.r < 240.01);
+            for (const other of circles.slice(i + 1)) assert.ok(Math.hypot(c.x - other.x, c.y - other.y) > c.r + other.r - 0.01);
+        });
+    }
+    const [large, half] = packCircles([4, 1], 350, 240, 110);
+    assert.ok(Math.abs(large.r / half.r - 2) < 0.01);
+    assert.deepEqual(packCircles([0, 0], 350, 240, 110), []);
+    assert.deepEqual(packCircles([1], 0, 240, 110), []);
 });
