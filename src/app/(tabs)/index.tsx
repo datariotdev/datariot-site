@@ -94,6 +94,7 @@ const HomeScreen = () => {
         videos,
         loading,
         fetchError,
+        offline,
         hasMore,
         refresh,
         loadMore,
@@ -142,9 +143,9 @@ const HomeScreen = () => {
     const feed = activeTab === 'following' ? (
         <CircleFeed paddingTop={feedPaddingTop} />
     ) : isLatest ? (
-        <CuratedFeed key={isWeb ? 'curated-desktop' : 'curated-mobile'} category={activeCategory} videos={videos} reels={NO_EXTERNAL_REELS} fetchError={fetchError} loading={loading} grid={isWeb ? latestGrid : viewMode === 'mosaic'} desktop={isWeb} onRetry={refresh}
+        <CuratedFeed key={isWeb ? 'curated-desktop' : 'curated-mobile'} category={activeCategory} videos={videos} reels={NO_EXTERNAL_REELS} fetchError={fetchError} offline={offline} loading={loading} grid={isWeb ? latestGrid : viewMode === 'mosaic'} desktop={isWeb} onRetry={refresh}
             isFocused={isFeedActive} paddingTop={feedPaddingTop} onEndReached={loadMore}
-            onSelectNative={handleSelectVideo} onOpenOrvelis={setDeepDiveVideo} />
+            onSelectNative={handleSelectVideo} onOpenOrvelis={offline ? undefined : setDeepDiveVideo} />
     ) : videos.length > 0 ? (
         viewMode === 'mosaic' ? (
             <MosaicFeed

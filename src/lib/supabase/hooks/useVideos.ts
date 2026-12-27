@@ -3,6 +3,7 @@ import { supabase } from '../client';
 import { useAuth } from './useAuth';
 import { encodeVideoUrl } from '../../utils/url';
 import { feedSearchTerm, isDatariotVideoUrl } from '../../utils/feed';
+import { backupClips, isServiceOutage } from '../../feed/backupClips';
 import { clipSeconds } from '../../utils/duration';
 import { embeddedCount, VIDEO_COUNTS } from '../../utils/engagement';
 import { videoTitle } from '../../utils/videoTitle';
@@ -63,6 +64,8 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
     const [videos, setVideos] = useState<Video[]>([]);
     const [loading, setLoading] = useState(true);
     const [fetchError, setFetchError] = useState<string | null>(null);
+    /** The database is down and the feed shows Datariot's backup clips instead. */
+    const [offline, setOffline] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [page, setPage] = useState(0);
@@ -198,6 +201,7 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
 
             if (!isCurrent()) return;
             if (videoError) throw videoError;
+            setOffline(false);
             if (!videoData) {
                 if (isRefresh) setVideos([]);
                 return;
@@ -348,6 +352,13 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
             if (!isCurrent()) return;
             console.error('Error fetching videos:', err);
             const msg = err instanceof Error ? err.message : (err?.message || 'Failed to load videos');
+            // Keep the public feed playing through an outage. Profiles and saved clips have no stand-in.
+            if (pageNum === 0 && !userId && (type === 'trending' || type === 'search') && isServiceOutage(msg)) {
+                setOffline(true);
+                setVideos(backupClips({ category, search: searchQuery || hashtag, videoId }));
+                setHasMore(false);
+                return;
+            }
             setError(msg);
             setFetchError(msg);
         } finally {
@@ -447,6 +458,7 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
         videos,
         loading,
         fetchError,
+        offline,
         refreshing,
         error,
         hasMore,

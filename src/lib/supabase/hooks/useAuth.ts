@@ -4,6 +4,7 @@ import * as Linking from 'expo-linking';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../client';
 import { webIntro } from '../../webIntro';
+import { isServiceOutage } from '../../feed/backupClips';
 
 interface AuthState {
     session: Session | null;
@@ -85,13 +86,17 @@ export function useAuth() {
         };
     }, []);
 
+    /** During an outage the server answers with a billing notice; people should read something useful instead. */
+    const readable = <T extends { message: string } | null>(error: T) =>
+        error && isServiceOutage(error.message) ? new Error('Sign-in is temporarily offline. Please try again later.') : error;
+
     const signIn = async (email: string, password: string) => {
         if (!supabase) return { data: null, error: new Error('Sign-in is temporarily unavailable.') };
         const { data, error } = await supabase.auth.signInWithPassword({
             email,
             password,
         });
-        return { data, error };
+        return { data, error: readable(error) };
     };
 
     const signUp = async (email: string, password: string, username: string) => {
@@ -106,11 +111,15 @@ export function useAuth() {
                 },
             },
         });
-        return { data, error };
+        return { data, error: readable(error) };
     };
 
     const signInWithGoogle = async () => {
         if (!supabase) return { data: null, error: new Error('Google sign-in is temporarily unavailable.') };
+
+        // Google sign-in leaves the site, so check first that the server can finish it.
+        const { error: probeError } = await supabase.from('profiles').select('id').limit(1);
+        if (probeError && isServiceOutage(probeError.message)) return { data: null, error: readable(probeError) };
 
         let redirectTo: string | undefined;
         if (Platform.OS === 'web') {

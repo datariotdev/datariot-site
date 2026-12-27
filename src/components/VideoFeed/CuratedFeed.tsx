@@ -25,6 +25,8 @@ import { ViewerPicks } from './ViewerPicks';
 interface Props {
     videos: Video[];
     fetchError?: string | null;
+    /** The library is unavailable and only backup clips are shown. */
+    offline?: boolean;
     loading?: boolean;
     reels: CuratedReel[];
     grid: boolean;
@@ -195,6 +197,22 @@ export function CuratedFeedIntro({ desktop = false }: { desktop?: boolean }) {
     );
 }
 
+function OfflineNotice({ onRetry }: { onRetry?: () => void }) {
+    const p = usePalette();
+    return (
+        <View accessibilityLiveRegion="polite" style={styles.offline}>
+            <Text style={[styles.offlineText, { color: p.sub }]}>
+                A small selection for now: sign-in, comments and Orvelis are temporarily offline.
+            </Text>
+            {onRetry && (
+                <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8} style={({ pressed }) => [styles.offlineRetry, { opacity: pressed ? 0.6 : 1 }]}>
+                    <Text style={[styles.offlineRetryText, { color: p.text }]}>Try again</Text>
+                </Pressable>
+            )}
+        </View>
+    );
+}
+
 function FeedSkeletonGrid({ columns, desktop, grid, isDark }: { columns: number; desktop: boolean; grid?: boolean; isDark: boolean }) {
     const items = Array.from({ length: Math.max(columns * 2, 4) }, (_, i) => i);
     if (desktop) {
@@ -230,7 +248,7 @@ function FeedSkeletonGrid({ columns, desktop, grid, isDark }: { columns: number;
     );
 }
 
-export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndReached, onSelectNative, fetchError, loading, desktop = false, onRetry, onOpenOrvelis, category }: Props) {
+export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndReached, onSelectNative, fetchError, offline = false, loading, desktop = false, onRetry, onOpenOrvelis, category }: Props) {
     const { theme } = useTheme();
     const p = usePalette();
     const { width } = useLayoutViewport();
@@ -254,7 +272,7 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
         return () => clearTimeout(timer);
     });
     const availableWidth = Platform.OS === 'web' && listWidth > 0 ? listWidth : width;
-    const columns = desktop ? (grid ? (availableWidth >= 1120 ? 4 : availableWidth >= 744 ? 3 : 2) : 2)
+    const columns = desktop ? (grid ? (availableWidth >= 840 ? 4 : availableWidth >= 744 ? 3 : 2) : 2)
         : grid ? (availableWidth > 1000 ? 3 : 2) : (availableWidth > 560 ? 2 : 1);
     const selectedIndex = reels.findIndex(reel => reel.source_url === selectedUrl);
     const selected = reels[selectedIndex];
@@ -297,11 +315,11 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
                 initialNumToRender={8}
                 maxToRenderPerBatch={8}
                 windowSize={5}
-                ListHeaderComponent={desktop ? undefined : CuratedFeedIntro}
-                ListFooterComponent={category && !loading && data.length > 0 ? <ViewerPicks category={category} desktop={desktop} /> : undefined}
+                ListHeaderComponent={<>{!desktop && <CuratedFeedIntro />}{offline && <OfflineNotice onRetry={onRetry} />}</>}
+                ListFooterComponent={category && !offline && !loading && data.length > 0 ? <ViewerPicks category={category} desktop={desktop} /> : undefined}
                 ListEmptyComponent={loading ? (
                     <FeedSkeletonGrid columns={columns} desktop={desktop} grid={grid} isDark={p.isDark} />
-                ) : category && !fetchError ? (
+                ) : category && !fetchError && !offline ? (
                     <ViewerPicks category={category} desktop={desktop} empty />
                 ) : desktop ? (
                     <View accessibilityLiveRegion="polite" style={styles.webEmpty}>
@@ -393,6 +411,10 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
 }
 
 const styles = StyleSheet.create({
+    offline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, paddingHorizontal: 6, marginBottom: 10 },
+    offlineText: { flexShrink: 1, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
+    offlineRetry: { minHeight: 24, justifyContent: 'center' },
+    offlineRetryText: { fontFamily: 'Inter_500Medium', fontSize: 12, textDecorationLine: 'underline' },
     webList: { paddingBottom: 32 },
     webRow: { marginHorizontal: -9 },
     webCell: { paddingHorizontal: 9, marginBottom: 24 },
