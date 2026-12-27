@@ -6,8 +6,8 @@ const DATARIOT_STORAGE_HOST = (() => {
     }
 })();
 
-/** Second home for clips: an object store behind Datariot's own domain, with the same paths as the storage bucket. */
-export const DATARIOT_MEDIA_HOST = 'media.datariot.xyz';
+/** Second home for clips: Datariot's Cloudflare R2 bucket, with the same paths as the storage bucket. */
+export const DATARIOT_MEDIA_HOST = 'pub-2ff5fcb0788246d298a7f5474e3e2db4.r2.dev';
 
 /** Only remote HTTPS media from database records may be opened by a player. */
 export function remoteMediaUrl(value: unknown): string | undefined {

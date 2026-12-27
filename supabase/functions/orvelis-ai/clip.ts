@@ -54,7 +54,7 @@ export function trustedMedia(value: string, base: string): URL | undefined {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || (url.port && url.port !== '443')) return;
     if (url.origin === new URL(base).origin && url.pathname.startsWith('/storage/v1/object/public/videos/')) return url;
-    if (url.hostname === 'media.datariot.xyz' && url.pathname.startsWith('/videos/')) return url;
+    if (url.hostname === 'pub-2ff5fcb0788246d298a7f5474e3e2db4.r2.dev' && url.pathname.startsWith('/videos/')) return url;
     if (['clipto-videos.s3.eu-north-1.amazonaws.com', 'usgs-ocapsv2-public-input-media.s3.us-west-2.amazonaws.com'].includes(url.hostname)) return url;
     if (url.hostname === 'commondatastorage.googleapis.com' && url.pathname.startsWith('/gtv-videos-bucket/')) return url;
   } catch { /* Missing or unsupported clip URL. */ }

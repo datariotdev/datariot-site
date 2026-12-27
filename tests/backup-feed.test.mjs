@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { BACKUP_CLIPS, backupClips, isServiceOutage } from '../src/lib/feed/backupClips.ts';
+import { isDatariotVideoUrl } from '../src/lib/utils/feed.ts';
+import { VIDEO_CATEGORIES } from '../src/lib/constants/categories.ts';
+
+test('every backup clip is playable, filed under a real topic and claims no reactions', () => {
+    assert.equal(new Set(BACKUP_CLIPS.map(clip => clip.id)).size, BACKUP_CLIPS.length);
+    for (const clip of BACKUP_CLIPS) {
+        assert.ok(isDatariotVideoUrl(clip.videoUrl), clip.videoUrl);
+        assert.ok(VIDEO_CATEGORIES.includes(clip.category), clip.category);
+        assert.equal(clip.likes + clip.comments + clip.views + clip.shares, 0);
+    }
+});
+test('backup clips follow the topic, the search and a shared link', () => {
+    assert.deepEqual(backupClips({ category: 'Sport' }).map(clip => clip.title), ['Cold Drop', 'Dirt Line']);
+    assert.deepEqual(backupClips({ search: 'bluetooth' }).map(clip => clip.title), ['The Signal Duet']);
+    assert.deepEqual(backupClips({ videoId: BACKUP_CLIPS[2].id }).map(clip => clip.title), ['The Thirsty Seed']);
+    assert.deepEqual(backupClips({ videoId: 'someone-elses-clip' }), []);
+});
+test('only an unreachable database counts as an outage', () => {
+    for (const message of ['Service for this project is restricted due to the following violations: exceed_storage_size_quota.', 'TypeError: Failed to fetch', 'Load failed']) assert.ok(isServiceOutage(message), message);
+    for (const message of ['permission denied for table videos', 'column videos.x does not exist', 'Invalid login credentials', '', undefined]) assert.ok(!isServiceOutage(message), String(message));
+});

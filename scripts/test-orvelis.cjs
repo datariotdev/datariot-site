@@ -93,8 +93,8 @@ test('does not issue duplicate provider calls while an analysis is pending', asy
 });
 test('does not fetch arbitrary external URLs from the video row', async () => {
     const h = harness({ untrusted: true }); const response = await h.request(); assert.equal(response.status, 422); assert.equal(h.state.media, 0); assert.equal(h.state.generated, 0);
-    assert.ok(h.clip.trustedMedia('https://media.datariot.xyz/videos/a.mp4', 'https://project.supabase.co'));
-    assert.equal(h.clip.trustedMedia('https://media.datariot.xyz/private/a.mp4', 'https://project.supabase.co'), undefined);
+    assert.ok(h.clip.trustedMedia('https://pub-2ff5fcb0788246d298a7f5474e3e2db4.r2.dev/videos/a.mp4', 'https://project.supabase.co'));
+    assert.equal(h.clip.trustedMedia('https://pub-2ff5fcb0788246d298a7f5474e3e2db4.r2.dev/private/a.mp4', 'https://project.supabase.co'), undefined);
     for (const url of ['http://project.supabase.co/storage/v1/object/public/videos/a', 'https://project.supabase.co.evil.test/a', 'https://project.supabase.co:8443/storage/v1/object/public/videos/a', 'https://project.supabase.co/storage/v1/object/public/private/a']) assert.equal(h.clip.trustedMedia(url, 'https://project.supabase.co'), undefined);
 });
 test('invalid or inaccessible video results are not cached as successful analysis', async () => {

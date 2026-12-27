@@ -38,7 +38,7 @@ export function editorialPresentation(videoUrl: string, description = '') {
     try {
         const url = new URL(videoUrl);
         const path = url.hostname === 'uycrtobdewnscwazshcu.supabase.co' ? url.pathname.replace(/^\/storage\/v1\/object\/(?:public|sign)(?=\/)/, '')
-            : url.hostname === 'media.datariot.xyz' ? url.pathname : '';
+            : url.hostname === 'pub-2ff5fcb0788246d298a7f5474e3e2db4.r2.dev' ? url.pathname : '';
         if (!/^\/videos\/editorial\/hd-2026-11\/\d{3}\.mp4$/.test(path)) return null;
     } catch {
         return null;

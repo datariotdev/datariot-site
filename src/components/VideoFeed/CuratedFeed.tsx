@@ -25,6 +25,8 @@ import { ViewerPicks } from './ViewerPicks';
 interface Props {
     videos: Video[];
     fetchError?: string | null;
+    /** The library is unavailable and only backup clips are shown. */
+    offline?: boolean;
     loading?: boolean;
     reels: CuratedReel[];
     grid: boolean;
@@ -192,6 +194,22 @@ export function CuratedFeedIntro({ desktop = false }: { desktop?: boolean }) {
     );
 }
 
+function OfflineNotice({ onRetry }: { onRetry?: () => void }) {
+    const p = usePalette();
+    return (
+        <View accessibilityLiveRegion="polite" style={[styles.offline, { backgroundColor: p.card, borderColor: p.border }]}>
+            <Text style={[styles.offlineText, { color: p.text }]}>
+                The full library is temporarily offline, so here are a few Datariot clips. Sign-in, comments and Orvelis will be back with it.
+            </Text>
+            {onRetry && (
+                <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8} style={({ pressed }) => [styles.offlineRetry, { opacity: pressed ? 0.6 : 1 }]}>
+                    <Text style={[styles.offlineRetryText, { color: p.text }]}>Try again</Text>
+                </Pressable>
+            )}
+        </View>
+    );
+}
+
 function FeedSkeletonGrid({ columns, desktop, grid, isDark }: { columns: number; desktop: boolean; grid?: boolean; isDark: boolean }) {
     const items = Array.from({ length: Math.max(columns * 2, 4) }, (_, i) => i);
     if (desktop) {
@@ -227,7 +245,7 @@ function FeedSkeletonGrid({ columns, desktop, grid, isDark }: { columns: number;
     );
 }
 
-export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndReached, onSelectNative, fetchError, loading, desktop = false, onRetry, onOpenOrvelis, category }: Props) {
+export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndReached, onSelectNative, fetchError, offline = false, loading, desktop = false, onRetry, onOpenOrvelis, category }: Props) {
     const { theme } = useTheme();
     const p = usePalette();
     const { width } = useLayoutViewport();
@@ -294,11 +312,11 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
                 initialNumToRender={8}
                 maxToRenderPerBatch={8}
                 windowSize={5}
-                ListHeaderComponent={desktop ? undefined : CuratedFeedIntro}
-                ListFooterComponent={category && !loading && data.length > 0 ? <ViewerPicks category={category} desktop={desktop} /> : undefined}
+                ListHeaderComponent={<>{!desktop && <CuratedFeedIntro />}{offline && <OfflineNotice onRetry={onRetry} />}</>}
+                ListFooterComponent={category && !offline && !loading && data.length > 0 ? <ViewerPicks category={category} desktop={desktop} /> : undefined}
                 ListEmptyComponent={loading ? (
                     <FeedSkeletonGrid columns={columns} desktop={desktop} grid={grid} isDark={p.isDark} />
-                ) : category && !fetchError ? (
+                ) : category && !fetchError && !offline ? (
                     <ViewerPicks category={category} desktop={desktop} empty />
                 ) : desktop ? (
                     <View accessibilityLiveRegion="polite" style={styles.webEmpty}>
@@ -390,6 +408,10 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
 }
 
 const styles = StyleSheet.create({
+    offline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, marginBottom: 18 },
+    offlineText: { flex: 1, minWidth: 220, fontSize: 14, lineHeight: 20 },
+    offlineRetry: { minHeight: 32, justifyContent: 'center' },
+    offlineRetryText: { fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
     webList: { paddingBottom: 32 },
     webRow: { marginHorizontal: -9 },
     webCell: { paddingHorizontal: 9, marginBottom: 24 },

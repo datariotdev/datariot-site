@@ -13,7 +13,7 @@ import argparse, concurrent.futures, hashlib, json, os, sys, urllib.parse, urlli
 from pathlib import Path
 
 BUCKET = 'videos'
-MEDIA = os.environ.get('MEDIA_URL', 'https://media.datariot.xyz').rstrip('/')
+MEDIA = os.environ.get('MEDIA_URL', 'https://pub-2ff5fcb0788246d298a7f5474e3e2db4.r2.dev').rstrip('/')
 CLOUDFLARE = os.environ.get('CF_API_URL', 'https://api.cloudflare.com/client/v4')
 AGENT = {'user-agent': 'media-offload/1.0'}
 
