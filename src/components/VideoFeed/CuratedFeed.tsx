@@ -197,9 +197,9 @@ export function CuratedFeedIntro({ desktop = false }: { desktop?: boolean }) {
 function OfflineNotice({ onRetry }: { onRetry?: () => void }) {
     const p = usePalette();
     return (
-        <View accessibilityLiveRegion="polite" style={[styles.offline, { backgroundColor: p.card, borderColor: p.border }]}>
-            <Text style={[styles.offlineText, { color: p.text }]}>
-                The full library is temporarily offline, so here is a small selection. Sign-in, comments and Orvelis will be back with it.
+        <View accessibilityLiveRegion="polite" style={styles.offline}>
+            <Text style={[styles.offlineText, { color: p.sub }]}>
+                A small selection for now: sign-in, comments and Orvelis are temporarily offline.
             </Text>
             {onRetry && (
                 <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8} style={({ pressed }) => [styles.offlineRetry, { opacity: pressed ? 0.6 : 1 }]}>
@@ -269,7 +269,7 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
         return () => clearTimeout(timer);
     });
     const availableWidth = Platform.OS === 'web' && listWidth > 0 ? listWidth : width;
-    const columns = desktop ? (grid ? (availableWidth >= 1120 ? 4 : availableWidth >= 744 ? 3 : 2) : 2)
+    const columns = desktop ? (grid ? (availableWidth >= 840 ? 4 : availableWidth >= 744 ? 3 : 2) : 2)
         : grid ? (availableWidth > 1000 ? 3 : 2) : (availableWidth > 560 ? 2 : 1);
     const selectedIndex = reels.findIndex(reel => reel.source_url === selectedUrl);
     const selected = reels[selectedIndex];
@@ -408,10 +408,10 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
 }
 
 const styles = StyleSheet.create({
-    offline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, marginBottom: 18 },
-    offlineText: { flex: 1, minWidth: 220, fontSize: 14, lineHeight: 20 },
-    offlineRetry: { minHeight: 32, justifyContent: 'center' },
-    offlineRetryText: { fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
+    offline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, paddingHorizontal: 6, marginBottom: 10 },
+    offlineText: { flexShrink: 1, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
+    offlineRetry: { minHeight: 24, justifyContent: 'center' },
+    offlineRetryText: { fontFamily: 'Inter_500Medium', fontSize: 12, textDecorationLine: 'underline' },
     webList: { paddingBottom: 32 },
     webRow: { marginHorizontal: -9 },
     webCell: { paddingHorizontal: 9, marginBottom: 24 },
