@@ -8,10 +8,6 @@ function harness(options = {}) {
     const state = { uploaded: 0, inserted: 0, shared: 0, ai: 0, video: null, post: null, comment: null, loseInsert: !!options.loseInsert };
     const supabase = {
         functions: { invoke() { state.ai++; throw new Error('No AI provider may be called by this publishing mode'); } },
-        storage: { from(bucket) { assert.equal(bucket, 'videos'); return {
-            upload: async (_, body, config) => { state.uploaded++; assert.equal(config.contentType, 'video/webm'); assert.equal(config.upsert, false); return { error: null }; },
-            getPublicUrl: path => ({ data: { publicUrl: `https://project.supabase.co/storage/v1/object/public/videos/${path}` } }),
-        }; } },
         from(table) {
             const filters = {};
             return {
@@ -34,7 +30,9 @@ function harness(options = {}) {
     };
     const module = { exports: {} };
     const code = ts.transpileModule(fs.readFileSync('src/lib/publish/existingPublisher.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-    vm.runInNewContext(code, { module, exports: module.exports, require: p => p.includes('supabase') ? { supabase } : { readVideoFile: async () => ({ body: 'video-bytes', mime: 'video/webm', ext: 'webm' }) } });
+    vm.runInNewContext(code, { module, exports: module.exports, require: p => p.includes('supabase') ? { supabase } : p.includes('mediaUpload') ? { uploadVideo: async (file, _, type) => {
+        state.uploaded++; assert.match(file, /^\d{13}-[a-z0-9]{6,16}\.webm$/); assert.equal(type, 'video/webm'); return `https://media.test/videos/author/${file}`;
+    } } : { readVideoFile: async () => ({ body: 'video-bytes', mime: 'video/webm', ext: 'webm' }) } });
     return { state, publish: module.exports.publishWithExistingFlow };
 }
 test('publishes through the existing backend without AI calls or a false approval', async () => {
