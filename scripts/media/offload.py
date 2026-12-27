@@ -5,6 +5,7 @@
     copy  copy the rest to R2 and check every file through its public address; safe to re-run
     sql   print the link changes for the files that passed the check
 
+R2 has no spending cap of its own, so copy refuses to put more than --max-gb there (10 GB are free).
 Nothing is ever deleted from Supabase, so the old links keep working until someone cleans up by hand.
 Environment: SUPABASE_URL, SUPABASE_ANON_KEY, and for copy also CF_ACCOUNT_ID, CF_API_TOKEN, R2_BUCKET.
 """
@@ -93,6 +94,7 @@ def main():
     parser.add_argument('--dir', type=Path, required=True, help='folder for plan.json and done.txt')
     parser.add_argument('--keep-mb', type=int, default=600, help='how much video stays in Supabase')
     parser.add_argument('--limit', type=int, help='copy only this many files (for a trial run)')
+    parser.add_argument('--max-gb', type=float, default=9, help='never store more than this in R2')
     args = parser.parse_args()
     args.dir.mkdir(parents=True, exist_ok=True)
     plan_file, done_file = args.dir / 'plan.json', args.dir / 'done.txt'
@@ -105,7 +107,11 @@ def main():
             group = [f['size'] for f in plan if f['keep'] is keep]
             print(f'{name}: {len(group)} clips, {sum(group) / 1e9:.2f} GB')
     elif args.step == 'copy':
-        todo = [f for f in json.loads(plan_file.read_text()) if not f['keep'] and f['path'] not in done][:args.limit]
+        plan = json.loads(plan_file.read_text())
+        todo = [f for f in plan if not f['keep'] and f['path'] not in done][:args.limit]
+        total = sum(f['size'] for f in plan if f['path'] in done) + sum(f['size'] for f in todo)
+        if total > args.max_gb * 10**9:
+            sys.exit(f'Stopped before copying: R2 would hold {total / 1e9:.2f} GB, the limit is {args.max_gb:g} GB.')
         failed = 0
         with concurrent.futures.ThreadPoolExecutor(4) as pool, done_file.open('a') as log:
             jobs = {pool.submit(copy_one, item): item['path'] for item in todo}
