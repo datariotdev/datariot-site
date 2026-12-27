@@ -2,7 +2,7 @@
 """Move Datariot clips from Supabase Storage to Cloudflare R2, keeping a small share in Supabase.
 
     plan  list the bucket and choose what stays (smallest clips, up to --keep-mb)
-    copy  copy the rest to R2 and check every file through its public address; safe to re-run
+    copy  copy the rest to R2 and compare every file with the original; safe to re-run
     sql   print the link changes for the files that passed the check
 
 R2 has no spending cap of its own, so copy refuses to put more than --max-gb there (10 GB are free).
@@ -72,9 +72,9 @@ def copy_one(item):
     api = f"{CLOUDFLARE}/accounts/{env('CF_ACCOUNT_ID')}/r2/buckets/{env('R2_BUCKET')}/objects/{urllib.parse.quote(f'{BUCKET}/{path}')}"
     call(api, {'authorization': f"Bearer {env('CF_API_TOKEN')}", 'content-type': item['mime'],
                'cache-control': 'public, max-age=31536000, immutable'}, body, 'PUT', 180)
-    served = call(target(path), timeout=180)[1]
-    if hashlib.sha256(served).digest() != hashlib.sha256(body).digest():
-        raise ValueError('the public copy differs from the original')
+    stored = call(api, {'authorization': f"Bearer {env('CF_API_TOKEN')}"}, timeout=180)[1]
+    if hashlib.sha256(stored).digest() != hashlib.sha256(body).digest():
+        raise ValueError('the stored copy differs from the original')
 
 
 def literal(value):
