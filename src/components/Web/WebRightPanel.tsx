@@ -7,7 +7,7 @@ import { OrvelisMark } from '../UI/OrvelisMark';
 import { usePalette } from '../../design-system/palette';
 import { FEATURED_PROMPT } from '../../lib/ai/featuredPrompt';
 import { VIDEO_CATEGORIES, type VideoCategory } from '../../lib/constants/categories';
-import { BUNDLED_REELS, type CuratedReel } from '../../lib/curated/reels';
+import type { CuratedReel } from '../../lib/curated/reels';
 
 const STYLE_ID = 'datariot-right-topics-css';
 const RIGHT_TOPICS_CSS = `
@@ -139,7 +139,7 @@ interface Props {
     reels?: readonly CuratedReel[];
 }
 
-export function WebRightPanel({ activeCategory, onSelectCategory, reels = BUNDLED_REELS }: Props) {
+export function WebRightPanel({ activeCategory, onSelectCategory, reels = [] }: Props) {
     const p = usePalette();
     const router = useRouter();
     const accent = p.isDark ? '#BDD1F1' : '#3D5F8A';

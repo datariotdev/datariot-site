@@ -1,5 +1,5 @@
 import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, StyleSheet, ActivityIndicator, Text, Pressable, StatusBar, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -21,12 +21,14 @@ import { DeepDiveModal } from '../../components/VideoFeed/DeepDiveModal';
 import { WebFeedHeader, WebFeedViewSwitch } from '../../components/Web/WebFeedHeader';
 import { WebRightPanel } from '../../components/Web/WebRightPanel';
 import { CuratedFeed, CuratedFeedIntro } from '../../components/VideoFeed/CuratedFeed';
-import { useCuratedReels } from '../../lib/curated/useCuratedReels';
 import Animated, { useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import { useNavVisibility } from '../../context/NavVisibilityContext';
 import { CircleFeed } from '../../components/Circle/CircleFeed';
 import { ArenaFeed } from '../../components/Discovery/ArenaFeed';
 import { resolveFeedTopic } from '../../lib/constants/sidebarTopics';
+
+// The feed plays only videos hosted on Datariot: no Instagram or other third-party embeds.
+const NO_EXTERNAL_REELS: never[] = [];
 
 type ViewMode = 'classic' | 'mosaic' | 'pulse';
 
@@ -104,10 +106,15 @@ const HomeScreen = () => {
     });
 
     const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null);
+    // Right-panel topic previews come from Datariot's own videos, never from external reels.
+    const panelClips = useMemo(() => videos.map((video, position) => ({
+        source_url: '', title: video.title, title_ru: null, creator: video.author || 'Datariot',
+        category: video.category || '', topic: null, language: null,
+        duration_seconds: video.duration ?? null, position,
+    })), [videos]);
     const [deepDiveVideo, setDeepDiveVideo] = useState<(typeof videos)[number] | null>(null);
     const [commentsVideoId, setCommentsVideoId] = useState<string | null>(null);
     const [openOptionsOnMount, setOpenOptionsOnMount] = useState(false);
-    const curatedReels = useCuratedReels(activeTab === 'trending', activeCategory);
 
     const handleSelectVideo = (videoId: string) => {
         setOpenOptionsOnMount(false);
@@ -135,7 +142,7 @@ const HomeScreen = () => {
     const feed = activeTab === 'following' ? (
         <CircleFeed paddingTop={feedPaddingTop} />
     ) : isLatest ? (
-        <CuratedFeed key={isWeb ? 'curated-desktop' : 'curated-mobile'} category={activeCategory} videos={videos} reels={curatedReels} fetchError={fetchError} loading={loading} grid={isWeb ? latestGrid : viewMode === 'mosaic'} desktop={isWeb} onRetry={refresh}
+        <CuratedFeed key={isWeb ? 'curated-desktop' : 'curated-mobile'} category={activeCategory} videos={videos} reels={NO_EXTERNAL_REELS} fetchError={fetchError} loading={loading} grid={isWeb ? latestGrid : viewMode === 'mosaic'} desktop={isWeb} onRetry={refresh}
             isFocused={isFeedActive} paddingTop={feedPaddingTop} onEndReached={loadMore}
             onSelectNative={handleSelectVideo} onOpenOrvelis={setDeepDiveVideo} />
     ) : videos.length > 0 ? (
@@ -310,7 +317,7 @@ const HomeScreen = () => {
                     {showCompanion && (
                         <ScrollView style={styles.webCompanion} contentContainerStyle={styles.webCompanionContent}
                             showsVerticalScrollIndicator={false}>
-                            <WebRightPanel activeCategory={activeCategory} onSelectCategory={setActiveCategory} />
+                            <WebRightPanel activeCategory={activeCategory} onSelectCategory={setActiveCategory} reels={panelClips} />
                         </ScrollView>
                     )}
                 </View>
