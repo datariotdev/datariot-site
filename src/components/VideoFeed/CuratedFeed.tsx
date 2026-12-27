@@ -40,6 +40,9 @@ interface Props {
     category?: string | null;
 }
 
+// The opening animation (web-intro/intro.js) flies its video tiles onto the covers marked with this.
+const introCard = Platform.OS === 'web' ? { dataSet: { introCard: '' } } as object : undefined;
+
 function FeedCard({ entry, onPress, grid, columns, desktop, active }: {
     entry: CuratedFeedEntry; onPress: () => void; grid: boolean; columns: number; desktop: boolean; active: boolean;
 }) {
@@ -78,7 +81,7 @@ function FeedCard({ entry, onPress, grid, columns, desktop, active }: {
         return (
             <Pressable accessibilityRole="button" onHoverIn={enter} onHoverOut={() => setHovered(false)} accessibilityLabel={watchLabel} onPress={onPress}
                 style={({ pressed }) => [styles.webCard, { opacity: pressed ? 0.8 : 1 }]}>
-                <View style={styles.webCover}>
+                <View {...introCard} style={styles.webCover}>
                     {cover}
                     {durationBadge || <View style={styles.webPlay}>
                         <Ionicons name="play" size={16} color="#FFFFFF" />
@@ -103,7 +106,7 @@ function FeedCard({ entry, onPress, grid, columns, desktop, active }: {
     const cardStyle = grid ? styles.squareCard : (columns > 1 ? styles.compactCard : Platform.OS === 'web' ? styles.webMobileCard : styles.mobileCard);
 
     return (
-        <Pressable onPress={onPress} accessibilityRole="button"
+        <Pressable {...introCard} onPress={onPress} accessibilityRole="button"
             onHoverIn={enter} onHoverOut={() => setHovered(false)} accessibilityLabel={watchLabel}
             style={[styles.card, cardStyle]}>
             {cover}
