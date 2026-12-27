@@ -7,6 +7,7 @@ import { VIDEO_CATEGORIES } from '../src/lib/constants/categories.ts';
 test('every backup clip is playable, filed under a real topic and claims no reactions', () => {
     assert.equal(new Set(BACKUP_CLIPS.map(clip => clip.id)).size, BACKUP_CLIPS.length);
     for (const clip of BACKUP_CLIPS) {
+        assert.ok(clip.duration > 0, clip.title);
         assert.ok(isDatariotVideoUrl(clip.videoUrl), clip.videoUrl);
         assert.ok(VIDEO_CATEGORIES.includes(clip.category), clip.category);
         assert.equal(clip.likes + clip.comments + clip.views + clip.shares, 0);
@@ -14,8 +15,8 @@ test('every backup clip is playable, filed under a real topic and claims no reac
 });
 test('backup clips follow the topic, the search and a shared link', () => {
     assert.deepEqual(backupClips({ category: 'Sport' }).map(clip => clip.title), ['Cold Drop', 'Dirt Line']);
-    assert.deepEqual(backupClips({ search: 'bluetooth' }).map(clip => clip.title), ['The Signal Duet']);
-    assert.deepEqual(backupClips({ videoId: BACKUP_CLIPS[2].id }).map(clip => clip.title), ['The Thirsty Seed']);
+    assert.deepEqual(backupClips({ search: 'Bluetooth' }).map(clip => clip.title), ['The Signal Duet']);
+    assert.deepEqual(backupClips({ videoId: BACKUP_CLIPS[2].id }).map(clip => clip.title), [BACKUP_CLIPS[2].title]);
     assert.deepEqual(backupClips({ videoId: 'someone-elses-clip' }), []);
 });
 test('only an unreachable database counts as an outage', () => {

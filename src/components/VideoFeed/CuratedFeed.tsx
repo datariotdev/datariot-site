@@ -199,7 +199,7 @@ function OfflineNotice({ onRetry }: { onRetry?: () => void }) {
     return (
         <View accessibilityLiveRegion="polite" style={[styles.offline, { backgroundColor: p.card, borderColor: p.border }]}>
             <Text style={[styles.offlineText, { color: p.text }]}>
-                The full library is temporarily offline, so here are a few Datariot clips. Sign-in, comments and Orvelis will be back with it.
+                The full library is temporarily offline, so here is a small selection. Sign-in, comments and Orvelis will be back with it.
             </Text>
             {onRetry && (
                 <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8} style={({ pressed }) => [styles.offlineRetry, { opacity: pressed ? 0.6 : 1 }]}>
