@@ -16,6 +16,8 @@ export const SIGN_UPS_PER_HOUR = 5;
 export const TRIES_PER_HOUR = 30;
 
 const SUPABASE = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://uycrtobdewnscwazshcu.supabase.co';
+// The public browser key, the same one the site ships with.
+const ANON = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5Y3J0b2JkZXduc2N3YXpzaGN1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk2NzU1NjYsImV4cCI6MjA3NTI1MTU2Nn0.EsZQOIE879QwU_FKk0Agh-yJBdRJcLTmYi-DCMjYaxU';
 const RESERVED = new Set(['admin', 'administrator', 'datariot', 'datariot_editorial', 'orvelis', 'support', 'official', 'system', 'root', 'moderator', 'mod', 'help', 'security', 'api', 'auth', 'null', 'undefined', 'guest', 'bot', 'staff', 'service']);
 
 class Refusal extends Error {
@@ -67,13 +69,14 @@ async function matches(account, password) {
     return timingSafeEqual(given, Buffer.from(account.hash, 'hex'));
 }
 
-/** The stand-in only takes new people while the main service cannot. */
-async function mainServiceIsDown() {
+/** The stand-in only takes new people while the main service cannot. Only a plain "healthy" counts as open. */
+async function mainServiceIsOpen() {
     try {
-        const response = await fetch(`${SUPABASE}/auth/v1/health`, { signal: AbortSignal.timeout(6_000) });
-        return response.status === 402 || response.status >= 500;
+        const response = await fetch(`${SUPABASE}/auth/v1/health`, { headers: { apikey: ANON }, signal: AbortSignal.timeout(6_000) });
+        if (!response.ok) console.log(`main sign-in service answered ${response.status}`);
+        return response.ok;
     } catch {
-        return true;
+        return false;
     }
 }
 
@@ -90,7 +93,7 @@ function countTry(key, limit) {
 async function signUp(blob, email, password, username, address) {
     if (typeof username !== 'string' || !/^[a-zA-Z0-9](?:[a-zA-Z0-9_]{1,18})[a-zA-Z0-9]$/.test(username) || RESERVED.has(username.toLowerCase())) throw new Refusal(400, 'INVALID_USERNAME');
     if (password.length < 8) throw new Refusal(400, 'INVALID_PASSWORD');
-    if (!await mainServiceIsDown()) throw new Refusal(409, 'MAIN_SERVICE_OPEN');
+    if (await mainServiceIsOpen()) throw new Refusal(409, 'MAIN_SERVICE_OPEN');
     countTry(`up ${address}`, SIGN_UPS_PER_HOUR);
 
     // The same details again (a lost answer, a second tap) simply open the account that is already there.

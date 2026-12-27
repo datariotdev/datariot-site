@@ -10,7 +10,7 @@ function world({ main = 402, files = new Map() } = {}) {
     const address = `10.0.0.${++visitors}`;
     globalThis.fetch = async (input, { method = 'GET', headers = {}, body } = {}) => {
         const url = new URL(input);
-        if (url.pathname === '/auth/v1/health') return new Response('', { status: main });
+        if (url.pathname === '/auth/v1/health') { assert.ok(headers.apikey); return new Response('', { status: main }); }
         assert.equal(headers.authorization, 'Bearer vercel_blob_rw_StoreId_test-secret');
         if (url.hostname === 'storeid.private.blob.vercel-storage.com') {
             const file = files.get(url.pathname.slice(1));
@@ -75,7 +75,7 @@ test('finishes a sign-up that stopped after the username', async () => {
 
 test('steps aside when the main service is open, and refuses bad details', async () => {
     assert.deepEqual(await world({ main: 200 }).ask('signup'), { status: 409, body: { error: 'MAIN_SERVICE_OPEN' } });
-    assert.equal((await world({ main: 401 }).ask('signup')).body.error, 'MAIN_SERVICE_OPEN');
+    for (const main of [401, 402, 403, 503]) assert.equal((await world({ main }).ask('signup')).status, 200, `an answer of ${main} is not open`);
     for (const [extra, error] of [
         [{ email: 'nope' }, 'INVALID_EMAIL'], [{ password: 'short' }, 'INVALID_PASSWORD'], [{ password: 'x'.repeat(73) }, 'INVALID_PASSWORD'],
         [{ username: 'a' }, 'INVALID_USERNAME'], [{ username: '../x' }, 'INVALID_USERNAME'], [{ username: 'Admin' }, 'INVALID_USERNAME'],
