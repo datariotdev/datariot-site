@@ -5,7 +5,9 @@
     copy  copy the rest to R2 and compare every file with the original; safe to re-run
     sql   print the link changes for the files that passed the check
 
-R2 has no spending cap of its own, so copy refuses to put more than --max-gb there (10 GB are free).
+R2 has no spending cap of its own, so copy counts what is already there and refuses to go past --max-gb
+(10 GB are free). Supabase gives 5 GB of downloads per billing month, so one run stops at --download-gb;
+clips that exist nowhere else go first, clips that can be fetched again from Wikimedia Commons go last.
 Nothing is ever deleted from Supabase, so the old links keep working until someone cleans up by hand.
 Environment: SUPABASE_URL, SUPABASE_ANON_KEY, and for copy also CF_ACCOUNT_ID, CF_API_TOKEN, R2_BUCKET.
 """
@@ -64,6 +66,33 @@ def make_plan(files, keep_bytes):
         yield {**item, 'keep': stays}
 
 
+def r2_files():
+    base = f"{CLOUDFLARE}/accounts/{env('CF_ACCOUNT_ID')}/r2/buckets/{env('R2_BUCKET')}/objects"
+    sizes, cursor = {}, ''
+    while True:
+        query = urllib.parse.urlencode({'per_page': 1000, **({'cursor': cursor} if cursor else {})})
+        page = json.loads(call(f'{base}?{query}', {'authorization': f"Bearer {env('CF_API_TOKEN')}"})[1])
+        if not page.get('success'):
+            sys.exit('Stopped: could not read how full R2 is.')
+        sizes.update((row['key'], int(row['size'])) for row in page['result'])
+        info = page.get('result_info') or {}
+        cursor = info.get('cursor')
+        if not cursor or not info.get('is_truncated'):
+            return sizes
+
+
+def urgency(item):
+    return (item['path'].startswith('editorial/diverse-500-'), item['path'].startswith('editorial/'), item['path'])
+
+
+def fit(items, limit_bytes):
+    used = 0
+    for item in items:
+        if used + item['size'] <= limit_bytes:
+            used += item['size']
+            yield item
+
+
 def copy_one(item):
     path = item['path']
     body = call(source(path), timeout=180)[1]
@@ -95,6 +124,7 @@ def main():
     parser.add_argument('--keep-mb', type=int, default=600, help='how much video stays in Supabase')
     parser.add_argument('--limit', type=int, help='copy only this many files (for a trial run)')
     parser.add_argument('--max-gb', type=float, default=9, help='never store more than this in R2')
+    parser.add_argument('--download-gb', type=float, default=4.5, help='download at most this much from Supabase per run')
     args = parser.parse_args()
     args.dir.mkdir(parents=True, exist_ok=True)
     plan_file, done_file = args.dir / 'plan.json', args.dir / 'done.txt'
@@ -108,8 +138,10 @@ def main():
             print(f'{name}: {len(group)} clips, {sum(group) / 1e9:.2f} GB')
     elif args.step == 'copy':
         plan = json.loads(plan_file.read_text())
-        todo = [f for f in plan if not f['keep'] and f['path'] not in done][:args.limit]
-        total = sum(f['size'] for f in plan if f['path'] in done) + sum(f['size'] for f in todo)
+        waiting = sorted((f for f in plan if not f['keep'] and f['path'] not in done), key=urgency)
+        todo = list(fit(waiting, args.download_gb * 10**9))[:args.limit]
+        stored = r2_files()
+        total = sum(stored.values()) + sum(f['size'] - stored.get(f"{BUCKET}/{f['path']}", 0) for f in todo)
         if total > args.max_gb * 10**9:
             sys.exit(f'Stopped before copying: R2 would hold {total / 1e9:.2f} GB, the limit is {args.max_gb:g} GB.')
         failed = 0
@@ -122,7 +154,7 @@ def main():
                 else:
                     log.write(jobs[job] + '\n')
                     log.flush()
-        print(f'copied {len(todo) - failed}, failed {failed}')
+        print(f'copied {len(todo) - failed}, failed {failed}, left for the next run {len(waiting) - len(todo)}')
         sys.exit(1 if failed else 0)
     elif done:
         print(make_sql(done), end='')
