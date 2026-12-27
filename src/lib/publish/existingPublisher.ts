@@ -1,7 +1,8 @@
 import { supabase } from '../supabase/client';
 import { readVideoFile, UploadDetails } from './client';
+import { uploadToMediaStore } from './mediaUpload';
 
-export interface ExistingUpload { path?: string; url?: string; videoId?: string; details?: string; shared?: boolean }
+export interface ExistingUpload { url?: string; videoId?: string; details?: string; shared?: boolean }
 
 /** Keep the existing upload path available while mandatory moderation is not deployed.
  * This function never assigns an AI approval or sends media to an AI provider.
@@ -12,11 +13,8 @@ export async function publishWithExistingFlow(uri: string, userId: string, detai
     const fingerprint = JSON.stringify(details);
     if (progress.videoId && progress.details !== fingerprint) throw new Error('This video was already saved. Restore the original details and retry, or open your profile.');
     if (!progress.url) {
-        const { body, mime, ext } = await readVideoFile(uri);
-        progress.path ||= `${userId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-        const { error } = await supabase.storage.from('videos').upload(progress.path, body, { contentType: mime, upsert: false, cacheControl: '31536000' });
-        if (error && String(error.statusCode) !== '409') throw new Error('The video could not be uploaded. Please try again.');
-        progress.url = supabase.storage.from('videos').getPublicUrl(progress.path).data.publicUrl;
+        const { body, mime } = await readVideoFile(uri);
+        progress.url = await uploadToMediaStore(body, mime);
     }
     if (!progress.videoId) {
         // A stable client-generated ID makes retries safe after a lost insert response.

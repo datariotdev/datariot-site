@@ -8,10 +8,7 @@ function harness(options = {}) {
     const state = { uploaded: 0, inserted: 0, shared: 0, ai: 0, video: null, post: null, comment: null, loseInsert: !!options.loseInsert };
     const supabase = {
         functions: { invoke() { state.ai++; throw new Error('No AI provider may be called by this publishing mode'); } },
-        storage: { from(bucket) { assert.equal(bucket, 'videos'); return {
-            upload: async (_, body, config) => { state.uploaded++; assert.equal(config.contentType, 'video/webm'); assert.equal(config.upsert, false); return { error: null }; },
-            getPublicUrl: path => ({ data: { publicUrl: `https://project.supabase.co/storage/v1/object/public/videos/${path}` } }),
-        }; } },
+        storage: { from() { throw new Error('New clips must not go to Supabase Storage'); } },
         from(table) {
             const filters = {};
             return {
@@ -32,14 +29,19 @@ function harness(options = {}) {
             };
         },
     };
+    const uploadToMediaStore = async (body, mime) => {
+        assert.equal(body, 'video-bytes'); assert.equal(mime, 'video/webm');
+        return `https://pub-2ff5fcb0788246d298a7f5474e3e2db4.r2.dev/videos/author/${++state.uploaded}.webm`;
+    };
     const module = { exports: {} };
     const code = ts.transpileModule(fs.readFileSync('src/lib/publish/existingPublisher.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-    vm.runInNewContext(code, { module, exports: module.exports, require: p => p.includes('supabase') ? { supabase } : { readVideoFile: async () => ({ body: 'video-bytes', mime: 'video/webm', ext: 'webm' }) } });
+    vm.runInNewContext(code, { module, exports: module.exports, require: p => p.includes('supabase') ? { supabase } : p.includes('mediaUpload') ? { uploadToMediaStore } : { readVideoFile: async () => ({ body: 'video-bytes', mime: 'video/webm', ext: 'webm' }) } });
     return { state, publish: module.exports.publishWithExistingFlow };
 }
 test('publishes through the existing backend without AI calls or a false approval', async () => {
     const h = harness(); const result = await h.publish('blob:video', 'author', details(), 30, {});
     assert.ok(result.videoId); assert.equal(h.state.ai, 0); assert.equal(h.state.uploaded, 1); assert.equal(h.state.inserted, 1); assert.equal(h.state.shared, 1);
+    assert.match(h.state.video.url, /r2\.dev\/videos\/author\/1\.webm$/); assert.equal(h.state.post.video_url, h.state.video.url);
     assert.equal(h.state.video.title, details().title); assert.equal(h.state.video.duration, 30);
     assert.equal(h.state.video.upload_metadata.moderation, 'not_checked'); assert.deepEqual(h.state.video.upload_metadata.sources, details().sources);
 });
