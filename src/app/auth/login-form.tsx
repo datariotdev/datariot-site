@@ -6,6 +6,7 @@ import { useAuth } from '@lib/supabase/hooks/useAuth';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AntDesign, Feather } from '@expo/vector-icons';
 import { useTheme } from '../../components/Theme/ThemeProvider';
+import { webIntro } from '../../lib/webIntro';
 
 export default function LoginFormScreen() {
     const { signIn, signInWithGoogle, user } = useAuth();
@@ -31,11 +32,14 @@ export default function LoginFormScreen() {
 
         setLoading(true);
         setError('');
+        webIntro.signInStarted();
 
         try {
             const result = await signIn(cleanEmail, password);
 
+            if (!result.error) webIntro.signInSucceeded();
             if (result.error) {
+                webIntro.signInFailed();
                 if (result.error.message.includes('Invalid login credentials')) {
                     setError('Incorrect email or password. Please try again.');
                 } else if (result.error.message.includes('Email not confirmed')) {
@@ -45,6 +49,7 @@ export default function LoginFormScreen() {
                 }
             }
         } catch {
+            webIntro.signInFailed();
             setError('Could not sign in. Please try again.');
         } finally {
             setLoading(false);

@@ -1,3 +1,6 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
 // Applied after every Expo export: generated HTML is never the SEO source of truth.
 const cardImage = 'https://info.datariot.xyz/assets/datariot-x-card-v3.png';
 const cardAlt = 'Datariot — Short videos. Sharper minds. Three screens show short videos about hurricanes, volcanoes and solar flares.';
@@ -30,13 +33,20 @@ function replaceRequired(html, pattern, value) {
     return html.replace(pattern, () => value);
 }
 
+// The opening animation has to be on screen before the app bundle, so it is part of the page itself.
+function withIntro(html) {
+    const intro = fs.readFileSync(path.join(__dirname, '../web-intro/intro.js'), 'utf8');
+    if (/<\/script/i.test(intro)) throw new Error('web-intro/intro.js must not contain a closing script tag');
+    return replaceRequired(html, /<div id="root"><\/div>/, `<div id="root"></div>\n    <script>${intro}</script>`);
+}
+
 function publicPage(html) {
-    const withHead = replaceRequired(html, /<title>[\s\S]*?<\/title>/i, publicHead);
+    const withHead = replaceRequired(withIntro(html), /<title>[\s\S]*?<\/title>/i, publicHead);
     return replaceRequired(withHead, /<noscript>[\s\S]*?<\/noscript>/i, publicFallback);
 }
 
 function privatePage(html) {
-    return replaceRequired(html, /<title>[\s\S]*?<\/title>/i,
+    return replaceRequired(withIntro(html), /<title>[\s\S]*?<\/title>/i,
         '<title>Datariot</title>\n<meta name="robots" content="noindex, follow" />');
 }
 

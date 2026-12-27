@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../client';
+import { webIntro } from '../../webIntro';
 
 interface AuthState {
     session: Session | null;
@@ -118,6 +119,7 @@ export function useAuth() {
             redirectTo = Linking.createURL('/(tabs)');
         }
 
+        webIntro.leavingForSignIn();
         const { data, error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
             options: {
