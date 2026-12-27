@@ -14,7 +14,7 @@ export async function publishWithExistingFlow(uri: string, userId: string, detai
     if (!progress.url) {
         const { body, mime, ext } = await readVideoFile(uri);
         progress.path ||= `${userId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-        const { error } = await supabase.storage.from('videos').upload(progress.path, body, { contentType: mime, upsert: false });
+        const { error } = await supabase.storage.from('videos').upload(progress.path, body, { contentType: mime, upsert: false, cacheControl: '31536000' });
         if (error && String(error.statusCode) !== '409') throw new Error('The video could not be uploaded. Please try again.');
         progress.url = supabase.storage.from('videos').getPublicUrl(progress.path).data.publicUrl;
     }

@@ -22,6 +22,7 @@ test('editorialPresentation parses editorial batch URLs and extracts footage cre
     );
     assert.equal(parsed?.context, 'A test firing of a 3D-printed thrust chamber.');
     assert.equal(parsed?.credit, 'NASA Marshall Space Flight Center');
+    assert.ok(editorialPresentation('https://media.datariot.xyz/videos/editorial/hd-2026-11/003.mp4'));
     assert.equal(editorialPresentation('https://example.com/regular.mp4', 'Regular video'), null);
 });
 

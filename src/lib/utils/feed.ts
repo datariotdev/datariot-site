@@ -6,6 +6,9 @@ const DATARIOT_STORAGE_HOST = (() => {
     }
 })();
 
+/** Second home for clips: an object store behind Datariot's own domain, with the same paths as the storage bucket. */
+export const DATARIOT_MEDIA_HOST = 'media.datariot.xyz';
+
 /** Only remote HTTPS media from database records may be opened by a player. */
 export function remoteMediaUrl(value: unknown): string | undefined {
     if (typeof value !== 'string' || value.length > 8192) return undefined;
@@ -18,13 +21,15 @@ export function remoteMediaUrl(value: unknown): string | undefined {
     }
 }
 
-/** Only videos stored in Datariot's own storage bucket are playable; external sources are excluded. */
+/** Only videos in Datariot's own two stores are playable; external sources are excluded. */
 export function isDatariotVideoUrl(value: unknown): boolean {
     const href = remoteMediaUrl(value);
     if (!href) return false;
     const url = new URL(href);
-    return url.hostname.toLowerCase() === DATARIOT_STORAGE_HOST
-        && url.pathname.startsWith('/storage/v1/object/public/videos/');
+    if (url.port) return false;
+    const host = url.hostname.toLowerCase();
+    return (host === DATARIOT_STORAGE_HOST && url.pathname.startsWith('/storage/v1/object/public/videos/'))
+        || (host === DATARIOT_MEDIA_HOST && url.pathname.startsWith('/videos/'));
 }
 
 /** PostgREST's OR expression is a filter language, so never interpolate raw input. */

@@ -6,7 +6,7 @@ import { useInsightColors } from '../Insights/insightTheme';
 import { VideoThumbnail } from '../VideoFeed/VideoThumbnail';
 import { supabase } from '../../lib/supabase/client';
 import { ANIMATED_SHORTS_CATEGORY } from '../../lib/constants/categories';
-import { feedSearchTerm, isDatariotVideoUrl } from '../../lib/utils/feed';
+import { DATARIOT_MEDIA_HOST, feedSearchTerm, isDatariotVideoUrl } from '../../lib/utils/feed';
 
 type Clip = { id: string; title: string; category: string | null; thumbnail_url: string | null; url: string; s3_url: string };
 type Results = { term: string; clips: Clip[]; failed?: boolean; more?: boolean };
@@ -28,7 +28,7 @@ export function ClipSearchResults({ query }: { query: string }) {
                 const { data, error } = await supabase.from('videos')
                     .select('id,title,category,thumbnail_url,url,s3_url')
                     .or(`title.ilike.%${term}%,description.ilike.%${term}%,category.ilike.%${term}%`)
-                    .or(`url.like.${prefix},s3_url.like.${prefix}`)
+                    .or([prefix, `https://${DATARIOT_MEDIA_HOST}/videos/*`].flatMap(p => [`url.like.${p}`, `s3_url.like.${p}`]).join(','))
                     .or(`category.is.null,category.neq.${ANIMATED_SHORTS_CATEGORY}`)
                     .not('user_id', 'is', null).neq('user_id', '00000000-0000-0000-0000-000000000000')
                     .order('created_at', { ascending: false }).order('id').limit(limit + 1).abortSignal(controller.signal);
