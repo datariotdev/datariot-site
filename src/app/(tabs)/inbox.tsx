@@ -1,4 +1,5 @@
 /** @jsxImportSource react */
+import { needsMainService } from '../../components/Access/BackupAccountNotice';
 import React, { useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,7 +15,7 @@ import { useChats } from '../../lib/supabase/hooks/useChats';
 import { useUserSearch } from '../../lib/supabase/hooks/useUserSearch';
 import { normalizeUsernameQuery } from '../../lib/supabase/searchUsers';
 
-export default function InboxScreen() {
+function InboxScreen() {
     const router = useRouter();
     const { user, loading: authLoading } = useAuth();
     const { chats, loading } = useChats();
@@ -243,3 +244,5 @@ const styles = StyleSheet.create({
     emptyTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 23, letterSpacing: -0.45, textAlign: 'center' },
     hint: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19 },
 });
+
+export default needsMainService(InboxScreen);

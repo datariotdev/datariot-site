@@ -202,7 +202,7 @@ function OfflineNotice({ onRetry }: { onRetry?: () => void }) {
     return (
         <View accessibilityLiveRegion="polite" style={styles.offline}>
             <Text style={[styles.offlineText, { color: p.sub }]}>
-                A small selection for now: sign-in, comments and Orvelis are temporarily offline.
+                A small selection for now. You can create an account today; likes, comments and Orvelis return in early January.
             </Text>
             {onRetry && (
                 <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8} style={({ pressed }) => [styles.offlineRetry, { opacity: pressed ? 0.6 : 1 }]}>

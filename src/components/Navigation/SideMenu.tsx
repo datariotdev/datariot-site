@@ -305,10 +305,10 @@ export function SideMenu({ isOpen, onClose }: SideMenuProps) {
                                             numberOfLines={1}
                                             style={[styles.userCardName, { fontFamily: theme.typography.fontFamilies.bold }]}
                                         >
-                                            {userProfile?.displayName || user.email?.split('@')[0]}
+                                            {userProfile?.displayName || user.user_metadata?.username || user.email?.split('@')[0]}
                                         </Text>
                                         <Text numberOfLines={1} style={styles.userCardHandle}>
-                                            @{userProfile?.username || user.email?.split('@')[0]}
+                                            @{userProfile?.username || user.user_metadata?.username || user.email?.split('@')[0]}
                                         </Text>
                                     </View>
 

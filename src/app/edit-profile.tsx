@@ -1,3 +1,4 @@
+import { needsMainService } from '../components/Access/BackupAccountNotice';
 import { LOGO_ICE, LOGO_INK, navigationColors } from '../components/Navigation/navigationColors';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -73,7 +74,7 @@ async function uploadImage(image: ProfileImage | null, kind: ImageKind, userId: 
     return bucket.getPublicUrl(path).data.publicUrl as string;
 }
 
-export default function EditProfile() {
+function EditProfile() {
     const router = useRouter();
     const navigation = useNavigation();
     const p = usePalette();
@@ -1085,3 +1086,5 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
 });
+
+export default needsMainService(EditProfile);

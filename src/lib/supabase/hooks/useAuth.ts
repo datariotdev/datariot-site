@@ -1,10 +1,33 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../client';
 import { webIntro } from '../../webIntro';
 import { isServiceOutage } from '../../feed/backupClips';
+import { askBackup, backupStore, BackupError, loadBackup, type BackupAccount } from '../../auth/backupAccount';
+
+async function mainServiceIsOpen() {
+    const { error } = await supabase.from('profiles').select('id').limit(1);
+    return !error;
+}
+
+/** Opens the real account for someone who joined during the outage. False when they never did. */
+async function moveBackupAccount(email: string, password: string): Promise<boolean> {
+    const account = await askBackup('signin', { email, password }).catch(() => null);
+    if (!account) return false;
+    // Somebody may already hold the name in the main database; the account matters more than the name.
+    for (const username of [account.username, `${account.username.slice(0, 15)}_${Math.floor(1000 + Math.random() * 9000)}`]) {
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { username, display_name: username } } });
+        if (data?.session) {
+            void askBackup('finish', { email, password }).catch(() => {});
+            await backupStore.leave();
+            return true;
+        }
+        if (!error?.message.includes('Database error')) return false;
+    }
+    return false;
+}
 
 interface AuthState {
     session: Session | null;
@@ -18,6 +41,10 @@ export function useAuth() {
         user: null,
         loading: Boolean(supabase),
     });
+
+    const backupUser = useSyncExternalStore(backupStore.subscribe, backupStore.user, backupStore.user);
+    const backupReady = useSyncExternalStore(backupStore.subscribe, backupStore.ready, backupStore.ready);
+    useEffect(() => { if (supabase) void loadBackup(mainServiceIsOpen); }, []);
 
     useEffect(() => {
         if (!supabase) return;
@@ -88,7 +115,7 @@ export function useAuth() {
 
     /** During an outage the server answers with a billing notice; people should read something useful instead. */
     const readable = <T extends { message: string } | null>(error: T) =>
-        error && isServiceOutage(error.message) ? new Error('Sign-in is temporarily offline. Please try again later.') : error;
+        error && isServiceOutage(error.message) ? new Error('Google sign-in is offline until early January. You can create an account with your email instead.') : error;
 
     const signIn = async (email: string, password: string) => {
         if (!supabase) return { data: null, error: new Error('Sign-in is temporarily unavailable.') };
@@ -96,9 +123,19 @@ export function useAuth() {
             email,
             password,
         });
-        return { data, error: readable(error) };
+        if (error && isServiceOutage(error.message)) {
+            try {
+                await backupStore.enter((await askBackup('signin', { email, password }))!);
+                return { data: null, error: null };
+            } catch (backupError) {
+                return { data: null, error: backupError as BackupError };
+            }
+        }
+        if (error?.message.includes('Invalid login credentials') && await moveBackupAccount(email, password)) return { data: null, error: null };
+        return { data, error };
     };
 
+    /** While the main service is offline this returns a `backup` account; pass it to `enterBackup` to sign in. */
     const signUp = async (email: string, password: string, username: string) => {
         if (!supabase) return { data: null, error: new Error('Sign-up is temporarily unavailable.') };
         const { data, error } = await supabase.auth.signUp({
@@ -111,8 +148,17 @@ export function useAuth() {
                 },
             },
         });
-        return { data, error: readable(error) };
+        if (error && isServiceOutage(error.message)) {
+            try {
+                return { data: null, error: null, backup: await askBackup('signup', { email, password, username }) };
+            } catch (backupError) {
+                return { data: null, error: backupError as BackupError };
+            }
+        }
+        return { data, error };
     };
+
+    const enterBackup = (account: BackupAccount) => backupStore.enter(account);
 
     const signInWithGoogle = async () => {
         if (!supabase) return { data: null, error: new Error('Google sign-in is temporarily unavailable.') };
@@ -151,6 +197,7 @@ export function useAuth() {
     };
 
     const signOut = async () => {
+        await backupStore.leave();
         if (!supabase) return { error: null };
         const { error } = await supabase.auth.signOut();
         return { error };
@@ -158,8 +205,11 @@ export function useAuth() {
 
     return {
         ...authState,
+        user: authState.user ?? backupUser,
+        loading: authState.loading || (Boolean(supabase) && !backupReady),
         signIn,
         signUp,
+        enterBackup,
         signInWithGoogle,
         signOut,
     };

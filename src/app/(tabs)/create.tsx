@@ -1,4 +1,5 @@
 /** @jsxImportSource react */
+import { needsMainService } from '../../components/Access/BackupAccountNotice';
 import React, { useRef, useState } from 'react';
 import { View, ActivityIndicator, Platform } from 'react-native';
 import { notify } from '../../lib/utils/dialog';
@@ -12,7 +13,7 @@ import { usePalette } from '../../design-system/palette';
 import { CreateStudio } from '../../components/Create/CreateStudio';
 import { getInsight } from '../../lib/insights';
 
-export default function CreateScreen() {
+function CreateScreen() {
     const { user, loading } = useAuth();
     const params = useLocalSearchParams<{ insight?: string; debateId?: string; side?: string; thesis?: string }>();
     const article = getInsight(typeof params.insight === 'string' ? params.insight : undefined);
@@ -63,3 +64,5 @@ export default function CreateScreen() {
                 busy={picking} bottomInset={insets.bottom} signedIn={!!user} respondingTo={article?.title} />}
     </SafeAreaView>;
 }
+
+export default needsMainService(CreateScreen);

@@ -1,3 +1,4 @@
+import { needsMainService } from '../../components/Access/BackupAccountNotice';
 import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, Modal, Pressable, ScrollView, KeyboardAvoidingView, Platform, StyleSheet, Keyboard } from 'react-native';
@@ -43,7 +44,7 @@ function RichText({ text, color }: { text: string; color: string }) {
   </View>;
 }
 
-export default function AIScreen() {
+function AIScreen() {
   const router = useRouter();
   const { starter, insight: insightParam, ask } = useLocalSearchParams<{ starter?: string; insight?: string; ask?: string }>();
   const { mode } = useTheme();
@@ -336,3 +337,5 @@ const styles = StyleSheet.create({
   toolLabel: { fontFamily: 'SpaceGrotesk_500Medium', fontSize: 13 },
   send: { marginLeft: 'auto', width: 38, height: 38, borderRadius: 19, justifyContent: 'center', alignItems: 'center' }
 });
+
+export default needsMainService(AIScreen);

@@ -1,3 +1,4 @@
+import { needsMainService } from '../../components/Access/BackupAccountNotice';
 import { LOGO_ICE, LOGO_INK } from '../../components/Navigation/navigationColors';
 import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -29,7 +30,7 @@ interface Profile {
     followers_count: number; following_count: number; videos_count: number; theses_count: number;
 }
 
-export default function ProfileScreen() {
+function ProfileScreen() {
     const auth = useAuth();
     return <ProfileContent key={auth.user?.id || 'guest'} user={auth.user} loadingAuth={auth.loading} />;
 }
@@ -196,3 +197,5 @@ const s = StyleSheet.create({
     tileText: { position: 'absolute', bottom: 12, left: 12, right: 12 },
     category: { position: 'absolute', top: 12, left: 12, maxWidth: '80%', backgroundColor: 'rgba(18,31,51,0.4)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
 });
+
+export default needsMainService(ProfileScreen);

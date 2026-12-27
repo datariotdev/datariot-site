@@ -7,6 +7,7 @@ import { theme } from '@design-system/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AntDesign, Feather } from '@expo/vector-icons';
 import { useTheme } from '../../components/Theme/ThemeProvider';
+import type { BackupAccount } from '../../lib/auth/backupAccount';
 import {
     validateEmail,
     validateUsernameFormat,
@@ -15,7 +16,7 @@ import {
 } from '../../lib/utils/authValidation';
 
 export default function SignupFormScreen() {
-    const { signUp, signInWithGoogle, user } = useAuth();
+    const { signUp, enterBackup, signInWithGoogle, user } = useAuth();
     const router = useRouter();
     const { theme: currentTheme, mode } = useTheme();
     const isDark = mode === 'dark';
@@ -36,6 +37,7 @@ export default function SignupFormScreen() {
     const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
     const [needsVerification, setNeedsVerification] = useState(false);
     const [registeredEmail, setRegisteredEmail] = useState('');
+    const [backup, setBackup] = useState<BackupAccount | null>(null);
 
     const handleEmailChange = (text: string) => {
         setEmail(text);
@@ -149,6 +151,11 @@ export default function SignupFormScreen() {
                 return;
             }
 
+            if (result.backup) {
+                setBackup(result.backup);
+                return;
+            }
+
             // 6. Check if email verification is required (no session returned)
             if (!result.data?.session) {
                 setRegisteredEmail(cleanEmail);
@@ -163,6 +170,44 @@ export default function SignupFormScreen() {
 
     // Also covers returning members following a link from the private beta.
     if (user) return <Redirect href="/(tabs)" />;
+
+    // Joined while the main service is offline: say plainly what works today and what doesn't.
+    if (backup) {
+        return (
+            <SafeAreaView style={[styles.safeArea, { backgroundColor: currentTheme.colors.background.primary }]}>
+                <View style={styles.verificationContainer}>
+                    <View style={styles.verificationCard}>
+                        <View style={styles.verificationIconBadge}>
+                            <Feather name="check" size={40} color="#4C6EF5" />
+                        </View>
+                        <Text style={[styles.verificationTitle, { color: currentTheme.colors.text.primary }]}>
+                            Welcome, {backup.username}
+                        </Text>
+                        <Text style={[styles.verificationSubtitle, { color: currentTheme.colors.text.secondary }]}>
+                            Your account is ready. You can watch the feed now.
+                        </Text>
+                        <Text style={[styles.verificationDescription, { color: currentTheme.colors.text.muted }]}>
+                            Likes, comments, chats, Orvelis and uploads are offline until early January. When they are back, sign in again with the same email and password.
+                        </Text>
+                        <Pressable
+                            accessibilityRole="button"
+                            style={styles.primaryActionBtn}
+                            onPress={() => { void enterBackup(backup); }}
+                        >
+                            <LinearGradient
+                                colors={['#D9E4FF', '#D9E4FF']}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 0 }}
+                                style={styles.signupButtonGradient}
+                            >
+                                <Text style={styles.signupButtonText}>Start watching</Text>
+                            </LinearGradient>
+                        </Pressable>
+                    </View>
+                </View>
+            </SafeAreaView>
+        );
+    }
 
     // If confirmation is required, show verification instruction view
     if (needsVerification) {

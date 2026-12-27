@@ -1,4 +1,5 @@
 /** @jsxImportSource react */
+import { needsMainService } from '../components/Access/BackupAccountNotice';
 import React, { useCallback, useState } from 'react';
 import {
     ActivityIndicator, Image, Platform, Pressable, RefreshControl,
@@ -126,7 +127,7 @@ function EmptyActivity({ filter, onAction, small }: {
     );
 }
 
-export default function NotificationsScreen() {
+function NotificationsScreen() {
     const p = usePalette();
     const router = useRouter();
     const { width, layoutHeight } = useLayoutViewport();
@@ -327,3 +328,5 @@ const s = StyleSheet.create({
     errorText: { flex: 1, fontSize: 14, lineHeight: 20, fontFamily: 'Inter_400Regular' },
     retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
 });
+
+export default needsMainService(NotificationsScreen);
