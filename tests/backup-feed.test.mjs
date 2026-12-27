@@ -13,6 +13,9 @@ test('every backup clip is playable, filed under a real topic and claims no reac
         assert.equal(clip.likes + clip.comments + clip.views + clip.shares, 0);
     }
 });
+test('no topic is empty while the library is offline', () => {
+    for (const category of VIDEO_CATEGORIES) assert.ok(backupClips({ category }).length > 0, category);
+});
 test('backup clips follow the topic, the search and a shared link', () => {
     const sport = backupClips({ category: 'Sport' });
     assert.ok(sport.some(clip => clip.title === 'Cold Drop') && sport.length < BACKUP_CLIPS.length);
