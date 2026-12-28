@@ -4,6 +4,7 @@ import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { usePalette } from '../../design-system/palette';
+import { LikeStar } from '../Notifications/ActivityBell';
 import { ProfilePreview } from './ProfilePreview';
 import type { Video } from '../../lib/supabase/hooks/useVideos';
 
@@ -150,7 +151,7 @@ export function ProfileClipCard({ item, width, compact = false, onPress, fallbac
                         <>
                             <View style={styles.metaDot} />
                             <View style={styles.metaItem}>
-                                <Ionicons name="heart" size={10} color="#F43F5E" />
+                                <LikeStar size={13} color={LOGO_ICE} />
                                 <Text style={[styles.metaText, { fontFamily: p.fonts.medium }]}>
                                     {formatCount(likes)}
                                 </Text>

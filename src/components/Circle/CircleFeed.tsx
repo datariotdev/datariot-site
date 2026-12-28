@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { LikeStar } from '../Notifications/ActivityBell';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { usePalette } from '../../design-system/palette';
@@ -79,7 +80,7 @@ function ClipCard({ video, onWatch, onDiscuss, onContext, onSave, onLike, onProf
             <View style={[s.cardActions, { borderColor: p.border }]}>
                 <Pressable accessibilityRole="button" accessibilityLabel={`${video.isLiked ? 'Unlike' : 'Like'} ${video.title}`}
                     accessibilityState={{ selected: video.isLiked, disabled: liking || relationsDisabled }} disabled={liking || relationsDisabled} onPress={onLike} style={[s.action, { opacity: relationsDisabled ? .4 : 1 }]}>
-                    {liking ? <ActivityIndicator size="small" color={blue} /> : <Feather name="heart" size={16} color={video.isLiked ? blue : p.sub} />}
+                    {liking ? <ActivityIndicator size="small" color={blue} /> : <LikeStar size={19} color={video.isLiked ? blue : p.sub} />}
                     <Text style={[s.actionText, { color: video.isLiked ? blue : p.sub }]}>{video.likes > 0 ? formatNumber(video.likes) : 'Like'}</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" onPress={onDiscuss} accessibilityLabel={`Discuss ${video.title}`} style={s.action}>
