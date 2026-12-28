@@ -79,6 +79,7 @@ export default function SettingsScreen() {
                                 <SettingRow icon="create-outline" title="Edit profile" subtitle="Your name, bio and profile photo" onPress={editProfile} />
                                 <SettingRow icon="bookmark-outline" title="Saved clips" subtitle="Your bookmarked videos" onPress={() => router.push(user ? { pathname: '/profile', params: { tab: 'saved' } } : '/auth/login')} />
                                 <SettingRow icon="notifications-outline" title="Notifications" subtitle="Likes, replies, follows and updates" onPress={() => router.push('/notifications')} />
+                                {user?.app_metadata?.datariot_owner === true && <SettingRow icon="stats-chart-outline" title="Site analytics" subtitle="Sign-ups, videos and activity on Datariot" onPress={() => router.push('/stats')} />}
                                 <SettingRow icon="shield-checkmark-outline" title="Account details" subtitle="Email and account information" onPress={openAccount} last />
                             </SettingsGroup>
                             <SettingsGroup title="Appearance">
