@@ -24,8 +24,9 @@ export interface MemberClipRow { id: string; author: string; authorId: string; p
 
 /** People the reader does not follow get a few rows, so they never crowd out the ones they do. */
 const OTHERS = 5;
-/** When the clips in backupClips.ts went live. */
-const BACKUP_ADDED = '2026-12-27T19:54:40Z';
+/** When the clips in backupClips.ts went live: each batch by its first number, newest first. */
+const BACKUP_BATCHES = [{ from: 181, at: '2026-12-28T16:29:00Z' }, { from: 148, at: '2026-12-28T15:50:00Z' }, { from: 0, at: '2026-12-27T19:54:40Z' }] as const;
+const batchOf = (id: string) => BACKUP_BATCHES.find(batch => Number(id.slice(-12)) >= batch.from)!.at;
 
 /** What changed on the site. Add a line when something new ships; the date is the day it went live. */
 export const RELEASES: readonly { at: string; action: string; body: string }[] = [
@@ -90,10 +91,15 @@ export function offlineUpdates(members: MemberClipRow[] = []): Update[] {
                 target: group.length > 1 && latest.profileId ? profile(latest.profileId) : watch(latest.id),
             };
         }),
-        ...groupBy([...BACKUP_CLIPS], clip => clip.profileId || '').map((clips): Update => ({
-            id: `channel-${clips[0].profileId}`, type: 'clip', created_at: BACKUP_ADDED, name: clips[0].author, ours: true,
-            action: `posted ${newClips(clips.length)}`, body: clips[0].title, target: profile(clips[0].profileId!),
-        })),
+        // One row per channel: its latest batch, with that day's date and count.
+        ...groupBy([...BACKUP_CLIPS], clip => clip.profileId || '').map((clips): Update => {
+            const at = clips.map(clip => batchOf(clip.id)).sort().at(-1)!;
+            const latest = clips.filter(clip => batchOf(clip.id) === at);
+            return {
+                id: `channel-${latest[0].profileId}`, type: 'clip', created_at: at, name: latest[0].author, ours: true,
+                action: `posted ${newClips(latest.length)}`, body: latest[0].title, target: profile(latest[0].profileId!),
+            };
+        }),
     ];
 }
 
