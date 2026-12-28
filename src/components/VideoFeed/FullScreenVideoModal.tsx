@@ -30,7 +30,8 @@ import { CommentsModal } from './CommentsModal';
 import { DeepDiveModal } from './DeepDiveModal';
 import { LiveAnalysisButton } from './LiveAnalysisButton';
 import { MoreOptionsModal } from './MoreOptionsModal';
-import { GestureDetector, Gesture, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GestureHint, GestureNote, LikeBurst, useClipGestures } from './ClipGestures';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import type { FeedType, Video as FeedVideo } from '../../lib/supabase/hooks/useVideos';
 
 import { LabModal } from '../WhatIf/Lab';
@@ -114,6 +115,16 @@ function FullScreenVideoItem({
     const { width: windowWidth } = useLayoutViewport();
     const author = item.author.split(' | ')[0];
     const [isPaused, setIsPaused] = useState(false);
+    const [holding, setHolding] = useState(false);
+    const [burst, setBurst] = useState<{ x: number; y: number; id: number } | null>(null);
+    // What a gesture just did. A save is only announced once it has really changed.
+    const [note, setNote] = useState<{ kind: 'save' | 'sound'; wasSaved: boolean; id: number } | null>(null);
+    useEffect(() => {
+        if (!note) return;
+        const timer = setTimeout(() => setNote(null), 1300);
+        return () => clearTimeout(timer);
+    }, [note]);
+    const fast = holding && isActive && !isPaused;
     const [avatarFailed, setAvatarFailed] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
@@ -154,8 +165,8 @@ function FullScreenVideoItem({
     useEffect(() => {
         // eslint-disable-next-line react-hooks/immutability -- Expo VideoPlayer is an imperative SharedObject.
         player.muted = muted;
-        player.playbackRate = rate;
-    }, [muted, player, rate]);
+        player.playbackRate = fast ? 2 : rate;
+    }, [muted, player, rate, fast]);
 
     // On the web, start with sound. Browsers can refuse that until the page has been tapped;
     // then the clip carries on muted instead of standing still.
@@ -209,12 +220,30 @@ function FullScreenVideoItem({
         }
     };
 
-    // Double tap to like gesture
-    const doubleTap = Gesture.Tap()
-        .numberOfTaps(2)
-        .maxDuration(250)
-        .runOnJS(true)
-        .onEnd(() => { onLike(); });
+    const gesture = useClipGestures({
+        width: () => stageSize.width,
+        onTap: togglePlayback,
+        // Like only: another double tap never takes the like back.
+        onDoubleTap: (x, y) => {
+            setBurst({ x, y, id: Date.now() });
+            if (!item.isLiked) onLike();
+        },
+        onHold: setHolding,
+        onComments: onComment,
+        onSave: () => { setNote({ kind: 'save', wasSaved: item.isSaved, id: Date.now() }); onSave(); },
+        onMute: () => { setNote({ kind: 'sound', wasSaved: item.isSaved, id: Date.now() }); onToggleMute(); },
+    });
+
+    // Holding a finger down would otherwise open the browser's own video menu.
+    useEffect(() => {
+        if (Platform.OS !== 'web') return;
+        const element = stage.current as unknown as HTMLElement | null;
+        if (!element) return;
+        const stop = (event: Event) => event.preventDefault();
+        element.addEventListener('contextmenu', stop);
+        element.style.setProperty('-webkit-touch-callout', 'none');
+        return () => element.removeEventListener('contextmenu', stop);
+    }, []);
 
     const availableTop = editorialLayout ? Math.max(0, editorialLayout.footageTop - topPadding) : 0;
     const compactEditorialTop = availableTop < 110;
@@ -242,12 +271,17 @@ function FullScreenVideoItem({
             )}
 
             <View ref={stage} style={styles.stage}>
-                <GestureDetector gesture={doubleTap} touchAction="pan-y">
+                <View {...gesture.props} style={[StyleSheet.absoluteFill, styles.touchArea]}>
                     <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={isPaused ? 'Play video' : 'Pause video'}
                         style={StyleSheet.absoluteFill}
-                        onPress={togglePlayback}
+                        // Fingers are read by the view around this; keyboards and screen readers toggle at once.
+                        onPress={Platform.OS === 'web' ? event => {
+                            const click = event.nativeEvent as unknown as MouseEvent;
+                            if (click.detail > 0) gesture.click(click.clientX, click.clientY); else togglePlayback();
+                        } : undefined}
+                        onAccessibilityTap={togglePlayback}
                     >
                         <VideoView
                             ref={videoRef}
@@ -265,7 +299,7 @@ function FullScreenVideoItem({
                             </View>
                         )}
                     </Pressable>
-                </GestureDetector>
+                </View>
 
                 {!clearDisplay && (
                     <Pressable accessibilityRole="button" accessibilityLabel={muted ? 'Unmute video' : 'Mute video'}
@@ -273,6 +307,7 @@ function FullScreenVideoItem({
                         <Ionicons name={muted ? 'volume-mute' : 'volume-medium'} size={19} color="#FFF" />
                     </Pressable>
                 )}
+                {burst && <LikeBurst key={burst.id} x={burst.x} y={burst.y} visible={item.isLiked} onDone={() => setBurst(null)} />}
             </View>
 
             {editorial && editorialLayout && (
@@ -340,6 +375,11 @@ function FullScreenVideoItem({
                     </View>
                 </View>
             )}
+
+            {fast ? <GestureNote icon="fast-forward" text="2× speed" top={topPadding + 10} />
+                : note?.kind === 'sound' ? <GestureNote icon={muted ? 'volume-x' : 'volume-2'} text={muted ? 'Sound off' : 'Sound on'} top={topPadding + 10} />
+                    : note && item.isSaved !== note.wasSaved ? <GestureNote icon="bookmark" text={item.isSaved ? 'Saved' : 'Removed from saved'} top={topPadding + 10} />
+                        : null}
 
             {!clearDisplay && <VideoControls
                 attribution={(
@@ -604,6 +644,7 @@ function FullScreenVideoSession({
                     )}
                 />}
                 </View>
+                {!moreOptionsVideo && <GestureHint />}
                 {moreOptionsVideo && (
                     <MoreOptionsModal
                         key={moreOptionsVideo.id}
@@ -679,6 +720,7 @@ const styles = StyleSheet.create({
         zIndex: 20,
     },
     stage: { ...StyleSheet.absoluteFill },
+    touchArea: { ...Platform.select({ web: { touchAction: 'pan-y', userSelect: 'none' } as object }) },
     stageFooter: {
         position: 'absolute', left: 14, right: 14, bottom: 9,
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10,
