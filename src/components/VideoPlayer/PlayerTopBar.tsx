@@ -28,7 +28,7 @@ export function PlayerTopBar({
     return (
         <View style={styles.container} pointerEvents="box-none">
             {count > 1 && (
-                <View accessibilityLabel={`Video ${current + 1} of ${count}`} style={styles.rail} pointerEvents="none">
+                <View aria-hidden style={styles.rail} pointerEvents="none">
                     {Array.from({ length: shown }, (_, offset) => {
                         const position = start + offset;
                         return (
@@ -55,14 +55,6 @@ export function PlayerTopBar({
                 >
                     <Ionicons name="chevron-down" size={22} color="#FFFFFF" />
                 </Pressable>
-
-                {count > 1 ? (
-                    <View style={styles.counterBadge} pointerEvents="none">
-                        <Text style={styles.counterText}>
-                            {current + 1} / {count}
-                        </Text>
-                    </View>
-                ) : <View style={{ flex: 1 }} pointerEvents="none" />}
 
                 <View style={styles.rightGroup} pointerEvents="box-none">
                     {onToggleMute && (
@@ -135,21 +127,6 @@ const styles = StyleSheet.create({
         borderColor: 'rgba(255, 255, 255, 0.15)',
         justifyContent: 'center',
         alignItems: 'center',
-    },
-    counterBadge: {
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 12,
-        backgroundColor: 'rgba(0, 0, 0, 0.35)',
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: 'rgba(255, 255, 255, 0.12)',
-    },
-    counterText: {
-        color: 'rgba(255, 255, 255, 0.85)',
-        fontSize: 11.5,
-        fontFamily: 'Outfit_600SemiBold',
-        letterSpacing: 0.5,
-        fontVariant: ['tabular-nums'],
     },
     rightGroup: {
         flexDirection: 'row',

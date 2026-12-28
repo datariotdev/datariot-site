@@ -163,7 +163,6 @@ export function WebRightPanel({ activeCategory, onSelectCategory, reels = [] }: 
     }, []);
 
     const clipsByTopic = useMemo(() => groupReelsByFeaturedTopic(reels), [reels]);
-    const totalFeaturedClips = clipsByTopic.Engineering.length + clipsByTopic.Education.length + clipsByTopic.AI.length;
 
     const fallbackPreview: TopicName = isFeaturedTopic(activeCategory) ? activeCategory : 'Engineering';
     const stickyPreview = inspected && inspected.forCategory === activeCategory ? inspected.topic : fallbackPreview;
@@ -173,13 +172,10 @@ export function WebRightPanel({ activeCategory, onSelectCategory, reels = [] }: 
     const clipIndex = previewClips.length > 0 ? clipOffsets[previewMeta.name] % previewClips.length : 0;
     const currentClip = previewClips[clipIndex];
     const previewDuration = formatClipDuration(currentClip?.duration_seconds);
-    const previewCountLabel = `${previewClips.length} ${previewClips.length === 1 ? 'clip' : 'clips'}`;
     const isPreviewSelected = previewMeta.name === activeCategory;
     const previewCtaText = isPreviewSelected
         ? 'Active in feed'
-        : previewClips.length > 0
-            ? `Explore ${previewClips.length} ${previewMeta.name} ${previewClips.length === 1 ? 'clip' : 'clips'}`
-            : `Explore ${previewMeta.name}`;
+        : `Explore ${previewMeta.name}${previewClips.length > 0 ? ' clips' : ''}`;
 
     const previewAccent = p.isDark ? '#D9E4FF' : '#25466D';
     const previewSoftAccent = p.isDark ? '#BDD1F1' : '#3D5F8A';
@@ -248,10 +244,6 @@ export function WebRightPanel({ activeCategory, onSelectCategory, reels = [] }: 
                             <Text style={[styles.clearText, { color: p.text }]}>Clear</Text>
                             <Feather aria-hidden name="x" size={11} color={p.sub} />
                         </Pressable>
-                    ) : totalFeaturedClips > 0 ? (
-                        <Text style={[styles.topicsTotal, { color: p.sub }]}>
-                            {totalFeaturedClips} {totalFeaturedClips === 1 ? 'clip' : 'clips'}
-                        </Text>
                     ) : null}
                 </View>
 
@@ -268,7 +260,6 @@ export function WebRightPanel({ activeCategory, onSelectCategory, reels = [] }: 
                         const previewed = previewMeta.name === topic.name;
                         const engaged = selected || active;
                         const iconColor = engaged ? previewAccent : previewed ? previewSoftAccent : p.sub;
-                        const clipCount = clipsByTopic[topic.name].length;
 
                         return (
                             <View
@@ -278,7 +269,7 @@ export function WebRightPanel({ activeCategory, onSelectCategory, reels = [] }: 
                                 <Pressable
                                     testID="right-topic-row"
                                     accessibilityRole="button"
-                                    accessibilityLabel={`Explore ${topic.name}, ${clipCount} clips. ${topic.tagline}${selected ? '. Currently active, activate to clear filter' : ''}`}
+                                    accessibilityLabel={`Explore ${topic.name}. ${topic.tagline}${selected ? '. Currently active, activate to clear filter' : ''}`}
                                     aria-pressed={selected}
                                     onPress={() => onSelectCategory(selected ? null : topic.name)}
                                     onHoverIn={() => {
@@ -346,14 +337,6 @@ export function WebRightPanel({ activeCategory, onSelectCategory, reels = [] }: 
                                         </Text>
                                     </View>
                                     <View style={styles.topicTrailing}>
-                                        <Text
-                                            style={[
-                                                styles.topicCount,
-                                                { color: engaged || previewed ? previewSoftAccent : p.faint },
-                                            ]}
-                                        >
-                                            {clipCount}
-                                        </Text>
                                         <View testID="right-topic-arrow">
                                             <Feather
                                                 aria-hidden
@@ -414,7 +397,7 @@ export function WebRightPanel({ activeCategory, onSelectCategory, reels = [] }: 
                         <Text numberOfLines={1} style={[styles.previewMeta, { color: p.sub }]}>
                             {currentClip
                                 ? [currentClip.creator, previewDuration].filter(Boolean).join(' · ')
-                                : `${previewCountLabel} curated`}
+                                : 'New clips are on the way'}
                         </Text>
                     </View>
 
@@ -424,7 +407,7 @@ export function WebRightPanel({ activeCategory, onSelectCategory, reels = [] }: 
                         accessibilityLabel={
                             isPreviewSelected
                                 ? `Clear ${previewMeta.name} feed filter`
-                                : `Filter feed by ${previewMeta.name}${previewClips.length > 0 ? `, ${previewCountLabel}` : ''}`
+                                : `Filter feed by ${previewMeta.name}`
                         }
                         onPress={() => onSelectCategory(isPreviewSelected ? null : previewMeta.name)}
                         style={({ pressed }) => [
@@ -489,11 +472,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 3,
     },
     topicsTitle: { fontFamily: 'Outfit_600SemiBold', fontSize: 20, letterSpacing: -0.35 },
-    topicsTotal: {
-        fontFamily: 'SpaceGrotesk_500Medium',
-        fontSize: 11,
-        fontVariant: ['tabular-nums'],
-    },
     clearButton: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -531,11 +509,6 @@ const styles = StyleSheet.create({
     topicLabel: { fontFamily: 'Outfit_600SemiBold', fontSize: 14, lineHeight: 18, letterSpacing: -0.2 },
     topicTagline: { fontFamily: 'Inter_400Regular', fontSize: 11.5, lineHeight: 15 },
     topicTrailing: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
-    topicCount: {
-        fontFamily: 'SpaceGrotesk_500Medium',
-        fontSize: 11,
-        fontVariant: ['tabular-nums'],
-    },
 
     previewCard: {
         borderWidth: 1,

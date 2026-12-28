@@ -95,13 +95,11 @@ export function CoubClassicFeed({
     const header = collection ? (
         <View style={[styles.collectionHeader, { paddingTop: paddingTop + 12 }]}>
             <Text style={[styles.collectionTitle, { color: p.text, fontFamily: p.fonts.semibold }]}>{title}</Text>
-            <Text style={[styles.count, { color: p.sub, fontFamily: p.fonts.regular }]}>{videos.length} {videos.length === 1 ? 'video' : 'videos'}</Text>
         </View>
     ) : videos.length <= 5 ? (
         <View style={[styles.feedHeader, { paddingTop: paddingTop + 18 }]}>
             <View style={styles.headerMeta}>
                 <Text style={[styles.eyebrow, { color: p.faint, fontFamily: p.fonts.medium }]}>THE FEED</Text>
-                <Text style={[styles.count, { color: p.faint, fontFamily: p.fonts.regular }]}>{videos.length} {videos.length === 1 ? 'video' : 'videos'}</Text>
             </View>
             <Text style={[styles.feedTitle, { color: p.text, fontFamily: p.fonts.semibold }]}>{title}</Text>
             <Text style={[styles.feedSubtitle, { color: p.sub, fontFamily: p.fonts.regular }]}>New ideas, one video at a time.</Text>
@@ -114,7 +112,6 @@ export function CoubClassicFeed({
                         title="Featured videos"
                         subtitle="Recent videos worth exploring"
                         index="01"
-                        meta={`${featuredVideos.length} PICKS`}
                     />
                     <ArenaPager featuredVideos={featuredVideos} onVideoPress={onSelect} />
                 </>
@@ -124,7 +121,6 @@ export function CoubClassicFeed({
                 title="Datariot Originals"
                 subtitle="Curated high-signal video"
                 index="02"
-                meta={`${synergyVideos.length} PICKS`}
             />
             <OriginalsStrip videos={synergyVideos} onSelect={onSelect} />
 
@@ -132,7 +128,6 @@ export function CoubClassicFeed({
                 title="Latest videos"
                 subtitle="Everything moving across the platform"
                 index="03"
-                meta={`${scrollVideos.length} SIGNALS`}
             />
         </View>
     );
@@ -197,7 +192,6 @@ const styles = StyleSheet.create({
     feedHeader: { paddingHorizontal: 20, paddingBottom: 23 },
     headerMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 9 },
     eyebrow: { fontSize: 9, letterSpacing: 1.7 },
-    count: { fontSize: 11 },
     feedTitle: { fontSize: 30, lineHeight: 35, letterSpacing: -1 },
     feedSubtitle: { fontSize: 13, marginTop: 6 },
 });
