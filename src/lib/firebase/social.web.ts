@@ -32,7 +32,7 @@ const code = (error: unknown) => (error as { code?: string })?.code ?? '';
 
 async function member() {
     const kit = await sdk();
-    if (!kit.session.currentUser) throw new Error('Sign out and sign in again to like and comment.');
+    if (!kit.session.currentUser) throw new Error('Sign out and sign in again to like, comment and publish.');
     return { ...kit, user: kit.session.currentUser };
 }
 
@@ -87,6 +87,13 @@ export const social: Social = {
     async signOut() {
         const kit = await sdk().catch(() => null);
         await kit?.session.signOut();
+    },
+
+    async me() { return (await sdk()).session.currentUser?.uid ?? null; },
+
+    async token() {
+        const { user } = await member();
+        return user.getIdToken().catch(() => { throw new Error(OFFLINE); });
     },
 
     covers: clipId => !!clipId && CLIP.test(clipId),

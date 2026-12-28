@@ -12,6 +12,10 @@ export interface Social {
     /** Changes the name shown on new comments. */
     rename(name: string): Promise<void>;
     signOut(): Promise<void>;
+    /** The id that signs this member's comments and clips. */
+    me(): Promise<string | null>;
+    /** A fresh proof of who is publishing, for Datariot's own server. */
+    token(): Promise<string>;
     covers(clipId: string | null | undefined): boolean;
     likes(): Promise<{ counts: Record<string, number>; mine: Set<string> }>;
     setLike(clipId: string, liked: boolean): Promise<{ error: unknown }>;
@@ -30,6 +34,8 @@ export const social: Social = {
     link: async () => false,
     rename: unavailable,
     signOut: async () => {},
+    me: async () => null,
+    token: unavailable,
     covers: () => false,
     likes: async () => ({ counts: {}, mine: new Set() }),
     setLike: unavailable,

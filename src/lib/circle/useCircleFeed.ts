@@ -8,6 +8,7 @@ import { ANIMATED_SHORTS_CATEGORY } from '../constants/categories';
 import { encodeVideoUrl } from '../utils/url';
 import { isDatariotVideoUrl } from '../utils/feed';
 import { backupClips, isServiceOutage } from '../feed/backupClips';
+import { memberClips } from '../feed/memberClips';
 import { savedOnDevice, saveOnDevice } from '../feed/savedOnDevice';
 import { social } from '../firebase/social';
 
@@ -159,7 +160,8 @@ export function useCircleFeed(mode: CircleMode, category: string | null, search:
             if (token !== request.current) return;
             const message = (err as { message?: string } | null)?.message;
             if (nextPage === 0 && isServiceOutage(message) && (mode === 'explore' || standIn)) {
-                const library = backupClips({ category, search: query });
+                const library = backupClips({ category, search: query }, await memberClips(standIn ? userId : undefined));
+                if (token !== request.current) return;
                 const mine = membership.split(',');
                 setOffline(true);
                 setVideos(mode === 'explore' ? library : mode === 'saved' ? mine.flatMap(id => library.find(clip => clip.id === id) ?? []) : []);

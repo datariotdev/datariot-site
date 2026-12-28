@@ -4,6 +4,7 @@ import { useAuth } from './useAuth';
 import { encodeVideoUrl } from '../../utils/url';
 import { feedSearchTerm, isDatariotVideoUrl } from '../../utils/feed';
 import { arenaFirst, BACKUP_CLIPS, backupClips, isServiceOutage } from '../../feed/backupClips';
+import { memberClips } from '../../feed/memberClips';
 import { savedOnDevice, saveOnDevice } from '../../feed/savedOnDevice';
 import { social } from '../../firebase/social';
 import { clipSeconds } from '../../utils/duration';
@@ -359,11 +360,11 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
             const publicFeed = !userId && (type === 'trending' || type === 'search' || type === 'ai');
             const ownLibrary = standIn && (type === 'saved' || userId === viewerId);
             if (pageNum === 0 && (publicFeed || ownLibrary) && isServiceOutage(msg)) {
-                const saved = standIn && viewerId ? await savedOnDevice(viewerId) : [];
+                const [saved, members] = await Promise.all([standIn && viewerId ? savedOnDevice(viewerId) : [] as string[], memberClips(standIn ? viewerId : undefined)]);
                 if (!isCurrent()) return;
-                const library = backupClips({ category, search: searchQuery || hashtag, videoId });
-                const clips = type === 'saved' ? saved.flatMap(id => BACKUP_CLIPS.find(clip => clip.id === id) ?? [])
-                    : userId ? [] : type === 'ai' ? arenaFirst(library) : library;
+                const library = backupClips({ category, search: searchQuery || hashtag, videoId }, members);
+                const clips = type === 'saved' ? saved.flatMap(id => [...members, ...BACKUP_CLIPS].find(clip => clip.id === id) ?? [])
+                    : userId ? members.filter(clip => clip.authorId === userId) : type === 'ai' ? arenaFirst(library) : library;
                 setOffline(true);
                 setVideos(clips.map(clip => saved.includes(clip.id) ? { ...clip, isSaved: true, saved: 1 } : clip));
                 setHasMore(false);

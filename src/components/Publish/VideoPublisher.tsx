@@ -12,6 +12,7 @@ import { OrvelisMark } from '../UI/OrvelisMark';
 import { usePalette } from '../../design-system/palette';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { publishWithExistingFlow, ExistingUpload } from '../../lib/publish/existingPublisher';
+import { publishMemberClip } from '../../lib/publish/memberPublisher';
 import { VIDEO_CATEGORIES } from '../../lib/constants/categories';
 import { getInsight, insightUrl } from '../../lib/insights';
 import { UploadDetails, UploadReview, stageVideo, uploadAction } from '../../lib/publish/client';
@@ -21,6 +22,8 @@ export function VideoPublisher({ reviewRequired = true }: { reviewRequired?: boo
     const params = useLocalSearchParams<{ videoUri: string; thesis?: string; debateId?: string; side?: string; insight?: string; trimStart?: string; trimEnd?: string }>();
     const respondingTo = getInsight(typeof params.insight === 'string' ? params.insight : undefined);
     const { user } = useAuth();
+    // Circle posts need the main database; the clip itself shows up in Circle anyway.
+    const standIn = user?.app_metadata?.provider === 'backup';
     const p = usePalette();
     const { width } = useWindowDimensions();
     const wide = Platform.OS === 'web' && width > 940;
@@ -127,6 +130,7 @@ export function VideoPublisher({ reviewRequired = true }: { reviewRequired?: boo
         try {
             const result = reviewRequired
                 ? await uploadAction({ action: 'publish', reviewId: currentReview!.id })
+                : standIn ? await publishMemberClip(params.videoUri, details, duration, existingUpload.current)
                 : await publishWithExistingFlow(params.videoUri, user!.id, details, duration, existingUpload.current);
             if (!result.videoId) throw new Error('Publication was not confirmed. Please try again.');
             await AsyncStorage.removeItem(draftKey).catch(() => {});
@@ -182,7 +186,7 @@ export function VideoPublisher({ reviewRequired = true }: { reviewRequired?: boo
                         <Text style={[font, s.help, { color: p.sub }]}>Give your explanation a foundation. Sources are saved with your video.</Text>
                         <Text style={[heading, s.label]}>Spoken language</Text>
                         <View style={s.chips}>{['Auto-detect', 'English', 'Russian', 'Azerbaijani', 'Other'].map(l => <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected: language === l }} disabled={!!busy} onPress={() => setLanguage(l)} style={[s.chip, { backgroundColor: language === l ? '#D9E4FF' : p.soft }]}><Text style={[font, s.small, language === l && { color: '#152037' }]}>{l}</Text></Pressable>)}</View>
-                        {!params.debateId && <View style={[s.setting, { borderColor: p.border }]}><View style={{ flex: 1 }}><Text style={[heading, s.small]}>Start a conversation in Circle</Text><Text style={[font, s.help, { color: p.sub }]}>Also share your clip as a Circle post.</Text></View><Switch accessibilityLabel="Share video to Circle" disabled={!!busy} value={share} onValueChange={setShare} trackColor={{ false: '#CBD2DF', true: '#B4C9F4' }} thumbColor="#FFFFFF" /></View>}
+                        {!params.debateId && !standIn && <View style={[s.setting, { borderColor: p.border }]}><View style={{ flex: 1 }}><Text style={[heading, s.small]}>Start a conversation in Circle</Text><Text style={[font, s.help, { color: p.sub }]}>Also share your clip as a Circle post.</Text></View><Switch accessibilityLabel="Share video to Circle" disabled={!!busy} value={share} onValueChange={setShare} trackColor={{ false: '#CBD2DF', true: '#B4C9F4' }} thumbColor="#FFFFFF" /></View>}
                         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: rights, disabled: !!busy }} disabled={!!busy} onPress={() => setRights(!rights)} style={s.consent}><View style={[s.checkbox, { backgroundColor: rights ? '#D9E4FF' : p.soft }]}>{rights && <Feather name="check" size={15} color="#152037" />}</View><Text style={[font, s.help, { flex: 1, color: p.sub }]}>I created this video or have permission to share it on Datariot.</Text></Pressable>
                         {reviewRequired && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: aiConsent, disabled: !!busy }} disabled={!!busy} onPress={() => setAiConsent(!aiConsent)} style={s.consent}><View style={[s.checkbox, { backgroundColor: aiConsent ? '#D9E4FF' : p.soft }]}>{aiConsent && <Feather name="check" size={15} color="#152037" />}</View><Text style={[font, s.help, { flex: 1, color: p.sub }]}>I agree to send this video and its audio to Google Gemini for the Orvelis content check.</Text></Pressable>}
                         <View style={s.draftRow}><Pressable disabled={!!busy} accessibilityRole="button" onPress={save} style={s.inlineButton}><Feather name="bookmark" size={15} color={p.sub} /><Text style={[font, s.small, { color: p.sub }]}>Save details</Text></Pressable><Pressable disabled={!!busy} accessibilityRole="button" onPress={restore} style={s.inlineButton}><Text style={[font, s.small, { color: p.sub }]}>Restore saved details</Text></Pressable></View>

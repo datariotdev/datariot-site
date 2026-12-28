@@ -16,6 +16,8 @@ import { ProfileEmptyState } from '../../components/Profile/ProfileEmptyState';
 import { fetchCreatorVideoStats } from '../../lib/utils/creatorVideoStats';
 import type { ActivityVideo } from '../../lib/utils/creatorActivity';
 import type { CreatorAnalytics } from '../../lib/utils/creatorAnalytics';
+import { memberClips } from '../../lib/feed/memberClips';
+import { social } from '../../lib/firebase/social';
 import { TopClipCard } from '../../components/Profile/TopClipCard';
 import { ProfileClipCard } from '../../components/Profile/ProfileClipCard';
 import { ProfileTheses } from '../../components/Profile/ProfileTheses';
@@ -75,12 +77,15 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
     const fetchProfile = useCallback(async (alive: () => boolean) => {
         if (!user || !supabase) { if (alive()) setLoadingProfile(false); return; }
         if (user.app_metadata?.provider === 'backup') {
-            // Joined while the main database is offline: a new account with nothing published yet.
+            // Joined while the main database is offline: only clips published since then exist, and nobody counts views.
             const { username, display_name, bio, avatar_url } = user.user_metadata;
+            const [members, likes] = await Promise.all([memberClips(user.id), social.likes().catch(() => null)]);
+            const videoStats = members.filter(clip => clip.authorId === user.id)
+                .map(clip => ({ ...clip, likes: Math.max(likes?.counts[clip.id] ?? 0, likes?.mine.has(clip.id) ? 1 : 0) }));
             if (alive()) {
-                setProfile({ username, display_name, avatar_url, banner_url: null, bio, videoStats: [],
+                setProfile({ username, display_name, avatar_url, banner_url: null, bio, videoStats,
                     analytics: { today: new Date().toISOString().slice(0, 10), viewsSince: null, days: [], followers: [] },
-                    followers_count: 0, following_count: 0, videos_count: 0, theses_count: 0 });
+                    followers_count: 0, following_count: 0, videos_count: videoStats.length, theses_count: 0 });
                 setLoadingProfile(false);
             }
             return;

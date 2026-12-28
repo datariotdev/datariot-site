@@ -14,9 +14,8 @@ const MESSAGES: Record<string, string> = {
 };
 
 /** Puts one video into Datariot's Cloudflare storage and returns its public address. Safe to repeat with the same file name. */
-export async function uploadVideo(file: string, body: Blob | ArrayBuffer, type: string): Promise<string> {
-    const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
+export async function uploadVideo(file: string, body: Blob | ArrayBuffer, type: string, memberToken?: string): Promise<string> {
+    const token = memberToken ?? (await supabase.auth.getSession()).data.session?.access_token;
     if (!token) throw new Error(MESSAGES.SIGN_IN_REQUIRED);
     const size = body instanceof ArrayBuffer ? body.byteLength : body.size;
     const answer = await fetch(ENDPOINT, {

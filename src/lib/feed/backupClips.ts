@@ -130,9 +130,9 @@ const ARGUABLE = ['Debate', 'Logic', 'Politics'];
 export const arenaFirst = (clips: Video[]): Video[] => [...clips].sort((a, b) =>
     Number(ARGUABLE.includes(b.category ?? '')) - Number(ARGUABLE.includes(a.category ?? '')));
 
-export function backupClips({ category, search, videoId }: { category?: string | null; search?: string; videoId?: string }): Video[] {
+export function backupClips({ category, search, videoId }: { category?: string | null; search?: string; videoId?: string }, members: readonly Video[] = []): Video[] {
     const term = (search || '').trim().replace(/^#/, '').toLowerCase();
-    return BACKUP_CLIPS.filter(item => (!videoId || item.id === videoId)
+    return [...members, ...BACKUP_CLIPS].filter(item => (!videoId || item.id === videoId)
         && (!category || item.category === category)
         && (!term || `${item.title} ${item.description} ${item.category}`.toLowerCase().includes(term)));
 }

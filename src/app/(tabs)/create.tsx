@@ -1,5 +1,5 @@
 /** @jsxImportSource react */
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, ActivityIndicator, Platform } from 'react-native';
 import { notify } from '../../lib/utils/dialog';
 import * as ImagePicker from 'expo-image-picker';
@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from '../../components/UI/SafeAreaView';
 import { usePalette } from '../../design-system/palette';
 import { CreateStudio } from '../../components/Create/CreateStudio';
+import { publishingOpen } from '../../lib/feed/memberClips';
 import { getInsight } from '../../lib/insights';
 
 function CreateScreen() {
@@ -22,10 +23,20 @@ function CreateScreen() {
     const pickingRef = useRef(false);
     const background = p.isDark ? '#08090D' : '#F7F8FA';
 
+    const standIn = user?.app_metadata?.provider === 'backup';
+    const [clipsOpen, setClipsOpen] = useState(true);
+    useEffect(() => {
+        if (!standIn) return;
+        let current = true;
+        void publishingOpen().then(open => { if (current) setClipsOpen(open); });
+        return () => { current = false; };
+    }, [standIn]);
+
     /** Says so before any work goes into a clip or a thesis that cannot be published yet. */
-    const paused = () => {
-        if (user?.app_metadata?.provider !== 'backup') return false;
-        notify('Publishing is offline until early January', 'You can watch, like, save and comment on clips now.');
+    const paused = (kind: 'clip' | 'thesis' = 'clip') => {
+        if (!standIn || (kind === 'clip' && clipsOpen)) return false;
+        if (kind === 'thesis' && clipsOpen) notify('Debates are back in early January', 'You can publish a clip now.');
+        else notify('Publishing is offline until early January', 'You can watch, like, save and comment on clips now.');
         return true;
     };
 
@@ -67,7 +78,7 @@ function CreateScreen() {
     return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: background }}>
         <StatusBar style={p.isDark ? 'light' : 'dark'} />
         {loading ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={p.accent} /></View>
-            : <CreateStudio onVideo={pickVideo} onVideoFile={openEditor} onThesis={() => { if (!paused()) router.push(user ? '/publish' : '/auth/login'); }}
+            : <CreateStudio onVideo={pickVideo} onVideoFile={openEditor} onThesis={() => { if (!paused('thesis')) router.push(user ? '/publish' : '/auth/login'); }}
                 busy={picking} bottomInset={insets.bottom} signedIn={!!user} respondingTo={article?.title} />}
     </SafeAreaView>;
 }

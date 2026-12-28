@@ -26,7 +26,7 @@ export function TopClipCard({ videos, compact, loading, onRetry, onOpen, onCreat
     const views = activityCount(clip?.views), likes = activityCount(clip?.likes);
 
     const [label, title, detail] = clip
-        ? [views || likes ? 'Your top clip' : 'Your latest clip', clip.title, views || likes ? `${counted(views, 'view')}, ${counted(likes, 'like')}` : 'No views yet']
+        ? [views || likes ? 'Your top clip' : 'Your latest clip', clip.title, [views && counted(views, 'view'), likes && counted(likes, 'like')].filter(Boolean).join(', ') || 'No likes yet']
         : videos ? ['', 'Your top clip goes here', 'Post one and see how it does']
             : busy ? ['', 'Finding your top clip', ''] : ['', 'Couldn’t load your top clip', 'Tap to try again'];
 
