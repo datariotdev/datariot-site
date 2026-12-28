@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import type { User } from '@supabase/supabase-js';
 
 /** A stand-in account, made while the main sign-in service is offline. See api/account.mjs. */
-export interface BackupAccount { id: string; email: string; username: string }
+export interface BackupAccount { id: string; email: string; username: string; created_at?: string }
 
 const KEY = 'datariot.backup-account';
 const MESSAGES: Record<string, string> = {
@@ -47,7 +47,7 @@ const publish = () => listeners.forEach(listener => listener());
 
 /** Shaped like the main service's user, so every screen can show it. There is no session behind it. */
 const asUser = (account: BackupAccount) => ({
-    id: account.id, email: account.email, aud: 'authenticated', created_at: '',
+    id: account.id, email: account.email, aud: 'authenticated', created_at: account.created_at ?? '',
     app_metadata: { provider: 'backup' }, user_metadata: { username: account.username, display_name: account.username },
 } as User);
 

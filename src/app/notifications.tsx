@@ -1,5 +1,5 @@
 /** @jsxImportSource react */
-import { needsMainService } from '../components/Access/BackupAccountNotice';
+import { isBackupUser } from '../components/Access/BackupAccountNotice';
 import React, { useCallback, useState } from 'react';
 import {
     ActivityIndicator, Image, Platform, Pressable, RefreshControl,
@@ -7,12 +7,14 @@ import {
 } from 'react-native';
 import { notify } from '../lib/utils/dialog';
 import { Feather } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from '../components/UI/SafeAreaView';
 import { ResponsiveLayout } from '../components/Layout/ResponsiveLayout';
 import { useLayoutViewport } from '../components/Layout/useLayoutViewport';
 import { ActivityBell, LikeStar } from '../components/Notifications/ActivityBell';
 import { useNotifications } from '../components/Notifications/NotificationsProvider';
+import { UpdateRow } from '../components/Notifications/UpdateRow';
+import { mergeTimeline, type Update } from '../lib/activity/updates';
 import { usePalette } from '../design-system/palette';
 import { useAuth } from '../lib/supabase/hooks/useAuth';
 import {
@@ -33,12 +35,14 @@ const ICONS: Record<string, React.ComponentProps<typeof Feather>['name']> = {
     message: 'mail',
 };
 
-function groupByDay(items: ActivityNotification[]) {
+type TimelineRow = ActivityNotification | Update;
+
+function groupByDay(items: TimelineRow[]) {
     const midnight = new Date();
     midnight.setHours(0, 0, 0, 0);
     const today = midnight.getTime();
     const yesterday = midnight.setDate(midnight.getDate() - 1);
-    const groups: Record<string, ActivityNotification[]> = { Today: [], Yesterday: [], Earlier: [] };
+    const groups: Record<string, TimelineRow[]> = { Today: [], Yesterday: [], Earlier: [] };
     for (const item of items) {
         const timestamp = Date.parse(item.created_at);
         groups[timestamp >= today ? 'Today' : timestamp >= yesterday ? 'Yesterday' : 'Earlier'].push(item);
@@ -127,7 +131,22 @@ function EmptyActivity({ filter, onAction, small }: {
     );
 }
 
-function NotificationsScreen() {
+/** Why the likes and replies are missing, and what to do about it. */
+function AccountNote({ text, onPress }: { text: string; onPress?: () => void }) {
+    const p = usePalette();
+    return (
+        <View style={[s.note, { backgroundColor: p.cardHigh }]}>
+            <Text style={[s.errorText, { color: p.text }]}>{text}</Text>
+            {onPress && (
+                <Pressable accessibilityRole="button" onPress={onPress} style={s.retry}>
+                    <Text style={[s.minor, { color: p.text }]}>Sign in</Text>
+                </Pressable>
+            )}
+        </View>
+    );
+}
+
+export default function NotificationsScreen() {
     const p = usePalette();
     const router = useRouter();
     const { width, layoutHeight } = useLayoutViewport();
@@ -135,11 +154,23 @@ function NotificationsScreen() {
     const { user, loading: authLoading } = useAuth();
     const activity = useNotifications();
     const { refresh, unreadCount, filter, markingRead } = activity;
-    const loading = authLoading || activity.loading;
-    const showMarkAll = user && unreadCount > 0 && activity.items.length > 0 && filter !== 'likes';
+    const { updates, newSince, refreshUpdates, markUpdatesSeen, clearNew } = activity;
+    // Stand-in accounts read the news like guests do; their likes and replies start with the main service.
+    const member = !!user && !isBackupUser(user);
+    const isNew = (item: Update) => Date.parse(item.created_at) > newSince;
+    const shown = filter === 'likes' && member ? [] : filter === 'unread' && member ? updates.filter(isNew) : updates;
+    const timeline = mergeTimeline(activity.items, shown, activity.hasMore);
+    const newUpdates = member ? updates.filter(isNew).length : 0;
+    const loading = authLoading || ((activity.loading || activity.updatesLoading) && !timeline.length);
+    const showMarkAll = member && filter !== 'likes' && ((unreadCount > 0 && activity.items.length > 0) || newUpdates > 0);
     const emptyTop = Math.min(170, Math.max(24, (layoutHeight - 460) * 0.32));
 
     useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
+    useFocusEffect(useCallback(() => { void refreshUpdates(); }, [refreshUpdates]));
+    const hasUpdates = updates.length > 0;
+    useFocusEffect(useCallback(() => { if (hasUpdates) markUpdatesSeen(); }, [hasUpdates, markUpdatesSeen]));
+    const refreshAll = () => { void refresh(); void refreshUpdates({ force: true }); };
+    const markAll = () => { clearNew(); if (unreadCount > 0) void activity.markRead(); };
 
     const openNotification = async (item: ActivityNotification) => {
         const target = notificationTarget(item);
@@ -177,20 +208,20 @@ function NotificationsScreen() {
                         <Pressable
                             accessibilityRole="button" accessibilityLabel="Refresh notifications"
                             disabled={activity.refreshing || markingRead}
-                            onPress={() => { void refresh(); }}
+                            onPress={refreshAll}
                             style={({ pressed }) => [s.refresh, { backgroundColor: pressed ? p.soft : 'transparent' }]}
                         >
                             <Feather aria-hidden name="refresh-cw" size={17} color={p.sub} />
                         </Pressable>
                     )}
                 </View>
-                {!!user && (
+                {member && (
                     <View style={[s.toolbar, { borderBottomColor: p.border }]}>
                         <View accessibilityRole="tablist" accessibilityLabel="Filter notifications" style={[s.tabs, { gap: desktop ? 30 : width < 380 ? 14 : 22 }]}>
                             {TABS.map(({ key, label }) => {
                                 const selected = filter === key;
                                 const color = selected ? p.text : p.sub;
-                                const count = key === 'unread' ? unreadCount : 0;
+                                const count = key === 'unread' ? unreadCount + newUpdates : 0;
                                 return (
                                     <Pressable
                                         key={key} testID="notification-filter-tab"
@@ -219,7 +250,7 @@ function NotificationsScreen() {
                                 testID="notification-mark-read"
                                 accessibilityRole="button" accessibilityLabel="Mark all notifications as read"
                                 disabled={markingRead || loading}
-                                onPress={() => { void activity.markRead(); }}
+                                onPress={markAll}
                                 style={({ pressed }) => [s.markAll, { opacity: pressed ? 0.6 : 1 }]}
                             >
                                 {markingRead ? <ActivityIndicator size="small" color={p.sub} /> : (
@@ -244,23 +275,30 @@ function NotificationsScreen() {
                     </View>
                 )}
 
+                {!authLoading && !user && <AccountNote text="Sign in to see likes, replies and new clips from people you follow." onPress={() => router.push('/auth/login')} />}
+                {!!user && !member && <AccountNote text="Likes, replies and follows start in early January, when the rest of Datariot is back." />}
+
                 <ScrollView
                     key={filter}
                     style={s.scroll}
                     contentContainerStyle={{ paddingBottom: desktop ? 88 : 40 }}
                     showsVerticalScrollIndicator={false}
-                    refreshControl={<RefreshControl refreshing={activity.refreshing && !loading} onRefresh={() => { void refresh(); }} tintColor={p.sub} />}
+                    refreshControl={<RefreshControl refreshing={activity.refreshing && !loading} onRefresh={refreshAll} tintColor={p.sub} />}
                 >
                     {loading ? (
                         <ActivityIndicator style={{ marginTop: 64 }} color={p.sub} />
-                    ) : user && activity.items.length ? (
-                        groupByDay(activity.items).map(([day, items]) => (
+                    ) : timeline.length ? (
+                        groupByDay(timeline).map(([day, items]) => (
                             <View key={day}>
                                 <Text accessibilityRole="header" aria-level={2} style={[s.day, { color: p.text }]}>{day}</Text>
                                 {items.map((item, index) => (
-                                    <React.Fragment key={item.id + ':' + item.actor?.avatar_url}>
+                                    <React.Fragment key={'kind' in item ? item.id : item.id + ':' + item.actor?.avatar_url}>
                                         {index > 0 && <View style={[s.rule, { backgroundColor: p.border }]} />}
-                                        <NotificationRow item={item} disabled={markingRead} onPress={() => { void openNotification(item); }} />
+                                        {'kind' in item ? (
+                                            <UpdateRow item={item} isNew={member && isNew(item)} onPress={() => router.push(item.target as Href)} />
+                                        ) : (
+                                            <NotificationRow item={item} disabled={markingRead} onPress={() => { void openNotification(item); }} />
+                                        )}
                                     </React.Fragment>
                                 ))}
                             </View>
@@ -325,8 +363,7 @@ const s = StyleSheet.create({
     cta: { minHeight: 46, marginTop: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 20, borderRadius: 12 },
     ctaLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 14 },
     error: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 6, marginTop: 16, gap: 12, borderRadius: 12 },
+    note: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 14, paddingVertical: 10, marginTop: 10, gap: 12, borderRadius: 12 },
     errorText: { flex: 1, fontSize: 14, lineHeight: 20, fontFamily: 'Inter_400Regular' },
     retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
 });
-
-export default needsMainService(NotificationsScreen);

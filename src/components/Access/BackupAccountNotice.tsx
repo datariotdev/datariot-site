@@ -7,11 +7,14 @@ import { usePalette } from '../../design-system/palette';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { LOGO_ICE, LOGO_INK } from '../Navigation/navigationColors';
 
+/** Joined while the main service is offline: there is a name, but no session behind it. */
+export const isBackupUser = (user: User | null | undefined) => user?.app_metadata?.provider === 'backup';
+
 /** Shows the notice instead of a screen that needs the main service, to people who joined while it is offline. */
 export function needsMainService<Props extends object>(Screen: React.ComponentType<Props>) {
     return function MainServiceScreen(props: Props) {
         const { user } = useAuth();
-        return user?.app_metadata?.provider === 'backup' ? <BackupAccountNotice user={user} /> : <Screen {...props} />;
+        return user && isBackupUser(user) ? <BackupAccountNotice user={user} /> : <Screen {...props} />;
     };
 }
 

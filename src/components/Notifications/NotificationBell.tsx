@@ -6,7 +6,7 @@ import { useTheme } from '../Theme/ThemeProvider';
 import { useNotifications } from './NotificationsProvider';
 
 export function NotificationBellIcon({ color, size = 22 }: { color: string; size?: number }) {
-    const { unreadCount } = useNotifications();
+    const { badge: unreadCount } = useNotifications();
     const { theme } = useTheme();
     return (
         <View style={{ width: size, height: size }}>
@@ -19,13 +19,13 @@ export function NotificationBellIcon({ color, size = 22 }: { color: string; size
 }
 
 export function NotificationBell({ style }: { style?: StyleProp<ViewStyle> }) {
-    const { unreadCount } = useNotifications();
+    const { badge: unreadCount } = useNotifications();
     const { theme, mode } = useTheme();
     const router = useRouter();
     return (
         <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
+            accessibilityLabel={`Notifications${unreadCount ? `, ${unreadCount} new` : ''}`}
             onPress={() => router.push('/notifications')}
             style={[styles.button, { backgroundColor: mode === 'dark' ? 'rgba(8,9,13,0.65)' : 'rgba(255,255,255,0.9)',
                 borderColor: theme.colors.surface.border }, style]}
