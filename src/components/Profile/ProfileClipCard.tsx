@@ -139,12 +139,12 @@ export function ProfileClipCard({ item, width, compact = false, onPress, fallbac
                 ) : null}
 
                 <View style={styles.metaRow}>
-                    <View style={styles.metaItem}>
+                    {item.views !== undefined && <View style={styles.metaItem}>
                         <Ionicons name="play" size={10} color="#FFFFFF" />
                         <Text style={[styles.metaText, { fontFamily: p.fonts.medium }]}>
                             {formatCount(item.views)}
                         </Text>
-                    </View>
+                    </View>}
 
                     {likes > 0 && !compact ? (
                         <>

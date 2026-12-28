@@ -20,6 +20,7 @@ import type { CreatorAnalytics } from '../../lib/utils/creatorAnalytics';
 import { CreatorActivityCard } from '../../components/Profile/CreatorActivityCard';
 import { ProfileClipCard } from '../../components/Profile/ProfileClipCard';
 import { ProfileTheses } from '../../components/Profile/ProfileTheses';
+import { BackupProfile } from '../../components/Profile/BackupProfile';
 import { ProfileActivity } from '../../components/Profile/ProfileActivity';
 
 type Tab = 'videos' | 'posts' | 'saved';
@@ -198,4 +199,4 @@ const s = StyleSheet.create({
     category: { position: 'absolute', top: 12, left: 12, maxWidth: '80%', backgroundColor: 'rgba(18,31,51,0.4)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
 });
 
-export default needsMainService(ProfileScreen);
+export default needsMainService(ProfileScreen, BackupProfile);
