@@ -128,7 +128,7 @@ export const CoubClassicItem = memo(function CoubClassicItem({ item, isActive, o
                     <Text numberOfLines={2} style={[s.title, { color: p.text, fontFamily: p.fonts.semibold }]}>{item.title}</Text>
                 </Pressable>}
                 <View style={s.authorRow}>
-                    <Pressable onPress={() => { if (item.authorId) router.push(`/user/${item.authorId}`); }}
+                    <Pressable onPress={() => { const id = item.authorId || item.profileId; if (id) router.push(`/user/${id}`); }}
                         accessibilityRole="button" accessibilityLabel={`Open ${item.author || 'creator'} profile`} style={s.author}>
                         <Avatar uri={item.avatarUrl} name={item.author || '?'} size={24} />
                         <View style={{ flex: 1 }}>

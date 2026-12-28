@@ -164,7 +164,7 @@ export function CircleFeed({ desktop = false, paddingTop = 0 }: { desktop?: bool
                             <View style={s.grid}>{feed.videos.map(video => <View key={video.id} style={{ width: twoColumns ? '48.8%' : '100%' }}>
                                 <ClipCard video={video} onWatch={() => setSelected(video)} onDiscuss={() => setDiscussion(video.id)} onContext={feed.offline ? undefined : () => setContext(video)}
                                     onSave={() => save(video.id)} onLike={() => like(video.id)} saving={feed.pending.has(`save:${video.id}`)} liking={feed.pending.has(`like:${video.id}`)} relationsDisabled={relationsDisabled}
-                                    onProfile={() => profile(video.authorId)} />
+                                    onProfile={() => profile(video.authorId || video.profileId || '')} />
                             </View>)}</View>
                             {!!feed.error && <Text accessibilityRole="alert" style={[s.emptyText, { color: p.sub, marginTop: 18 }]}>More clips couldn’t load. Your current clips are still here.</Text>}
                             {(feed.hasMore || feed.error) && <Pressable accessibilityRole="button" disabled={feed.loading} onPress={feed.loadMore} style={[s.loadMore, { backgroundColor: p.card, opacity: feed.loading ? .6 : 1 }]}>{feed.loading ? <ActivityIndicator color={blue} /> : <><Text style={[s.smallBold, { color: p.sub }]}>{feed.error ? 'Try loading more' : 'Load more'}</Text><Feather name="arrow-down" size={15} color={p.sub} /></>}</Pressable>}

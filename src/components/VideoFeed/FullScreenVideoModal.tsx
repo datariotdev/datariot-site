@@ -387,8 +387,8 @@ function FullScreenVideoItem({
                         <Pressable
                             accessibilityRole="button"
                             accessibilityLabel={`Open ${author}'s profile`}
-                            disabled={!item.authorId}
-                            onPress={() => router.push({ pathname: '/user/[id]', params: { id: item.authorId } })}
+                            disabled={!item.authorId && !item.profileId}
+                            onPress={() => router.push({ pathname: '/user/[id]', params: { id: item.authorId || item.profileId! } })}
                             style={styles.attribution}
                         >
                             <View style={styles.avatar}>
@@ -659,10 +659,10 @@ function FullScreenVideoSession({
                         onToggleMute={() => { closeOptions(); toggleMute(); }}
                         onRateChange={speed => { setRate(speed); closeOptions(); }}
                         onComments={() => { closeOptions(); setCommentSheet({ videoId: moreOptionsVideo.id, compose: false }); }}
-                        onAuthor={moreOptionsVideo.authorId ? () => {
+                        onAuthor={moreOptionsVideo.authorId || moreOptionsVideo.profileId ? () => {
                             closeOptions();
                             onClose();
-                            router.push({ pathname: '/user/[id]', params: { id: moreOptionsVideo.authorId } });
+                            router.push({ pathname: '/user/[id]', params: { id: moreOptionsVideo.authorId || moreOptionsVideo.profileId! } });
                         } : undefined}
                         onDeepDive={() => { closeOptions(); openAnalysis(moreOptionsVideo); }}
                     />

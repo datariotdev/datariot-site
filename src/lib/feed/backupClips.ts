@@ -1,6 +1,9 @@
 import type { Video } from '../supabase/hooks/useVideos';
 import { DATARIOT_MEDIA_HOST } from '../utils/feed.ts';
 
+/** The account that publishes these clips in the main database. */
+export const DATARIOT_PROFILE = 'c3ed2759-a8f3-4047-a612-ca0ef95ee2c3';
+
 const clip = (number: number, path: string, title: string, description: string, category: string, duration: number, credit = path.startsWith('nasa/') ? 'Footage: NASA' : ''): Video => ({
     id: `da7a0000-0000-4000-8000-${String(number).padStart(12, '0')}`,
     videoUrl: `https://${DATARIOT_MEDIA_HOST}/videos/${path}.mp4`,
@@ -8,7 +11,7 @@ const clip = (number: number, path: string, title: string, description: string, 
     title, category, duration,
     description: credit ? `${description}\n${credit}` : description,
     // No account and no numbers: profiles, likes and views live in the database that is offline.
-    author: 'Datariot', authorId: '', likes: 0, comments: 0, saved: 0, views: 0, shares: 0,
+    author: 'Datariot', authorId: '', profileId: DATARIOT_PROFILE, likes: 0, comments: 0, saved: 0, views: 0, shares: 0,
     isLiked: false, isSaved: false, isFollowing: false,
 });
 

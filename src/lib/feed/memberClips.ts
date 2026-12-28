@@ -36,13 +36,13 @@ export function rememberPublished(clip: MemberClip) {
 /** Whether a member can publish a clip right now. */
 export const publishingOpen = () => load().then(({ open }) => open, () => false);
 
-/** Newest first. Your own clips carry your account id; other members' profiles open with the main database. */
+/** Newest first. Your own clips carry your account id; the names of others lead to the clips they published here. */
 export async function memberClips(viewerId?: string): Promise<(Video & { createdAt: string })[]> {
     const [{ clips }, me] = await Promise.all([load().catch(() => ({ clips: [] as MemberClip[] })), viewerId ? social.me().catch(() => null) : null]);
     const known = new Set(published.map(clip => clip.id));
     return [...published, ...clips.filter(clip => !known.has(clip.id))].map(clip => ({
         id: clip.id, videoUrl: clip.url, title: clip.title, description: clip.description, category: clip.category, duration: clip.duration,
-        author: clip.author, authorId: viewerId && me === clip.uid ? viewerId : '', createdAt: clip.at,
+        author: clip.author, authorId: viewerId && me === clip.uid ? viewerId : '', profileId: clip.uid, createdAt: clip.at,
         likes: 0, comments: 0, saved: 0, views: 0, shares: 0, isLiked: false, isSaved: false, isFollowing: false,
     }));
 }

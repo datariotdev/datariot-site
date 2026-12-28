@@ -274,9 +274,10 @@ export function DesktopVideoViewer({
     };
     const openAnalysis = () => { if (video) setAnalysis({ video, seconds: Math.floor(playback.current) }); };
     const openAuthor = () => {
-        if (!video?.authorId) return;
+        const id = video?.authorId || video?.profileId;
+        if (!id) return;
         onClose();
-        router.push({ pathname: '/user/[id]', params: { id: video.authorId } });
+        router.push({ pathname: '/user/[id]', params: { id } });
     };
     const variables = {
         '--dv-bg': theme.colors.background.primary,
@@ -327,7 +328,7 @@ export function DesktopVideoViewer({
                 </div>
                 {!clear && <aside className="dv-details">
                     <div className="dv-author-row">
-                        <button className="dv-author" onClick={openAuthor} disabled={!video.authorId} aria-label={'Open ' + author + "'s profile"}>
+                        <button className="dv-author" onClick={openAuthor} disabled={!video.authorId && !video.profileId} aria-label={'Open ' + author + "'s profile"}>
                             <span className="dv-avatar">{author[0]?.toUpperCase()}{video.avatarUrl &&
                                 <img src={video.avatarUrl} alt="" onError={event => { event.currentTarget.style.visibility = 'hidden'; }} />}</span>
                             <span>{author}</span>
@@ -374,7 +375,7 @@ export function DesktopVideoViewer({
                 onToggleMute={() => { setOptions(false); toggleMute(); }}
                 onRateChange={value => { setRate(value); setOptions(false); }}
                 onComments={() => { setOptions(false); setComments({ id: video.id, compose: false }); }}
-                onAuthor={video.authorId ? () => { setOptions(false); openAuthor(); } : undefined}
+                onAuthor={video.authorId || video.profileId ? () => { setOptions(false); openAuthor(); } : undefined}
                 onDeepDive={() => { setOptions(false); openAnalysis(); }} />}
         </div>
         {lab && <LabModal initial={defaults(lab.id)} clip={lab.video} onClose={() => setLab(null)} />}

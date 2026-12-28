@@ -52,6 +52,8 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
     const muted = theme.colors.text.secondary;
     const accent = navigationColors(mode === 'dark').ink;
     const actionBorder = theme.colors.surface.borderHover;
+    // Offline profiles come without follower numbers; a zero would be wrong.
+    const countsKnown = own || !profile || profile.followers_count !== undefined;
     const name = profile?.display_name || profile?.username || fallbackName;
     return (
         <View style={{ backgroundColor: theme.colors.background.primary, paddingTop: insets.top }}>
@@ -79,7 +81,7 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
                 {profile?.bio ? <Text style={[s.bio, { color: ink }]}>{profile.bio}</Text>
                     : own ? <Pressable accessibilityRole="button" onPress={onEdit}><Text style={[s.bio, { color: muted }]}>Add bio</Text></Pressable> : null}
                 <View style={s.stats}>
-                    {(['following', 'followers', 'videos'] as const).map(stat => <Pressable key={stat}
+                    {(countsKnown ? ['following', 'followers', 'videos'] as const : ['videos'] as const).map(stat => <Pressable key={stat}
                         accessibilityRole="button"
                         accessibilityLabel={`${profile?.[`${stat}_count`] || 0} ${stat}`}
                         onPress={() => stat === 'videos' ? onTab('videos') : setConnections(stat)}
@@ -91,11 +93,11 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
                     </Pressable>)}
                 </View>
                 <View style={s.actions}>
-                    <Pressable accessibilityRole="button" disabled={!own && followPending} accessibilityState={{ disabled: !own && followPending, busy: !own && followPending }} onPress={own ? onEdit : onFollow}
+                    {(own || onFollow) && <Pressable accessibilityRole="button" disabled={!own && followPending} accessibilityState={{ disabled: !own && followPending, busy: !own && followPending }} onPress={own ? onEdit : onFollow}
                         style={[s.action, { backgroundColor: LOGO_ICE, borderColor: LOGO_ICE }]}>
                         <Ionicons name={own ? 'create-outline' : isFollowing ? 'checkmark' : 'add'} size={16} color={LOGO_INK} />
                         <Text style={[s.actionText, { color: LOGO_INK }]}>{own ? 'Edit profile' : isFollowing ? 'Following' : 'Follow'}</Text>
-                    </Pressable>
+                    </Pressable>}
                     {!own && onMessage && <Pressable accessibilityRole="button" onPress={onMessage}
                         style={[s.action, { borderColor: actionBorder }]}>
                         <Ionicons name="chatbubble-outline" size={16} color={ink} />

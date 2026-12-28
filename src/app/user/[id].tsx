@@ -13,6 +13,9 @@ import { useVideos, type Video } from '@lib/supabase/hooks/useVideos';
 import { usePosts, type Post } from '@lib/supabase/hooks/usePosts';
 import { supabase } from '@lib/supabase/client';
 import { notify } from '@lib/utils/dialog';
+import { isServiceOutage } from '@lib/feed/backupClips';
+import { memberClips } from '@lib/feed/memberClips';
+import { offlineProfile } from '@lib/feed/offlineProfile';
 
 interface ProfileData {
     username: string;
@@ -20,8 +23,9 @@ interface ProfileData {
     avatar_url: string | null;
     banner_url: string | null;
     bio: string | null;
-    followers_count: number;
-    following_count: number;
+    /** Missing while the main database is offline. */
+    followers_count?: number;
+    following_count?: number;
     videos_count: number;
 }
 
@@ -60,6 +64,8 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
     const [profile, setProfile] = useState<ProfileData | null>(null);
     const [missing, setMissing] = useState(false);
     const [failed, setFailed] = useState(false);
+    /** Shown from the clips alone: following and messages need the main database. */
+    const [offline, setOffline] = useState(false);
     const [activeTab, setActiveTab] = useState<'posts' | 'videos'>('videos');
     const [isFollowing, setIsFollowing] = useState(false);
     const followPendingRef = useRef(false);
@@ -69,8 +75,12 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
 
     const fetchProfile = useCallback(async () => {
         if (!supabase) return;
-        // Anything but a real account id cannot match a profile.
-        if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) { setMissing(true); return; }
+        // Anything but a real account id cannot match a profile, unless it belongs to someone who joined during the outage.
+        if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+            const stored = offlineProfile(id, await memberClips());
+            if (stored) { setProfile(stored); setOffline(true); } else setMissing(true);
+            return;
+        }
 
         setFailed(false);
         try {
@@ -93,6 +103,7 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
                 supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', id),
             ]);
             if (profileData) {
+                setOffline(false);
                 setProfile({
                     ...profileData,
                     followers_count: followers.count ?? profileData.followers_count,
@@ -101,6 +112,8 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
                 });
             }
         } catch (error) {
+            const stored = isServiceOutage((error as Error)?.message) ? offlineProfile(id, await memberClips()) : null;
+            if (stored) { setProfile(stored); setOffline(true); return; }
             console.error('Error fetching profile:', error);
             setFailed(true);
         }
@@ -246,8 +259,8 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
                             activeTab={activeTab}
                             onTab={setActiveTab}
                             onBack={() => router.canGoBack() ? router.back() : router.replace('/')}
-                            onFollow={handleFollow}
-                            onMessage={handleMessage}
+                            onFollow={offline ? undefined : handleFollow}
+                            onMessage={offline ? undefined : handleMessage}
                             isFollowing={isFollowing}
                             followPending={followPending}
                         />
@@ -261,7 +274,7 @@ function PublicProfileScreen({ id, currentUserId }: { id: string; currentUserId?
                     <View style={styles.empty}>
                         {loading ? <ActivityIndicator color={p.accent} /> : (
                             <Text style={{ color: p.sub, fontFamily: p.fonts.regular }}>
-                                {showVideos ? 'No clips yet.' : 'No theses yet.'}
+                                {showVideos ? 'No clips yet.' : offline ? 'Theses are back in early January.' : 'No theses yet.'}
                             </Text>
                         )}
                     </View>

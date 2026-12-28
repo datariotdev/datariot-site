@@ -5,6 +5,7 @@ import { encodeVideoUrl } from '../../utils/url';
 import { feedSearchTerm, isDatariotVideoUrl } from '../../utils/feed';
 import { arenaFirst, BACKUP_CLIPS, backupClips, isServiceOutage } from '../../feed/backupClips';
 import { memberClips } from '../../feed/memberClips';
+import { clipsBy } from '../../feed/offlineProfile';
 import { savedOnDevice, saveOnDevice } from '../../feed/savedOnDevice';
 import { social } from '../../firebase/social';
 import { clipSeconds } from '../../utils/duration';
@@ -19,6 +20,8 @@ export interface Video {
     description: string;
     author: string;
     authorId: string;
+    /** Where the author's name leads when `authorId` is empty: clips shown while the main database is offline. */
+    profileId?: string;
     avatarUrl?: string;
     hashtag?: string;
     progress?: { current: number; total: number };
@@ -359,12 +362,13 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
             // Keep the public feed playing through an outage. Only stand-in accounts have their own clips and saves then.
             const publicFeed = !userId && (type === 'trending' || type === 'search' || type === 'ai');
             const ownLibrary = standIn && (type === 'saved' || userId === viewerId);
-            if (pageNum === 0 && (publicFeed || ownLibrary) && isServiceOutage(msg)) {
+            const creatorLibrary = type === 'user' && !!userId;
+            if (pageNum === 0 && (publicFeed || ownLibrary || creatorLibrary) && isServiceOutage(msg)) {
                 const [saved, members] = await Promise.all([standIn && viewerId ? savedOnDevice(viewerId) : [] as string[], memberClips(standIn ? viewerId : undefined)]);
                 if (!isCurrent()) return;
                 const library = backupClips({ category, search: searchQuery || hashtag, videoId }, members);
                 const clips = type === 'saved' ? saved.flatMap(id => [...members, ...BACKUP_CLIPS].find(clip => clip.id === id) ?? [])
-                    : userId ? members.filter(clip => clip.authorId === userId) : type === 'ai' ? arenaFirst(library) : library;
+                    : userId ? clipsBy(userId, members) : type === 'ai' ? arenaFirst(library) : library;
                 setOffline(true);
                 setVideos(clips.map(clip => saved.includes(clip.id) ? { ...clip, isSaved: true, saved: 1 } : clip));
                 setHasMore(false);
