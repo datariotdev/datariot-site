@@ -7,6 +7,7 @@ import { AppNavigationIcon, type NavigationDestination } from '../Navigation/App
 import { LOGO_ICE, navigationColors } from '../Navigation/navigationColors';
 import { useTheme } from '../Theme/ThemeProvider';
 import { usePalette } from '../../design-system/palette';
+import { useLayoutViewport } from '../Layout/useLayoutViewport';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { openDiscordFeedback } from '../../lib/utils/discord';
 import { TopicNavigation } from './TopicNavigation';
@@ -74,7 +75,14 @@ const SECONDARY_NAV = [
     { label: 'Saved clips', path: '/profile?tab=saved', icon: 'saved' },
 ] as const satisfies ReadonlyArray<{ label: string; path: Href; icon: NavigationDestination }>;
 
+/** Every link shows without scrolling down to a 640 px window: rows close up as the window gets shorter. */
+const ROOMY_HEIGHT = 850, TIGHTEST_HEIGHT = 640;
+
 export function WebSidebar({ compact = false }: { compact?: boolean }) {
+    const { layoutHeight } = useLayoutViewport();
+    const squeeze = Math.max(0, Math.min(1, (ROOMY_HEIGHT - layoutHeight) / (ROOMY_HEIGHT - TIGHTEST_HEIGHT)));
+    const rowHeight = Math.floor(40 - 12 * squeeze);
+    const groupSpace = { height: Math.floor(8 - 6 * squeeze) };
     const router = useRouter();
     const pathname = usePathname();
     const { user, signOut } = useAuth();
@@ -152,6 +160,7 @@ export function WebSidebar({ compact = false }: { compact?: boolean }) {
                 styles.navItem,
                 compact && styles.centered,
                 {
+                    minHeight: rowHeight,
                     backgroundColor: active ? selection : isHighlighted(entry.label) ? quiet : 'transparent',
                     opacity: pressed ? 0.72 : 1,
                 },
@@ -173,7 +182,7 @@ export function WebSidebar({ compact = false }: { compact?: boolean }) {
                     backgroundColor: p.isDark ? '#121823' : p.card,
                 }]}>
                 <Pressable accessibilityRole="link" accessibilityLabel="Datariot home" onPress={() => router.push('/')}
-                    style={[styles.brand, compact && styles.centered]}>
+                    style={[styles.brand, compact && styles.centered, { marginBottom: Math.floor(12 - 8 * squeeze) }]}>
                     <Image source={p.isDark ? require('../../../assets/logo.png') : require('../../../assets/logo-dark.png')} style={styles.logo} resizeMode="contain" />
                     {!compact && <Text style={[styles.wordmark, { color: p.text }]}>Datariot</Text>}
                 </Pressable>
@@ -183,14 +192,14 @@ export function WebSidebar({ compact = false }: { compact?: boolean }) {
                         ? pathname === '/' || pathname === '/index'
                         : pathname === entry.path || pathname.startsWith(entry.path + '/')))}
 
-                    <View style={styles.groupSpace} />
+                    <View style={groupSpace} />
                     {!compact && <Text style={[styles.sectionHeader, { color: p.faint }]}>LIBRARY</Text>}
                     {SECONDARY_NAV.map(entry => renderLink(entry))}
 
-                    <View style={styles.groupSpace} />
-                    <TopicNavigation compact={compact} />
+                    <View style={groupSpace} />
+                    <TopicNavigation compact={compact} squeeze={squeeze} />
 
-                    <View style={styles.groupSpace} />
+                    <View style={groupSpace} />
                     {!compact && <Text style={[styles.sectionHeader, { color: p.faint }]}>COMMUNITY</Text>}
                     <Pressable
                         accessibilityRole="link"
@@ -201,6 +210,7 @@ export function WebSidebar({ compact = false }: { compact?: boolean }) {
                             styles.navItem,
                             compact && styles.centered,
                             {
+                                minHeight: rowHeight,
                                 backgroundColor: isHighlighted('discord') ? quiet : 'transparent',
                                 opacity: pressed ? 0.72 : 1,
                             },
@@ -383,7 +393,7 @@ const styles = StyleSheet.create({
     logo: { width: 36, height: 36 },
     wordmark: { fontFamily: 'Outfit_700Bold', fontSize: 24, letterSpacing: -0.75 },
     links: { flex: 1, minHeight: 0 },
-    linkList: { gap: 2, paddingBottom: 6 },
+    linkList: { gap: 2, paddingBottom: 4 },
     sectionHeader: {
         fontFamily: 'Inter_600SemiBold',
         fontSize: 10,
@@ -399,11 +409,10 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         paddingRight: 4,
     },
-    navItem: { minHeight: 40, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 },
+    navItem: { borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 },
     navIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
     centered: { alignItems: 'center', justifyContent: 'center' },
     label: { fontFamily: 'Inter_600SemiBold', fontSize: 13, letterSpacing: -0.1 },
-    groupSpace: { height: 8 },
     footer: {
         borderTopWidth: StyleSheet.hairlineWidth,
         paddingTop: 10,
