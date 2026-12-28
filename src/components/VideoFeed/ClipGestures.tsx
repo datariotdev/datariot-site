@@ -1,8 +1,7 @@
 /** @jsxImportSource react */
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClipTouch, createTaps, type TouchActions } from '../../lib/utils/clipGestures';
 
 type Icon = React.ComponentProps<typeof Feather>['name'];
@@ -87,42 +86,6 @@ export function GestureNote({ icon, text, top }: { icon: Icon; text: string; top
     );
 }
 
-const HINT_KEY = 'datariot.gesture-hint';
-const HINTS: [Icon, string, string][] = [
-    ['star', 'Double tap', 'Like'],
-    ['fast-forward', 'Hold', '2× speed'],
-    ['message-circle', 'Swipe left', 'Comments'],
-    ['bookmark', 'Swipe right', 'Save'],
-    ['volume-2', 'Two-finger tap', 'Sound'],
-];
-
-/** Shown once per device, the first time a clip is opened on a touch screen. */
-export function GestureHint() {
-    const [shown, setShown] = useState(false);
-    useEffect(() => {
-        if (Platform.OS === 'web' && !window.matchMedia('(pointer: coarse)').matches) return;
-        let current = true;
-        AsyncStorage.getItem(HINT_KEY).then(seen => { if (current && !seen) setShown(true); }).catch(() => {});
-        return () => { current = false; };
-    }, []);
-    if (!shown) return null;
-    const close = () => { setShown(false); AsyncStorage.setItem(HINT_KEY, '1').catch(() => {}); };
-    return (
-        <Pressable accessibilityRole="button" accessibilityLabel="Close gesture tips" testID="gesture-hint" onPress={close} style={s.hint}>
-            <View style={s.hintCard}>
-                {HINTS.map(([icon, gesture, result]) => (
-                    <View key={gesture} style={s.hintRow}>
-                        <Feather name={icon} size={17} color="#DBE8F8" />
-                        <Text style={s.hintGesture}>{gesture}</Text>
-                        <Text style={s.hintResult}>{result}</Text>
-                    </View>
-                ))}
-                <View style={s.hintButton}><Text style={s.noteText}>Got it</Text></View>
-            </View>
-        </Pressable>
-    );
-}
-
 const s = StyleSheet.create({
     burst: { position: 'absolute', width: 120, height: 120, alignItems: 'center', justifyContent: 'center' },
     star: { color: '#DBE8F8', fontSize: 104, lineHeight: 120, includeFontPadding: false,
@@ -130,10 +93,4 @@ const s = StyleSheet.create({
     noteRow: { position: 'absolute', left: 0, right: 0, zIndex: 210, alignItems: 'center' },
     note: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 34, paddingHorizontal: 13, borderRadius: 11, backgroundColor: '#DBE8F8' },
     noteText: { color: '#182940', fontFamily: 'Outfit_600SemiBold', fontSize: 14 },
-    hint: { ...StyleSheet.absoluteFill, zIndex: 250, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: 'rgba(8,9,13,0.55)' },
-    hintCard: { width: '100%', maxWidth: 300, padding: 18, gap: 15, borderRadius: 18, backgroundColor: '#141C29' },
-    hintRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    hintGesture: { flex: 1, color: '#FFF', fontFamily: 'Outfit_600SemiBold', fontSize: 15 },
-    hintResult: { color: '#B9C6DA', fontFamily: 'Outfit_400Regular', fontSize: 15 },
-    hintButton: { minHeight: 44, marginTop: 3, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#DBE8F8' },
 });

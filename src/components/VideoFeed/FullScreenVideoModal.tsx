@@ -30,7 +30,7 @@ import { CommentsModal } from './CommentsModal';
 import { DeepDiveModal } from './DeepDiveModal';
 import { LiveAnalysisButton } from './LiveAnalysisButton';
 import { MoreOptionsModal } from './MoreOptionsModal';
-import { GestureHint, GestureNote, LikeBurst, useClipGestures } from './ClipGestures';
+import { GestureNote, LikeBurst, useClipGestures } from './ClipGestures';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import type { FeedType, Video as FeedVideo } from '../../lib/supabase/hooks/useVideos';
 
@@ -644,7 +644,6 @@ function FullScreenVideoSession({
                     )}
                 />}
                 </View>
-                {!moreOptionsVideo && <GestureHint />}
                 {moreOptionsVideo && (
                     <MoreOptionsModal
                         key={moreOptionsVideo.id}
