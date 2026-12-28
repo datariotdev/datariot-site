@@ -60,6 +60,7 @@
     "expo-status-bar": "~58.0.4",
     "expo-system-ui": "~58.0.6",
     "expo-video": "~58.0.12",
+    "firebase": "^13.5.1",
     "nativewind": "^4.0.1",
     "openai": "^6.18.0",
     "react": "19.3.0",

@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, KeyboardAvoidingView, ScrollView, Platform, Pressable, ActivityIndicator } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { SafeAreaView } from '@components/UI/SafeAreaView';
-import { useAuth } from '@lib/supabase/hooks/useAuth';
+import { prepareGoogle, useAuth } from '@lib/supabase/hooks/useAuth';
 import { theme } from '@design-system/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AntDesign, Feather } from '@expo/vector-icons';
@@ -38,6 +38,8 @@ export default function SignupFormScreen() {
     const [needsVerification, setNeedsVerification] = useState(false);
     const [registeredEmail, setRegisteredEmail] = useState('');
     const [backup, setBackup] = useState<BackupAccount | null>(null);
+
+    useEffect(prepareGoogle, []);
 
     const handleEmailChange = (text: string) => {
         setEmail(text);
@@ -184,10 +186,10 @@ export default function SignupFormScreen() {
                             Welcome, {backup.username}
                         </Text>
                         <Text style={[styles.verificationSubtitle, { color: currentTheme.colors.text.secondary }]}>
-                            Your account is ready. You can watch the feed now.
+                            Your account is ready. You can watch{backup.social ? ', like and comment on' : ''} clips now.
                         </Text>
                         <Text style={[styles.verificationDescription, { color: currentTheme.colors.text.muted }]}>
-                            Likes, comments, chats, Orvelis and uploads are offline until early January. When they are back, sign in again with the same email and password.
+                            {backup.social ? 'Chats' : 'Likes, comments, chats'}, Orvelis and uploads are offline until early January. When they are back, sign in again with the same email and password.
                         </Text>
                         <Pressable
                             accessibilityRole="button"

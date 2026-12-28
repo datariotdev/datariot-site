@@ -1,9 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import type { User } from '@supabase/supabase-js';
+import { social } from '../firebase/social';
 
 /** A stand-in account, made while the main sign-in service is offline. See api/account.mjs. */
-export interface BackupAccount { id: string; email: string; username: string }
+export interface BackupAccount {
+    id: string; email: string; username: string;
+    /** Joined with Google instead of a password. */
+    google?: boolean;
+    /** Whether likes and comments work; missing for people who joined before they did. */
+    social?: boolean;
+}
 
 const KEY = 'datariot.backup-account';
 const MESSAGES: Record<string, string> = {
@@ -48,7 +55,7 @@ const publish = () => listeners.forEach(listener => listener());
 /** Shaped like the main service's user, so every screen can show it. There is no session behind it. */
 const asUser = (account: BackupAccount) => ({
     id: account.id, email: account.email, aud: 'authenticated', created_at: '',
-    app_metadata: { provider: 'backup' }, user_metadata: { username: account.username, display_name: account.username },
+    app_metadata: { provider: 'backup', google: !!account.google }, user_metadata: { username: account.username, display_name: account.username },
 } as User);
 
 export const backupStore = {
@@ -65,6 +72,7 @@ export const backupStore = {
         user = null;
         publish();
         await AsyncStorage.removeItem(KEY).catch(() => {});
+        await social.signOut().catch(() => {});
     },
 };
 
@@ -74,7 +82,9 @@ export function loadBackup(mainServiceIsOpen: () => Promise<boolean>) {
     loading ??= (async () => {
         let account: BackupAccount | null = null;
         try { account = JSON.parse(await AsyncStorage.getItem(KEY) ?? 'null'); } catch { /* unreadable: start signed out */ }
-        if (!user && account?.id && account.email && account.username) user = asUser(account);
+        // People who joined before likes and comments worked sign in once more, which switches them on.
+        const current = account?.social !== undefined || !social.available;
+        if (!user && account?.id && account.email && account.username && current) user = asUser(account);
         ready = true;
         publish();
         if (user && await mainServiceIsOpen().catch(() => false)) await backupStore.leave();

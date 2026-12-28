@@ -6,10 +6,22 @@ import { supabase } from '../client';
 import { webIntro } from '../../webIntro';
 import { isServiceOutage } from '../../feed/backupClips';
 import { askBackup, backupStore, BackupError, loadBackup, type BackupAccount } from '../../auth/backupAccount';
+import { social } from '../../firebase/social';
 
 async function mainServiceIsOpen() {
     const { error } = await supabase.from('profiles').select('id').limit(1);
     return !error;
+}
+
+let probe: Promise<{ message: string } | null> | undefined;
+/** Asks once whether Google sign-in can finish, before the tap: a window opened late is blocked by the browser. */
+export function prepareGoogle() {
+    if (!supabase || !social.available) return;
+    probe ??= Promise.resolve(supabase.from('profiles').select('id').limit(1)).then(({ error }) => {
+        if (error && isServiceOutage(error.message)) void social.prepare();
+        else probe = undefined;
+        return error;
+    });
 }
 
 /** Opens the real account for someone who joined during the outage. False when they never did. */
@@ -125,7 +137,8 @@ export function useAuth() {
         });
         if (error && isServiceOutage(error.message)) {
             try {
-                await backupStore.enter((await askBackup('signin', { email, password }))!);
+                const account = (await askBackup('signin', { email, password }))!;
+                await backupStore.enter({ ...account, social: await social.link(email, password, account.username) });
                 return { data: null, error: null };
             } catch (backupError) {
                 return { data: null, error: backupError as BackupError };
@@ -150,7 +163,8 @@ export function useAuth() {
         });
         if (error && isServiceOutage(error.message)) {
             try {
-                return { data: null, error: null, backup: await askBackup('signup', { email, password, username }) };
+                const account = (await askBackup('signup', { email, password, username }))!;
+                return { data: null, error: null, backup: { ...account, social: await social.link(email, password, username) } };
             } catch (backupError) {
                 return { data: null, error: backupError as BackupError };
             }
@@ -164,8 +178,18 @@ export function useAuth() {
         if (!supabase) return { data: null, error: new Error('Google sign-in is temporarily unavailable.') };
 
         // Google sign-in leaves the site, so check first that the server can finish it.
-        const { error: probeError } = await supabase.from('profiles').select('id').limit(1);
-        if (probeError && isServiceOutage(probeError.message)) return { data: null, error: readable(probeError) };
+        prepareGoogle();
+        const probeError = await (probe ?? supabase.from('profiles').select('id').limit(1).then(({ error }: { error: { message: string } | null }) => error));
+        if (probeError && isServiceOutage(probeError.message)) {
+            probe = undefined;
+            if (!social.available) return { data: null, error: readable(probeError) };
+            try {
+                await backupStore.enter(await social.signInWithGoogle());
+                return { data: null, error: null };
+            } catch (error) {
+                return { data: null, error: error as Error };
+            }
+        }
 
         let redirectTo: string | undefined;
         if (Platform.OS === 'web') {

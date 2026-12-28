@@ -1,6 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { supabase } from '../client';
 import { useAuth } from './useAuth';
+import { isServiceOutage } from '../../feed/backupClips';
+import { social } from '../../firebase/social';
 
 export interface Comment {
     id: string;
@@ -28,6 +30,8 @@ export function useComments(videoId: string | null, { live = false }: { live?: b
     const hasLoaded = useRef(false);
     const sending = useRef(false);
     const pendingLikes = useRef(new Set<string>());
+    /** The main database is down and this conversation lives in Firebase. */
+    const standIn = useRef(false);
 
     const fetchComments = useCallback(async ({ quiet = false }: { quiet?: boolean } = {}) => {
         if (!supabase || !videoId) return;
@@ -38,17 +42,19 @@ export function useComments(videoId: string | null, { live = false }: { live?: b
             const { data, error: fetchError } = await supabase
                 .from('comments').select('*').eq('video_id', videoId)
                 .order('created_at', { ascending: false });
-            if (fetchError) throw fetchError;
-            const rows = data || [];
+            const outage = Boolean(fetchError) && social.covers(videoId) && isServiceOutage(fetchError?.message);
+            if (fetchError && !outage) throw fetchError;
+            const rows: any[] = outage ? await social.comments(videoId, userId) : data || [];
             const userIds = [...new Set(rows.map((c: any) => c.user_id))];
             const profilesMap: Record<string, any> = {};
-            if (userIds.length > 0) {
+            if (outage) rows.forEach(c => { profilesMap[c.user_id] = { display_name: c.name }; });
+            else if (userIds.length > 0) {
                 const { data: profiles } = await supabase.from('profiles')
                     .select('id, username, display_name, avatar_url').in('id', userIds);
                 profiles?.forEach((p: any) => { profilesMap[p.id] = p; });
             }
             const likedIds = new Set<string>();
-            if (userId && rows.length) {
+            if (userId && rows.length && !outage) {
                 const { data: likes } = await supabase.from('comment_likes')
                     .select('comment_id').eq('user_id', userId).in('comment_id', rows.map((c: any) => c.id));
                 likes?.forEach((l: any) => likedIds.add(l.comment_id));
@@ -72,6 +78,7 @@ export function useComments(videoId: string | null, { live = false }: { live?: b
             });
             topLevel.forEach(c => { c.replies = (repliesMap[c.id] || []).reverse(); });
             if (isCurrent()) {
+                standIn.current = outage;
                 setComments(topLevel);
                 hasLoaded.current = true;
                 setLoaded(true);
@@ -88,6 +95,7 @@ export function useComments(videoId: string | null, { live = false }: { live?: b
     useEffect(() => {
         scope.current = videoId;
         hasLoaded.current = false;
+        standIn.current = false;
         // eslint-disable-next-line react-hooks/set-state-in-effect -- Discard data belonging to the previous clip or account.
         setComments([]);
         setLoaded(false);
@@ -102,6 +110,8 @@ export function useComments(videoId: string | null, { live = false }: { live?: b
         let refreshTimer: ReturnType<typeof setTimeout> | undefined;
         const refresh = () => {
             clearTimeout(refreshTimer);
+            // Firebase's free plan counts every read, so the stand-in only reloads after an action.
+            if (standIn.current) return;
             refreshTimer = setTimeout(() => { void fetchComments({ quiet: true }); }, 150);
         };
         const channel = supabase.channel(`clip-comments:${videoId}:${Math.random().toString(36).slice(2)}`)
@@ -128,10 +138,13 @@ export function useComments(videoId: string | null, { live = false }: { live?: b
         setPosting(true);
         setError(null);
         try {
-            const { error: postError } = await supabase.from('comments').insert({
-                video_id: videoId, user_id: userId, text: content.trim(), parent_id: parentId || null,
-            });
-            if (postError) throw postError;
+            if (standIn.current) await social.addComment(videoId, content.trim(), parentId || null);
+            else {
+                const { error: postError } = await supabase.from('comments').insert({
+                    video_id: videoId, user_id: userId, text: content.trim(), parent_id: parentId || null,
+                });
+                if (postError) throw postError;
+            }
             await fetchComments();
             return true;
         } catch (err) {
@@ -146,6 +159,7 @@ export function useComments(videoId: string | null, { live = false }: { live?: b
 
     const toggleLikeComment = useCallback(async (commentId: string) => {
         if (!supabase || !userId || pendingLikes.current.has(commentId)) return;
+        if (standIn.current) { setError('Likes on comments return in early January.'); return; }
         const comment = comments.flatMap(c => [c, ...(c.replies || [])]).find(c => c.id === commentId);
         if (!comment) return;
         pendingLikes.current.add(commentId);
@@ -178,8 +192,11 @@ export function useComments(videoId: string | null, { live = false }: { live?: b
             ...c, replies: c.replies?.filter(reply => reply.id !== commentId) || [],
         })));
         try {
-            const { error: deleteError } = await supabase.from('comments').delete().eq('id', commentId).eq('user_id', userId);
-            if (deleteError) throw deleteError;
+            if (standIn.current) await social.removeComment(videoId!, commentId);
+            else {
+                const { error: deleteError } = await supabase.from('comments').delete().eq('id', commentId).eq('user_id', userId);
+                if (deleteError) throw deleteError;
+            }
         } catch (err) {
             console.error('Error deleting comment:', err);
             if (scope.current === videoId) {

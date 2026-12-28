@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, KeyboardAvoidingView, Platform, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from '@components/UI/SafeAreaView';
-import { useAuth } from '@lib/supabase/hooks/useAuth';
+import { prepareGoogle, useAuth } from '@lib/supabase/hooks/useAuth';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AntDesign, Feather } from '@expo/vector-icons';
 import { useTheme } from '../../components/Theme/ThemeProvider';
@@ -11,6 +11,7 @@ import { webIntro } from '../../lib/webIntro';
 export default function LoginFormScreen() {
     const { signIn, signInWithGoogle, user } = useAuth();
     const router = useRouter();
+    useEffect(prepareGoogle, []);
     // Signed in (email or Google): go to the feed.
     useEffect(() => { if (user) router.replace('/(tabs)'); }, [user, router]);
     const [email, setEmail] = useState('');

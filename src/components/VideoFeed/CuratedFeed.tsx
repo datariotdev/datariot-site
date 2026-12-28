@@ -11,6 +11,7 @@ import { cancelAnimation, Easing, ReduceMotion, useSharedValue, withTiming } fro
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../Theme/ThemeProvider';
+import { social } from '../../lib/firebase/social';
 import { usePalette } from '../../design-system/palette';
 import type { Video } from '../../lib/supabase/hooks/useVideos';
 import { CuratedFeedEntry, CuratedReel, mergeFeedEntries } from '../../lib/curated/reels';
@@ -202,7 +203,7 @@ function OfflineNotice({ onRetry }: { onRetry?: () => void }) {
     return (
         <View accessibilityLiveRegion="polite" style={styles.offline}>
             <Text style={[styles.offlineText, { color: p.sub }]}>
-                A small selection for now. You can create an account today; likes, comments and Orvelis return in early January.
+                A small selection for now. {social.available ? 'You can join, like and comment today; chats, uploads and Orvelis' : 'You can create an account today; likes, comments and Orvelis'} return in early January.
             </Text>
             {onRetry && (
                 <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8} style={({ pressed }) => [styles.offlineRetry, { opacity: pressed ? 0.6 : 1 }]}>

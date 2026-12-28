@@ -4,6 +4,7 @@ import { useAuth } from './useAuth';
 import { encodeVideoUrl } from '../../utils/url';
 import { feedSearchTerm, isDatariotVideoUrl } from '../../utils/feed';
 import { backupClips, isServiceOutage } from '../../feed/backupClips';
+import { social } from '../../firebase/social';
 import { clipSeconds } from '../../utils/duration';
 import { embeddedCount, VIDEO_COUNTS } from '../../utils/engagement';
 import { videoTitle } from '../../utils/videoTitle';
@@ -357,6 +358,10 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
                 setOffline(true);
                 setVideos(backupClips({ category, search: searchQuery || hashtag, videoId }));
                 setHasMore(false);
+                if (social.available) void social.likes().then(({ counts, mine }) => {
+                    if (!isCurrent()) return;
+                    setVideos(prev => prev.map(v => ({ ...v, isLiked: mine.has(v.id), likes: Math.max(counts[v.id] ?? 0, mine.has(v.id) ? 1 : 0) })));
+                }).catch(reason => console.warn('[useVideos] Likes are not available:', reason));
                 return;
             }
             setError(msg);
@@ -427,7 +432,7 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
             const liked = undo ? wasLiked : !wasLiked;
             setVideos(prev => prev.map(v => v.id === videoId && v.isLiked !== liked
                 ? { ...v, isLiked: liked, likes: Math.max(0, v.likes + (liked ? 1 : -1)) } : v));
-        }, () => wasLiked
+        }, () => offline && social.covers(videoId) ? social.setLike(videoId, !wasLiked) : wasLiked
             ? supabase.from('likes').delete().eq('user_id', viewerId).eq('video_id', videoId)
             : supabase.from('likes').insert({ user_id: viewerId, video_id: videoId }));
     };

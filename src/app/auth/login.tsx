@@ -5,7 +5,7 @@ import { SafeAreaView } from '@components/UI/SafeAreaView';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../components/Theme/ThemeProvider';
-import { useAuth } from '../../lib/supabase/hooks/useAuth';
+import { prepareGoogle, useAuth } from '../../lib/supabase/hooks/useAuth';
 
 export default function WelcomeScreen() {
     const router = useRouter();
@@ -16,6 +16,7 @@ export default function WelcomeScreen() {
     const [googleLoading, setGoogleLoading] = useState(false);
     const [googleError, setGoogleError] = useState<string | null>(null);
 
+    useEffect(prepareGoogle, []);
     useEffect(() => {
         if (user) {
             router.replace('/(tabs)');
