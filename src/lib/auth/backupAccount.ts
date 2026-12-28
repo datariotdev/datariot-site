@@ -6,8 +6,6 @@ import { social } from '../firebase/social';
 /** A stand-in account, made while the main sign-in service is offline. See api/account.mjs. */
 export interface BackupAccount {
     id: string; email: string; username: string;
-    /** Missing for people who joined with Google. */
-    created_at?: string;
     /** Joined with Google instead of a password. */
     google?: boolean;
     /** Whether likes and comments work; missing for people who joined before they did. */
@@ -66,7 +64,7 @@ const publish = () => listeners.forEach(listener => listener());
 
 /** Shaped like the main service's user, so every screen can show it. There is no session behind it. */
 const asUser = (account: BackupAccount, profile: BackupProfile | null) => ({
-    id: account.id, email: account.email, aud: 'authenticated', created_at: account.created_at ?? '',
+    id: account.id, email: account.email, aud: 'authenticated', created_at: '',
     app_metadata: { provider: 'backup', google: !!account.google }, user_metadata: { username: account.username, display_name: account.username, bio: '', avatar_url: null, ...profile },
 } as User);
 

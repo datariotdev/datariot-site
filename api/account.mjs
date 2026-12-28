@@ -62,7 +62,7 @@ function store() {
 
 const accountPath = email => `accounts/${createHash('sha256').update(email).digest('hex')}.json`;
 const namePath = username => `usernames/${username.toLowerCase()}.json`;
-const publicView = ({ id, email, username, created_at }) => ({ id, email, username, created_at });
+const publicView = ({ id, email, username }) => ({ id, email, username });
 
 async function matches(account, password) {
     const given = await scrypt(password, Buffer.from(account.salt, 'hex'), 32, COST);
