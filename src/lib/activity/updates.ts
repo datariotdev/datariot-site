@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { BACKUP_CLIPS, DATARIOT_PROFILE, isServiceOutage } from '../feed/backupClips.ts';
+import { BACKUP_CLIPS, isServiceOutage, OWN_PROFILES } from '../feed/backupClips.ts';
 import { playableFeedRecord } from '../utils/feed.ts';
 
 /** A row for the "All activity" tab that nobody had to send: what people publish, and what is new on Datariot. */
@@ -24,7 +24,6 @@ export interface MemberClipRow { id: string; author: string; authorId: string; p
 
 /** People the reader does not follow get a few rows, so they never crowd out the ones they do. */
 const OTHERS = 5;
-const TOPICS = 3;
 /** When the clips in backupClips.ts went live. */
 const BACKUP_ADDED = '2026-12-27T19:54:40Z';
 
@@ -60,7 +59,7 @@ export function clipUpdates(rows: ClipRow[], authors: Map<string, Author>, follo
             const author = authors.get(latest.user_id)!;
             return {
                 id: `clips-${latest.id}`, type: 'clip', created_at: latest.created_at,
-                name: author.display_name || author.username || 'Creator', avatarUrl: author.avatar_url, ours: author.id === DATARIOT_PROFILE,
+                name: author.display_name || author.username || 'Creator', avatarUrl: author.avatar_url, ours: OWN_PROFILES.has(author.id),
                 action: `posted ${newClips(group.length)}`, body: latest.title!.trim(), target: group.length === 1 ? watch(latest.id) : profile(author.id),
             };
         });
@@ -74,12 +73,12 @@ export function thesisUpdates(rows: ThesisRow[], authors: Map<string, Author>, f
         if (!author || !text || row.user_id === viewerId || !(following.has(author.id) || others++ < OTHERS)) return [];
         return [{
             id: `thesis-${row.id}`, type: 'thesis', created_at: row.created_at, name: author.display_name || author.username || 'Creator', avatarUrl: author.avatar_url,
-            ours: author.id === DATARIOT_PROFILE, action: 'published a thesis', body: text.slice(0, 200), target: { pathname: '/debate/[id]', params: { id: row.id } },
+            ours: OWN_PROFILES.has(author.id), action: 'published a thesis', body: text.slice(0, 200), target: { pathname: '/debate/[id]', params: { id: row.id } },
         }];
     });
 }
 
-/** The same while the database is offline: what members published, and Datariot's own clips told by topic. */
+/** The same while the database is offline: what members published, and the clips of Datariot's own channels. */
 export function offlineUpdates(members: MemberClipRow[] = []): Update[] {
     const posted = members.filter(clip => !clip.authorId && clip.title.trim()).map(clip => ({ ...clip, created_at: clip.createdAt })).sort(byNewest);
     return [
@@ -91,9 +90,9 @@ export function offlineUpdates(members: MemberClipRow[] = []): Update[] {
                 target: group.length > 1 && latest.profileId ? profile(latest.profileId) : watch(latest.id),
             };
         }),
-        ...groupBy([...BACKUP_CLIPS], clip => clip.category || '').sort((a, b) => b.length - a.length).slice(0, TOPICS).map((clips): Update => ({
-            id: `topic-${clips[0].category}`, type: 'clip', created_at: BACKUP_ADDED, name: 'Datariot', ours: true,
-            action: `added ${newClips(clips.length)} to ${clips[0].category}`, body: clips[0].title, target: { pathname: '/', params: { topic: clips[0].category || '' } },
+        ...groupBy([...BACKUP_CLIPS], clip => clip.profileId || '').map((clips): Update => ({
+            id: `channel-${clips[0].profileId}`, type: 'clip', created_at: BACKUP_ADDED, name: clips[0].author, ours: true,
+            action: `posted ${newClips(clips.length)}`, body: clips[0].title, target: profile(clips[0].profileId!),
         })),
     ];
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { clipUpdates, fetchUpdates, mergeTimeline, offlineUpdates, RELEASES, thesisUpdates } from '../src/lib/activity/updates.ts';
-import { VIDEO_CATEGORIES } from '../src/lib/constants/categories.ts';
+import { CHANNELS } from '../src/lib/feed/backupClips.ts';
 
 const url = 'https://pub-2ff5fcb0788246d298a7f5474e3e2db4.r2.dev/videos/a.mp4';
 const clip = (id, user_id, created_at, extra = {}) => ({ id, user_id, title: `Clip ${id}`, url, s3_url: null, created_at, ...extra });
@@ -29,10 +29,10 @@ test('is never empty while the database is down', async () => {
     const member = (id, author, authorId, createdAt) => ({ id, author, authorId, profileId: author, title: `Clip ${id}`, createdAt });
     const members = [member('1', 'Ana', '', '2026-12-28T09:00:00Z'), member('2', 'Ana', '', '2026-12-28T10:00:00Z'), member('3', 'Me', 'me', '2026-12-28T11:00:00Z')];
     const updates = await fetchUpdates({ client: { from: () => query }, members: async () => members });
-    assert.equal(updates.length, 1 + 3 + RELEASES.length);
+    assert.equal(updates.length, 1 + Object.keys(CHANNELS).length + RELEASES.length);
     assert.deepEqual(updates.filter(u => u.name === 'Ana').map(u => [u.action, u.target.params.id]), [['posted 2 new clips', 'Ana']]);
     assert.ok(!updates.some(u => u.name === 'Me'));
-    assert.ok(offlineUpdates().every(u => VIDEO_CATEGORIES.includes(u.target.params.topic)));
+    assert.ok(offlineUpdates().every(u => u.ours && Object.values(CHANNELS).some(channel => channel.id === u.target.params.id && channel.name === u.name)));
     assert.ok((await fetchUpdates({ client: { from: () => query }, members: async () => { throw new Error('offline'); } })).length > 0);
 });
 

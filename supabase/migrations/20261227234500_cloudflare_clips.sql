@@ -3,6 +3,29 @@
 -- To undo: delete from public.videos where id::text like 'da7a0000-0000-4000-8000-%';
 begin;
 
+-- Site channels: accounts owned by Datariot, same shape as datariot_editorial (nobody can sign in to them).
+with ch(id, username, display_name) as (values
+    ('da7ac4a0-0000-4000-8000-000000000001'::uuid, 'datariot_space', 'Datariot Space'),
+    ('da7ac4a0-0000-4000-8000-000000000002'::uuid, 'datariot_science', 'Datariot Science'),
+    ('da7ac4a0-0000-4000-8000-000000000003'::uuid, 'datariot_world', 'Datariot World'),
+    ('da7ac4a0-0000-4000-8000-000000000004'::uuid, 'datariot_animation', 'Datariot Animation'),
+    ('da7ac4a0-0000-4000-8000-000000000005'::uuid, 'datariot_games', 'Datariot Games'))
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, banned_until, confirmation_token, recovery_token, email_change, email_change_token_new, is_sso_user, is_anonymous)
+select '00000000-0000-0000-0000-000000000000', ch.id, 'authenticated', 'authenticated', 'feed-' || replace(ch.username, 'datariot_', '') || '@datariot.invalid',
+       extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')), null,
+       jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'), 'datariot_editorial', true),
+       jsonb_build_object('username', ch.username, 'full_name', ch.display_name), now(), now(), now() + interval '100 years', '', '', '', '', false, false
+from ch on conflict (id) do nothing;
+
+insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at)
+select gen_random_uuid(), u.id::text, u.id, jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', false), 'email', now(), now()
+from auth.users u where u.id::text like 'da7ac4a0-0000-4000-8000-%'
+  and not exists (select 1 from auth.identities i where i.user_id = u.id and i.provider = 'email');
+
+do $$ begin
+    if (select count(*) from public.profiles where id::text like 'da7ac4a0-0000-4000-8000-%') <> 5 then raise exception 'channel profiles missing'; end if;
+end $$;
+
 insert into public.videos (id, title, description, category, duration, url, s3_url, thumbnail_url, user_id, created_at, uploaded_at, hashtags, tags, upload_metadata)
 select c.id::uuid, c.title, c.description, c.category, c.duration, c.url, c.url, c.cover,
        'c3ed2759-a8f3-4047-a612-ca0ef95ee2c3'::uuid,
@@ -221,5 +244,17 @@ declare added integer := (
 begin
     if added <> 103 then raise exception 'expected 103 Cloudflare clips, found %', added; end if;
 end $$;
+
+-- Spread these 103 clips over the channels by topic (the same rule as channelOf in backupClips.ts).
+update public.videos v set user_id = p.id
+from public.profiles p
+where v.id::text between 'da7a0000-0000-4000-8000-000000000001' and 'da7a0000-0000-4000-8000-000000000147'
+  and p.username = case
+      when v.category in ('E-sports', 'Gaming') then 'datariot_games'
+      when v.description ilike '%Blender%' then 'datariot_animation'
+      when v.category in ('Engineering', 'AI') then 'datariot_science'
+      when v.description ilike '%NASA%' then 'datariot_space'
+      when v.category in ('Logic', 'Debate', 'Education') then 'datariot_science'
+      else 'datariot_world' end;
 
 commit;

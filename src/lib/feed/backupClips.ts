@@ -1,54 +1,100 @@
 import type { Video } from '../supabase/hooks/useVideos';
 import { DATARIOT_MEDIA_HOST } from '../utils/feed.ts';
 
-/** The account that publishes these clips in the main database. */
-export const DATARIOT_PROFILE = 'c3ed2759-a8f3-4047-a612-ca0ef95ee2c3';
+/** Datariot's own accounts in the main database. Each clip belongs to one of the channels, by topic. */
+const channel = (number: number, name: string) => ({ id: `da7ac4a0-0000-4000-8000-${String(number).padStart(12, '0')}`, username: `datariot_${name.toLowerCase()}`, name: `Datariot ${name}` });
+export const CHANNELS = {
+    space: channel(1, 'Space'), science: channel(2, 'Science'), world: channel(3, 'World'), animation: channel(4, 'Animation'), games: channel(5, 'Games'),
+} as const;
+export const OWN_PROFILES: ReadonlySet<string> = new Set(['c3ed2759-a8f3-4047-a612-ca0ef95ee2c3', ...Object.values(CHANNELS).map(({ id }) => id)]);
 
-const clip = (number: number, path: string, title: string, description: string, category: string, duration: number, credit = path.startsWith('nasa/') ? 'Footage: NASA' : ''): Video => ({
-    id: `da7a0000-0000-4000-8000-${String(number).padStart(12, '0')}`,
-    videoUrl: `https://${DATARIOT_MEDIA_HOST}/videos/${path}.mp4`,
-    thumbnailUrl: `https://${DATARIOT_MEDIA_HOST}/videos/${path}.jpg?v=2`,
-    title, category, duration,
-    description: credit ? `${description}\n${credit}` : description,
-    // No account and no numbers: profiles, likes and views live in the database that is offline.
-    author: 'Datariot', authorId: '', profileId: DATARIOT_PROFILE, likes: 0, comments: 0, saved: 0, views: 0, shares: 0,
-    isLiked: false, isSaved: false, isFollowing: false,
-});
+const channelOf = (category: string, description: string) => category === 'E-sports' || category === 'Gaming' ? CHANNELS.games
+    : /blender/i.test(description) ? CHANNELS.animation
+        : category === 'Engineering' || category === 'AI' ? CHANNELS.science
+            : /nasa/i.test(description) ? CHANNELS.space
+                : ['Logic', 'Debate', 'Education'].includes(category) ? CHANNELS.science : CHANNELS.world;
+
+const clip = (number: number, path: string, title: string, description: string, category: string, duration: number, credit = path.startsWith('nasa/') ? 'Footage: NASA' : '', owner = channelOf(category, `${description}\n${credit}`)): Video => {
+    const about = credit ? `${description}\n${credit}` : description;
+    return {
+        id: `da7a0000-0000-4000-8000-${String(number).padStart(12, '0')}`,
+        videoUrl: `https://${DATARIOT_MEDIA_HOST}/videos/${path}.mp4`,
+        thumbnailUrl: `https://${DATARIOT_MEDIA_HOST}/videos/${path}.jpg?v=2`,
+        title, category, duration,
+        description: about,
+        // No account and no numbers: profiles, likes and views live in the database that is offline.
+        author: owner.name, authorId: '', profileId: owner.id, likes: 0, comments: 0, saved: 0, views: 0, shares: 0,
+        isLiked: false, isSaved: false, isFollowing: false,
+    };
+};
 
 /** A small selection from the feed (Datariot shorts, NASA films, open animated films and public-domain news), kept outside the database so the feed still plays while the database is unavailable. */
 export const BACKUP_CLIPS: readonly Video[] = [
+    clip(148, 'info/comet-crash', 'The Day a Comet Hit Jupiter', 'July 1994: telescopes around the world watch the pieces of Shoemaker-Levy 9 strike the planet.', 'Viral', 239, 'Footage: NASA', CHANNELS.space),
     clip(7, 'nasa/moon-near-horizon', 'Why the Moon Looks Huge Near the Horizon', 'The size never changes. Your brain does the rest.', 'Education', 79),
+    clip(149, 'info/swim-robots', 'NASA’s Swimming Robots Practise in a Pool', 'They are being tested to look for life in the oceans of icy moons.', 'AI', 59, 'Footage: NASA', CHANNELS.science),
     clip(96, 'archive/llama-road', 'A Llama Tries to Cross the Road', 'How hard can it be? Caminandes, episode 1.', 'Comedy', 90, 'Caminandes by Pablo Vazquez, Blender Foundation, CC BY 3.0, studio.blender.org'),
+    clip(150, 'info/volcano-clouds', 'How Volcanoes Change the Clouds Above Them', 'What an eruption does to the sky, explained by a NASA scientist.', 'Education', 86, 'Footage: NASA', CHANNELS.world),
     clip(38, 'nasa/artemis', 'Artemis I: The Most Powerful Rocket NASA Ever Launched', 'Launch night, in brief.', 'Viral', 152),
+    clip(151, 'info/tears-1', 'Tears of Steel, Part 1: The Break-Up That Doomed Amsterdam', 'A bad goodbye on a bridge, and forty years later the robots have not forgotten.', 'Viral', 253, 'Excerpt from “Tears of Steel”, Blender Foundation, CC BY 3.0, mango.blender.org', CHANNELS.animation),
     clip(79, 'archive/xonotic', 'Xonotic: Three Minutes of Arena Shooter Speed', 'Gameplay from the free, open-source shooter.', 'E-sports', 183, 'Video: Drummyfish, Xonotic developers, GPLv3, via Wikimedia Commons'),
+    clip(152, 'info/castle-1', 'A Castle Village Built Block by Block', 'A walk through a fan-built world in the open-source game Minetest.', 'Gaming', 146, 'Excerpt from “A Tour of Castle Village in Minetest” by Chris Were, CC BY 4.0, via Internet Archive', CHANNELS.games),
     clip(122, 'archive/tear-down-wall', '“Tear Down This Wall”: Reagan in Berlin, 1987', 'The most famous line of the Cold War, at the Brandenburg Gate.', 'Politics', 64, 'Footage: White House Television Office, public domain'),
+    clip(153, 'info/lightning', 'The Strange Lightning That Strikes Upwards', 'Colourful flashes above thunderstorms, watched from the space station.', 'Viral', 272, 'Footage: NASA', CHANNELS.world),
     clip(24, 'nasa/flying-robots', 'Meet Honey, Bumble and Queen, the Space Station’s Flying Robots', 'Three free-flying helpers on board.', 'AI', 84),
+    clip(154, 'info/water-recycle', 'How the Space Station Recycles 98% of Its Water', 'Breath, sweat and urine, collected in the US segment and cleaned for reuse.', 'Engineering', 95, 'Footage: NASA', CHANNELS.science),
     clip(39, 'nasa/olympics-2024', 'The Space Station Olympics, 2024', 'Sport in orbit.', 'Sport', 133),
+    clip(155, 'info/europa-life', 'Could Something Live on Europa?', 'Why Jupiter’s icy moon is one of the best places to look.', 'Debate', 96, 'Footage: NASA', CHANNELS.space),
     clip(95, 'archive/chess-kids', 'How Chess Teaches Children to Think', 'A chess academy on planning, patience and problem-solving.', 'Logic', 161, 'Footage: Voice of America, public domain'),
+    clip(156, 'info/senegal', 'Senegal Says Goodbye to Its Painted Buses', 'The “cars rapides” of Dakar, a national icon, head for retirement. News from 2016.', 'Lifestyle', 110, 'Video: Voice of America, public domain', CHANNELS.world),
     clip(27, 'nasa/space-food', 'What Do Astronauts Actually Eat in Space?', 'Dinner without gravity.', 'Lifestyle', 86),
+    clip(157, 'info/organ-chips', 'Tiny Human Organs, Grown on a Chip and Sent to Space', 'Why scientists test living tissue in orbit.', 'Engineering', 246, 'Footage: NASA', CHANNELS.science),
     clip(111, 'archive/glass-half', 'Two Art Critics Cannot Agree on Anything', 'A gallery, two experts and zero common ground. The short “Glass Half”.', 'Debate', 193, '“Glass Half”, Blender Foundation, CC BY 3.0, studio.blender.org'),
+    clip(158, 'info/moon-phases', 'Why the Moon Changes Shape, Shown With a Lamp and a Ball', 'A demonstration you can repeat at home.', 'Logic', 261, 'Footage: NASA', CHANNELS.space),
     clip(30, 'nasa/coral-game', 'NASA’s Video Game Where Players Map Real Coral Reefs', 'Playing helps to chart the reefs.', 'Gaming', 106),
+    clip(159, 'info/cosmos-2', 'Cosmos Laundromat: A Lonely Sheep and a Very Strange Salesman', 'He sets a timer. Then the sky opens.', 'Viral', 260, 'Excerpt from “Cosmos Laundromat”, Blender Foundation, CC BY 4.0, studio.blender.org', CHANNELS.animation),
     clip(9, 'nasa/zero-g-lab', 'How Do You Run a Lab Without Gravity?', 'Doing research where nothing stays put.', 'Engineering', 132),
+    clip(160, 'info/ozone', 'What Happened to the Hole in the Ozone Layer?', 'The environmental problem the world agreed to fix.', 'Education', 103, 'Footage: NASA', CHANNELS.world),
     clip(8, 'nasa/black-hole', 'What Exactly Is a Black Hole?', 'What black holes are, in a minute and a half.', 'Education', 93),
+    clip(161, 'info/family-cars', 'Would You Let Your Family Test a Self-Driving Car?', 'Families try Volvo’s automated cars on real roads. News from 2017.', 'AI', 140, 'Video: Voice of America, public domain', CHANNELS.science),
     clip(97, 'archive/llama-fence', 'Llama vs Electric Fence', 'The grass is greener on the other side. Caminandes, episode 2.', 'Comedy', 146, 'Caminandes by Pablo Vazquez, Blender Foundation, CC BY 3.0, studio.blender.org'),
+    clip(162, 'info/neptune', 'Neptune: The Planet You Cannot See With the Naked Eye', 'What we know about the windy blue world at the edge of the solar system.', 'Education', 195, 'Footage: NASA', CHANNELS.space),
     clip(34, 'nasa/engine-fireplace', 'NASA’s Rocket Engine Fireplace', 'A cosy fire, rocket edition.', 'Viral', 60),
+    clip(163, 'info/helium-cold', 'How Do You Cool a Telescope With Helium?', 'The trick that keeps the James Webb Space Telescope cold enough to see.', 'Engineering', 200, 'Footage: NASA', CHANNELS.science),
     clip(31, 'nasa/space-workout', 'Two Hours a Day: How Astronauts Work Out in Space', 'Training when nothing weighs anything.', 'Lifestyle', 89),
+    clip(164, 'info/food-climate', 'Will Climate Change Shrink Our Food Supply?', 'A NASA climate scientist takes the question.', 'Debate', 114, 'Footage: NASA', CHANNELS.world),
     clip(10, 'nasa/sun-burn-out', 'Will the Sun Ever Burn Out?', 'What happens to our star in the end.', 'Education', 79),
+    clip(165, 'info/tears-2', 'Tears of Steel, Part 2: One Last Try at an Apology', 'The team rebuilds a memory to stop the machines.', 'Viral', 318, 'Excerpt from “Tears of Steel”, Blender Foundation, CC BY 3.0, mango.blender.org', CHANNELS.animation),
     clip(13, 'nasa/fresh-water', 'How Satellites Track Earth’s Fresh Water', 'Measuring water from orbit.', 'Engineering', 216),
+    clip(166, 'info/moon-rocks', 'Where Are the Moon Rocks Now?', 'Inside the lab that looks after them.', 'Education', 70, 'Footage: NASA', CHANNELS.space),
     clip(123, 'archive/mlk-day', 'Reagan Signs Martin Luther King Day Into Law, 1983', 'From the Rose Garden speech at the signing.', 'Politics', 147, 'Footage: White House Television Office, public domain'),
+    clip(167, 'info/five-senses', 'What Happens to Your Five Senses in Space?', 'Sight, sound, smell, taste and touch without gravity.', 'Lifestyle', 255, 'Footage: NASA', CHANNELS.science),
     clip(26, 'nasa/rover-drives', 'How a Rover Drives Itself on Mars', 'How Perseverance finds its own way.', 'AI', 100),
+    clip(168, 'info/sea-level', 'Why Is the Sea Level Rising?', 'A minute and a half on ice, heat and the oceans.', 'Education', 98, 'Footage: NASA', CHANNELS.world),
     clip(43, 'nasa/water-no-gravity', 'What Water Does When Gravity Is Gone', 'The properties of water, shown in orbit.', 'Education', 351),
+    clip(169, 'info/castle-2', 'Inside the Castle Village After Dark', 'Lanterns, gardens and hidden rooms in the open-source game Minetest.', 'Gaming', 148, 'Excerpt from “A Tour of Castle Village in Minetest” by Chris Were, CC BY 4.0, via Internet Archive', CHANNELS.games),
     clip(98, 'archive/llama-penguin', 'Llama vs Penguin: The Last Berries', 'Winter, one bush and two hungry rivals. Caminandes, episode 3.', 'Comedy', 150, 'Caminandes by Pablo Vazquez, Blender Foundation, CC BY 3.0, studio.blender.org'),
+    clip(170, 'info/venus-hot', 'Why Is Venus So Hot?', 'Being closer to the Sun is only half of the story.', 'Education', 79, 'Footage: NASA', CHANNELS.space),
     clip(2, 'datariot/cold-drop', 'Cold Drop', 'Fresh snow, a steep start and a long line down.', 'Sport', 12),
+    clip(171, 'info/wind-tunnels', 'The Engineers Who Make Wind for a Living', 'Inside NASA’s wind tunnels, where aircraft are tested before they fly.', 'Engineering', 324, 'Footage: NASA', CHANNELS.science),
     clip(112, 'archive/flat-earth', 'How Do We Know the Earth Isn’t Flat?', 'Ships, shadows and stars: the evidence, step by step.', 'Logic', 114, 'Footage: NASA'),
+    clip(172, 'info/stars-life', 'How a Star Can Fake a Sign of Alien Life', 'Starlight changes a planet’s air, and that can fool our telescopes.', 'Logic', 103, 'Footage: NASA', CHANNELS.space),
     clip(11, 'nasa/uranus', 'The Only Time We Visited Uranus', 'One flyby, and what it told us.', 'Education', 109),
+    clip(173, 'info/laser-forests', 'Weighing the World’s Forests With a Laser', 'From orbit, light measures how tall and dense the trees are.', 'Education', 223, 'Footage: NASA', CHANNELS.world),
     clip(117, 'archive/aliens', 'Do Aliens Exist? A NASA Scientist Answers', 'No proof so far. That is not the same as no.', 'Debate', 93, 'Footage: NASA'),
+    clip(174, 'info/angular', 'What a Yo-Yo in Orbit Teaches You About Momentum', 'Angular momentum, demonstrated on the space station.', 'Logic', 278, 'Footage: NASA', CHANNELS.science),
     clip(37, 'nasa/dart', 'NASA Crashed a Spacecraft Into an Asteroid, and It Worked', 'The DART mission, start to finish.', 'Viral', 107),
+    clip(175, 'info/planet-names', 'How Do Planets Get Their Names?', 'From Roman gods to the committee that decides today.', 'Education', 106, 'Footage: NASA', CHANNELS.space),
     clip(80, 'archive/tuxkart-race', 'SuperTuxKart Grand Prix: Rockets on the Straight', 'Online racing in the open-source kart game.', 'E-sports', 150, 'Excerpt from a video by kimden STK, CC BY 3.0, via Wikimedia Commons'),
+    clip(176, 'info/space-cement', 'Why Astronauts Mix Cement in Space', 'Without gravity it hardens differently, and that is useful on Earth.', 'Engineering', 255, 'Footage: NASA', CHANNELS.science),
     clip(12, 'nasa/body-in-space', 'What Space Does to the Human Body', 'The risks astronauts prepare for.', 'Education', 89),
+    clip(177, 'info/solar-wind', 'The Wind That Blows From the Sun', 'It never stops, and it reaches far beyond the planets.', 'Education', 225, 'Footage: NASA', CHANNELS.space),
     clip(32, 'nasa/daily-life', 'Sleep, Toilet, Shampoo: Daily Life on the Space Station', 'The everyday questions, answered.', 'Lifestyle', 190),
+    clip(178, 'info/station-microbes', 'Who Else Lives on the Space Station?', 'Mice, fruit flies and microbes, all of them part of the science.', 'Education', 286, 'Footage: NASA', CHANNELS.science),
     clip(99, 'archive/wing-it', 'A Cat, a Dog and One Very Bad Spaceship', 'The launch does not go to plan. The animated short “Wing It!”.', 'Comedy', 238, '“Wing It!”, Blender Foundation, CC BY 4.0, studio.blender.org'),
+    clip(179, 'info/heat-transfer', 'How Heat Moves, Explained Inside the Space Station', 'From spacesuits to ocean currents.', 'Education', 257, 'Footage: NASA', CHANNELS.science),
     clip(1, 'animated-shorts/Datariot-The-Address-Machine', 'The Address Machine', 'How DNS turns a domain name into the number computers use.', 'Engineering', 17),
+    clip(180, 'info/plant-scientist', 'The Scientist Who Grows Salad for Astronauts', 'Fresh greens for the way to Mars, and why packed food is not enough.', 'Lifestyle', 320, 'Footage: NASA', CHANNELS.science),
     clip(14, 'nasa/star-stuff', 'You Really Are Made of Star Stuff', 'Where the elements in your body came from.', 'Education', 94),
     clip(124, 'archive/obama-sotu', 'Obama on Why America Should Not Rebuild the World', 'From his last State of the Union address, 2016.', 'Politics', 128, 'Video: U.S. Department of State'),
     clip(25, 'nasa/robot-sock', 'A Flying Robot Tracks Down a Sock Blocking an Air Vent', 'A test of robots looking after a spacecraft.', 'AI', 66),
