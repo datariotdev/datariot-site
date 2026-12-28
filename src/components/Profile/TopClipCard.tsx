@@ -36,7 +36,7 @@ export function TopClipCard({ videos, compact, loading, onRetry, onOpen, onCreat
             onPress={() => clip ? onOpen(clip.id) : videos ? onCreate() : onRetry()}
             style={({ pressed }) => [s.card, compact && s.compact, { backgroundColor: pressed ? p.cardHigh : p.isDark ? '#141C29' : '#EDF3FA' }]}>
             <View style={[s.cover, clip ? { backgroundColor: p.cardHigh } : [s.empty, { borderColor: p.isDark ? '#3A4C68' : '#A9C2E0' }]]}>
-                {clip ? <ProfilePreview thumbnail={clip.thumbnailUrl} title={clip.title} />
+                {clip ? <ProfilePreview thumbnail={clip.thumbnailUrl} videoUrl={clip.videoUrl} title={clip.title} />
                     : videos ? <TechIcon name="plus" size={18} color={ink} /> : null}
             </View>
             <View style={s.text}>

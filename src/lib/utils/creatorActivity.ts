@@ -1,7 +1,7 @@
 import type { Video } from '../supabase/hooks/useVideos';
 import type { Post } from '../supabase/hooks/usePosts';
 
-export type ActivityVideo = Pick<Video, 'id' | 'title' | 'thumbnailUrl' | 'views' | 'likes' | 'comments' | 'saved'> & { createdAt?: string };
+export type ActivityVideo = Pick<Video, 'id' | 'title' | 'thumbnailUrl' | 'views' | 'likes' | 'comments' | 'saved'> & { createdAt?: string; videoUrl?: string };
 export type ActivitySort = 'views' | 'likes' | 'comments' | 'saved';
 
 export function activityCount(value: unknown): number {
