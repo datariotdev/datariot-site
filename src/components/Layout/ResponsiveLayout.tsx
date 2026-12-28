@@ -14,7 +14,7 @@ export const ResponsiveLayout = ({ children }: { children: React.ReactNode }) =>
     const cleanPath = (pathname || '').replace(/^\/+|\/+$/g, '').replace(/^\(tabs\)\/?/, '');
     const isFeed = !cleanPath || cleanPath === 'index';
     const isInsightsHub = cleanPath === 'insights';
-    const maxWidth = isFeed || isInsightsHub || cleanPath === 'create' ? undefined : cleanPath.startsWith('insights/') ? 1040 : cleanPath === 'profile' ? 1160 : cleanPath === 'inbox' ? 1420 : cleanPath === 'notifications' || cleanPath === 'ai' ? 1200 : 760;
+    const maxWidth = isFeed || isInsightsHub || cleanPath === 'create' || cleanPath === 'ai' ? undefined : cleanPath.startsWith('insights/') ? 1040 : cleanPath === 'profile' ? 1160 : cleanPath === 'inbox' ? 1420 : cleanPath === 'notifications' ? 1200 : 760;
 
     return (
         <View style={[styles.container, { backgroundColor: theme.colors.background.primary }]}>
