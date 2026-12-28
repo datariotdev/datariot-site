@@ -65,7 +65,7 @@ const CSS = `
 .dr-sweep { animation: dr-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
 
 [data-testid="feed-preview-image"] { transition: transform 180ms ease-out; }
-[data-testid="creator-activity"], [data-testid="topic-link"] { transition: background-color 160ms ease, opacity 160ms ease; }
+[data-testid="top-clip"], [data-testid="topic-link"] { transition: background-color 160ms ease, opacity 160ms ease; }
 [data-testid="studio-clip"] { transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
 [data-testid="topic-artwork"], [data-testid="topic-arrow"] { transition: transform 160ms ease, opacity 160ms ease; }
 
@@ -98,7 +98,7 @@ const CSS = `
 
 @media (prefers-reduced-motion: reduce) {
     [data-testid="feed-preview-image"] { transition: none !important; transform: none !important; }
-    [data-testid="creator-activity"], [data-testid="topic-link"], [data-testid="studio-clip"], [data-testid="topic-artwork"], [data-testid="topic-arrow"] { transition: none !important; }
+    [data-testid="top-clip"], [data-testid="topic-link"], [data-testid="studio-clip"], [data-testid="topic-artwork"], [data-testid="topic-arrow"] { transition: none !important; }
     .dr-drift-a, .dr-drift-b, .dr-scan, .dr-ticker, .dr-flicker, .status-pulse-anim {
         animation: none !important;
     }

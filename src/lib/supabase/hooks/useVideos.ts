@@ -3,7 +3,10 @@ import { supabase } from '../client';
 import { useAuth } from './useAuth';
 import { encodeVideoUrl } from '../../utils/url';
 import { feedSearchTerm, isDatariotVideoUrl } from '../../utils/feed';
-import { backupClips, isServiceOutage } from '../../feed/backupClips';
+import { arenaFirst, BACKUP_CLIPS, backupClips, isServiceOutage } from '../../feed/backupClips';
+import { memberClips } from '../../feed/memberClips';
+import { savedOnDevice, saveOnDevice } from '../../feed/savedOnDevice';
+import { social } from '../../firebase/social';
 import { clipSeconds } from '../../utils/duration';
 import { embeddedCount, VIDEO_COUNTS } from '../../utils/engagement';
 import { videoTitle } from '../../utils/videoTitle';
@@ -61,6 +64,7 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
     const { user, loading: authLoading } = useAuth();
     // The user object is replaced on every token refresh; only a different account should reload the feed.
     const viewerId = user?.id;
+    const standIn = user?.app_metadata?.provider === 'backup';
     const [videos, setVideos] = useState<Video[]>([]);
     const [loading, setLoading] = useState(true);
     const [fetchError, setFetchError] = useState<string | null>(null);
@@ -352,11 +356,22 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
             if (!isCurrent()) return;
             console.error('Error fetching videos:', err);
             const msg = err instanceof Error ? err.message : (err?.message || 'Failed to load videos');
-            // Keep the public feed playing through an outage. Profiles and saved clips have no stand-in.
-            if (pageNum === 0 && !userId && (type === 'trending' || type === 'search') && isServiceOutage(msg)) {
+            // Keep the public feed playing through an outage. Only stand-in accounts have their own clips and saves then.
+            const publicFeed = !userId && (type === 'trending' || type === 'search' || type === 'ai');
+            const ownLibrary = standIn && (type === 'saved' || userId === viewerId);
+            if (pageNum === 0 && (publicFeed || ownLibrary) && isServiceOutage(msg)) {
+                const [saved, members] = await Promise.all([standIn && viewerId ? savedOnDevice(viewerId) : [] as string[], memberClips(standIn ? viewerId : undefined)]);
+                if (!isCurrent()) return;
+                const library = backupClips({ category, search: searchQuery || hashtag, videoId }, members);
+                const clips = type === 'saved' ? saved.flatMap(id => [...members, ...BACKUP_CLIPS].find(clip => clip.id === id) ?? [])
+                    : userId ? members.filter(clip => clip.authorId === userId) : type === 'ai' ? arenaFirst(library) : library;
                 setOffline(true);
-                setVideos(backupClips({ category, search: searchQuery || hashtag, videoId }));
+                setVideos(clips.map(clip => saved.includes(clip.id) ? { ...clip, isSaved: true, saved: 1 } : clip));
                 setHasMore(false);
+                if (social.available) void social.likes().then(({ counts, mine }) => {
+                    if (!isCurrent()) return;
+                    setVideos(prev => prev.map(v => ({ ...v, isLiked: mine.has(v.id), likes: Math.max(counts[v.id] ?? 0, mine.has(v.id) ? 1 : 0) })));
+                }).catch(reason => console.warn('[useVideos] Likes are not available:', reason));
                 return;
             }
             setError(msg);
@@ -368,7 +383,7 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
                 setRefreshing(false);
             }
         }
-    }, [type, userId, videoId, searchQuery, hashtag, category, viewerId, formatVideo, sort]);
+    }, [type, userId, videoId, searchQuery, hashtag, category, viewerId, standIn, formatVideo, sort]);
 
     // Saved clips need the account; until it is known they are still loading, not empty.
     const waitingForAccount = type === 'saved' && !viewerId && authLoading;
@@ -427,7 +442,7 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
             const liked = undo ? wasLiked : !wasLiked;
             setVideos(prev => prev.map(v => v.id === videoId && v.isLiked !== liked
                 ? { ...v, isLiked: liked, likes: Math.max(0, v.likes + (liked ? 1 : -1)) } : v));
-        }, () => wasLiked
+        }, () => offline && social.covers(videoId) ? social.setLike(videoId, !wasLiked) : wasLiked
             ? supabase.from('likes').delete().eq('user_id', viewerId).eq('video_id', videoId)
             : supabase.from('likes').insert({ user_id: viewerId, video_id: videoId }));
     };
@@ -449,7 +464,7 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
         await optimistic(`save:${videoId}`, undo => {
             const saved = undo ? wasSaved : !wasSaved;
             setVideos(prev => prev.map(v => v.id === videoId ? { ...v, isSaved: saved, saved: saved ? 1 : 0 } : v));
-        }, () => wasSaved
+        }, () => offline && standIn && social.covers(videoId) ? saveOnDevice(viewerId, videoId, !wasSaved) : wasSaved
             ? supabase.from('save_actions').delete().eq('user_id', viewerId).eq('video_id', videoId)
             : supabase.from('save_actions').insert({ user_id: viewerId, video_id: videoId }));
     };

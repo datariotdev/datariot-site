@@ -1,7 +1,7 @@
 import { LOGO_ICE, LOGO_INK } from '../Navigation/navigationColors';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { usePalette } from '../../design-system/palette';
 import { useRouter } from 'expo-router';
 import { ProfileTabs } from './ProfileTabs';
@@ -11,9 +11,9 @@ type Props = {
     profile: { display_name?: string; username?: string; bio?: string | null; banner_url?: string | null; avatar_url?: string | null;
         followers_count?: number; following_count?: number; videos_count?: number; theses_count?: number } | null;
     userId: string; fallbackName: string; activeTab: Tab; onTab: (tab: Tab) => void; creatorTools: React.ReactNode;
-    onShare: () => void; shareStatus: string; loading: boolean;
+    onShare: () => void; onAnalytics: () => void; shareStatus: string; loading: boolean;
 };
-export function DesktopProfileHeader({ profile, userId, fallbackName, activeTab, onTab, creatorTools, onShare, shareStatus, loading }: Props) {
+export function DesktopProfileHeader({ profile, userId, fallbackName, activeTab, onTab, creatorTools, onShare, onAnalytics, shareStatus, loading }: Props) {
     const p = usePalette();
     const router = useRouter();
     const [connections, setConnections] = React.useState<'followers' | 'following' | null>(null);
@@ -35,6 +35,9 @@ export function DesktopProfileHeader({ profile, userId, fallbackName, activeTab,
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={shareStatus || 'Copy profile link'} onPress={onShare} style={[s.iconButton, { backgroundColor: p.soft, borderRadius: 12 }]}>
                 <Ionicons name={shareStatus ? 'checkmark' : 'share-outline'} size={18} color={p.text} />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Video analytics" onPress={onAnalytics} style={[s.iconButton, { backgroundColor: p.soft, borderRadius: 12 }]}>
+                <Feather name="bar-chart-2" size={18} color={p.text} />
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Profile settings" onPress={() => router.push('/settings')} style={s.iconButton}>
                 <Ionicons name="options-outline" size={20} color={p.sub} />

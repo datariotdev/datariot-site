@@ -3,8 +3,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { supabase } from '../../lib/supabase/client';
+import { backupStore } from '../../lib/auth/backupAccount';
 import { fetchNotifications, fetchUnreadCount, markNotificationsRead } from '../../lib/supabase/notifications';
 import { fetchUpdates, type Update } from '../../lib/activity/updates';
+import { memberClips } from '../../lib/feed/memberClips';
 import { isBackupUser } from '../Access/BackupAccountNotice';
 import { emptyNotifications, NotificationsStore } from '../../lib/notificationsStore';
 
@@ -28,9 +30,9 @@ function useUpdatesFeed() {
         if (accountLoading || (!force && enough)) return;
         const started = { reader, at: Date.now(), brief };
         loadedAt.current = started;
-        const items = await fetchUpdates({ client: supabase, viewerId, joinedAt, brief, origin: Platform.OS === 'web' ? '' : 'https://datariot.xyz' });
+        const items = await fetchUpdates({ client: supabase, viewerId, joinedAt, brief, members: () => memberClips(user?.id), origin: Platform.OS === 'web' ? '' : 'https://datariot.xyz' });
         if (loadedAt.current === started) setUpdates({ reader, items });
-    }, [accountLoading, reader, viewerId, joinedAt]);
+    }, [accountLoading, reader, viewerId, joinedAt, user?.id]);
 
     useEffect(() => {
         if (accountLoading) return;
@@ -72,8 +74,9 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     const userId = user && !isBackupUser(user) ? user.id : null;
     const feed = useUpdatesFeed();
     const [store] = useState(() => new NotificationsStore({
-        list: (id, filter, cursor, limit) => fetchNotifications(supabase, id, filter, cursor, limit),
-        count: id => fetchUnreadCount(supabase, id),
+        // Accounts made while the main service is offline have no activity there yet.
+        list: async (id, filter, cursor, limit) => backupStore.user()?.id === id ? [] : fetchNotifications(supabase, id, filter, cursor, limit),
+        count: async id => backupStore.user()?.id === id ? 0 : fetchUnreadCount(supabase, id),
         read: (id, options) => markNotificationsRead(supabase, id, options),
     }));
 

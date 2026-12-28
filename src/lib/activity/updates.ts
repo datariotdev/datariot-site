@@ -75,9 +75,21 @@ export function thesisUpdates(rows: ThesisRow[], authors: Map<string, Author>): 
     });
 }
 
-/** The same news while the database is offline, told by topic: those clips have no author account. */
-export function backupUpdates(): Update[] {
-    return groupBy([...BACKUP_CLIPS], clip => clip.category || '')
+/** A clip a member published while the database is offline. `authorId` is only filled for the reader's own. */
+export interface MemberClipRow { id: string; author: string; authorId: string; title: string; createdAt: string }
+
+/** The same news while the database is offline: what members published, and Datariot's own clips told by topic. */
+export function backupUpdates(members: MemberClipRow[] = []): Update[] {
+    const fromMembers = groupBy(members.filter(clip => !clip.authorId && clip.title.trim()), clip => `${clip.author} ${new Date(clip.createdAt).toDateString()}`)
+        .map((group): Update => {
+            const [latest] = [...group].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+            return {
+                id: `member-${latest.id}`, kind: 'clips', created_at: latest.createdAt, followed: false, name: latest.author || 'Creator', avatarUrl: null,
+                action: `posted ${plural(group.length, 'clip', 'clips')}`, body: latest.title.trim(), covers: [],
+                target: { pathname: '/video-player', params: { videoId: latest.id, initialVideoId: latest.id } },
+            };
+        }).sort(byNewest).slice(0, OTHERS);
+    const fromTopics = groupBy([...BACKUP_CLIPS], clip => clip.category || '')
         .sort((a, b) => b.length - a.length).slice(0, BACKUP_TOPICS)
         .map((clips): Update => ({
             id: `topic-${clips[0].category}`, kind: 'clips', created_at: BACKUP_ADDED, followed: false, name: 'Datariot',
@@ -85,6 +97,7 @@ export function backupUpdates(): Update[] {
             covers: clips.flatMap(clip => clip.thumbnailUrl ?? []).slice(0, COVERS),
             target: { pathname: '/', params: { topic: clips[0].category || '' } },
         }));
+    return [...fromMembers, ...fromTopics];
 }
 
 export function insightUpdates(articles: Insight[]): Update[] {
@@ -138,9 +151,12 @@ async function platformUpdates(client: SupabaseClient, viewerId?: string): Promi
 }
 
 /** Each source may fail on its own; the others still show. The bell only needs `brief`: no headlines, no articles. */
-export async function fetchUpdates({ client, viewerId, joinedAt, origin, brief = false }: { client: SupabaseClient | null; viewerId?: string; joinedAt?: string; origin: string; brief?: boolean }): Promise<Update[]> {
+export async function fetchUpdates({ client, viewerId, joinedAt, origin, brief = false, members = async () => [] }: {
+    client: SupabaseClient | null; viewerId?: string; joinedAt?: string; origin: string; brief?: boolean; members?: () => Promise<MemberClipRow[]>;
+}): Promise<Update[]> {
+    const offline = async () => backupUpdates(await members().catch(() => []));
     const [platform, news, insights] = await Promise.all([
-        client ? platformUpdates(client, viewerId).catch(error => (isServiceOutage(error?.message) ? backupUpdates() : [])) : backupUpdates(),
+        client ? platformUpdates(client, viewerId).catch(error => (isServiceOutage(error?.message) ? offline() : [])) : offline(),
         brief ? [] : fetch(origin + NEWS_ENDPOINT).then(response => response.json()).then(data => newsUpdate(Array.isArray(data.items) ? data.items : [])).catch(() => []),
         // Loaded on demand: the articles are long and most visits never open this page.
         brief ? [] : import('../insights/index.ts').then(module => insightUpdates(module.INSIGHTS)).catch(() => []),

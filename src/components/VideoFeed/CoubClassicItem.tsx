@@ -8,6 +8,7 @@ import { usePalette } from '../../design-system/palette';
 import { Avatar } from '../UI/Avatar';
 import { LiveAnalysisButton } from './LiveAnalysisButton';
 import { DeepDiveModal } from './DeepDiveModal';
+import { LikeBurst, useTaps } from './ClipGestures';
 import { PosterArt } from '../UI/PosterArt';
 import { FeedVideo, realThumb, formatNumber, formatClock, ago } from './feedMedia';
 
@@ -78,12 +79,21 @@ export const CoubClassicItem = memo(function CoubClassicItem({ item, isActive, o
         ]).start();
         onLike();
     };
+    const [burst, setBurst] = useState<{ x: number; y: number; id: number } | null>(null);
+    const taps = useTaps({
+        single: onSelect,
+        double: ({ x, y }) => { setBurst({ x, y, id: Date.now() }); if (!item.isLiked) like(); },
+    });
     return <View onLayout={e => setContainerWidth(e.nativeEvent.layout.width)} style={s.outer}>
         <View style={[s.article, { width: cardWidth, borderBottomColor: p.border }]}>
             <View style={[s.media, { height: mediaHeight }]}>
                 <Pressable
                     style={StyleSheet.absoluteFill}
-                    onPress={onSelect}
+                    onPress={event => {
+                        // Browsers report a click with offsetX, phones with locationX.
+                        const at = event.nativeEvent as unknown as { locationX?: number; locationY?: number; offsetX?: number; offsetY?: number };
+                        taps.tap({ x: at.locationX ?? at.offsetX ?? cardWidth / 2, y: at.locationY ?? at.offsetY ?? mediaHeight / 2 });
+                    }}
                     accessibilityRole="button"
                     accessibilityLabel={`Watch ${item.title || 'video'}`}
                 >
@@ -110,6 +120,7 @@ export const CoubClassicItem = memo(function CoubClassicItem({ item, isActive, o
                         <Ionicons name="expand-outline" size={18} color="#FFFFFF" />
                     </Pressable>
                 </View>
+                {burst && <LikeBurst key={burst.id} x={burst.x} y={burst.y} visible={!!item.isLiked} onDone={() => setBurst(null)} />}
                 <View style={s.track} pointerEvents="none"><View style={[s.progress, { width: `${progress * 100}%` }]} /></View>
             </View>
             <View style={s.body}>

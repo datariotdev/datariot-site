@@ -8,21 +8,24 @@
  *
  * Environment: R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (an R2 token with Object Read & Write on the bucket).
  */
+import { Buffer } from 'node:buffer';
 import { createHash, createHmac } from 'node:crypto';
 
 const MB = 1024 * 1024;
 export const TOTAL_BYTES = 9e9; // 10 GB a month are free; the rest is headroom.
 export const DAILY_BYTES = 500 * MB;
+// The public browser key of the Firebase project that signs people in while the main service is offline.
+const FIREBASE_KEY = 'AIzaSyDlrbETNpLOB_wFQAhSEnutGiD1uWciVQQ';
 export const FILE_BYTES = 50 * MB;
 export const CALLS_PER_HOUR = 30;
 const LINK_SECONDS = 600;
 const RESERVED_MS = 30 * 60_000; // Longer than the link: a slow upload may start just before it expires.
-const TYPES = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
+export const TYPES = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
 const CACHE = 'public, max-age=31536000, immutable';
 
 const HOST = process.env.R2_HOST || '79033cf734f813971dd859d5cc4b033f.r2.cloudflarestorage.com';
 const BUCKET = process.env.R2_BUCKET || 'datariot';
-const MEDIA = 'https://pub-2ff5fcb0788246d298a7f5474e3e2db4.r2.dev';
+export const MEDIA = 'https://pub-2ff5fcb0788246d298a7f5474e3e2db4.r2.dev';
 const SUPABASE = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://uycrtobdewnscwazshcu.supabase.co';
 // The public browser key, the same one the site ships with.
 const ANON = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5Y3J0b2JkZXduc2N3YXpzaGN1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk2NzU1NjYsImV4cCI6MjA3NTI1MTU2Nn0.EsZQOIE879QwU_FKk0Agh-yJBdRJcLTmYi-DCMjYaxU';
@@ -47,7 +50,7 @@ export function presign({ method, host, path, query = {}, headers = {}, accessKe
     return `https://${host}${cleanPath}?${search}&X-Amz-Signature=${createHmac('sha256', key).update(text).digest('hex')}`;
 }
 
-class Refusal extends Error {
+export class Refusal extends Error {
     constructor(status, code) { super(code); this.status = status; }
 }
 
@@ -58,17 +61,17 @@ function r2(method, key, options = {}) {
     });
 }
 
-async function send(method, key, options) {
-    const response = await fetch(r2(method, key, options), { method, signal: AbortSignal.timeout(10_000) });
+export async function send(method, key, options, body) {
+    const response = await fetch(r2(method, key, options), { method, body, signal: AbortSignal.timeout(10_000) });
     if (!response.ok) throw new Error(`R2 ${method} answered ${response.status}`);
     return response;
 }
 
-async function listAll() {
+export async function listAll(prefix) {
     const found = [];
     let token;
     do {
-        const xml = await (await send('GET', '', { query: { 'list-type': '2', 'encoding-type': 'url', ...(token ? { 'continuation-token': token } : {}) } })).text();
+        const xml = await (await send('GET', '', { query: { 'list-type': '2', 'encoding-type': 'url', ...(prefix ? { prefix } : {}), ...(token ? { 'continuation-token': token } : {}) } })).text();
         const read = (block, name) => block.match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1];
         // An answer we cannot read must never look like an empty bucket.
         if (!/<ListBucketResult/.test(xml)) throw new Error('R2 list was not readable');
@@ -105,28 +108,47 @@ export function tally(objects, userId, now) {
     return { total, today, expired };
 }
 
-async function member(request) {
+/** Someone who joined while the main service is offline. Google checks the signature and the age of the token. */
+async function firebaseMember(idToken) {
+    const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_KEY}`, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }), signal: AbortSignal.timeout(8_000),
+    });
+    if (response.status === 400) throw new Refusal(401, 'SIGN_IN_REQUIRED');
+    if (!response.ok) throw new Refusal(503, 'UPLOADS_PAUSED');
+    const user = (await response.json()).users?.[0];
+    if (!/^[A-Za-z0-9]{20,40}$/.test(user?.localId || '') || !user.email || user.disabled) throw new Refusal(401, 'SIGN_IN_REQUIRED');
+    return { id: user.localId, name: user.displayName || '' };
+}
+
+function issuer(token) {
+    try { return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).iss; } catch { return undefined; }
+}
+
+export async function member(request) {
     const token = /^Bearer ([\w.-]{20,4000})$/.exec(request.headers.authorization || '')?.[1];
     if (!token) throw new Refusal(401, 'SIGN_IN_REQUIRED');
+    if (issuer(token) === 'https://securetoken.google.com/datariot') return firebaseMember(token);
     const response = await fetch(`${SUPABASE}/auth/v1/user`, { headers: { apikey: ANON, authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8_000) });
     if (response.status === 401 || response.status === 403) throw new Refusal(401, 'SIGN_IN_REQUIRED');
     if (!response.ok) throw new Refusal(503, 'UPLOADS_PAUSED');
     const user = await response.json();
     if (!/^[0-9a-f-]{36}$/.test(user?.id || '') || user.is_anonymous) throw new Refusal(401, 'SIGN_IN_REQUIRED');
-    return user.id;
+    return { id: user.id, name: '' };
 }
 
 // Per warm instance only; it keeps one member from burning through R2's free requests.
 const calls = new Map();
-function countCall(userId, now) {
+export function countCall(userId, now) {
     const recent = (calls.get(userId) || []).filter(at => at > now - 3_600_000);
     if (recent.length >= CALLS_PER_HOUR) throw new Refusal(429, 'TOO_MANY_UPLOADS');
     if (calls.size > 5000) calls.clear();
     calls.set(userId, [...recent, now]);
 }
 
+export const isOpen = () => !!process.env.R2_ACCESS_KEY_ID && !!process.env.R2_SECRET_ACCESS_KEY;
+
 async function issueLink(request) {
-    if (!process.env.R2_ACCESS_KEY_ID || !process.env.R2_SECRET_ACCESS_KEY) throw new Refusal(503, 'UPLOADS_PAUSED');
+    if (!isOpen()) throw new Refusal(503, 'UPLOADS_PAUSED');
     let body = request.body;
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
     const { file, type, size } = body || {};
@@ -134,7 +156,7 @@ async function issueLink(request) {
     if (!extension || typeof file !== 'string' || !new RegExp(`^\\d{13}-[a-z0-9]{6,16}\\.${extension}$`).test(file)) throw new Refusal(400, 'INVALID_VIDEO');
     if (!Number.isSafeInteger(size) || size <= 0 || size > FILE_BYTES) throw new Refusal(413, 'VIDEO_TOO_LARGE');
 
-    const userId = await member(request);
+    const { id: userId } = await member(request);
     const now = Date.now();
     countCall(userId, now);
 

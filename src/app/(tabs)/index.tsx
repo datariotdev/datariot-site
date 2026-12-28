@@ -261,7 +261,7 @@ const HomeScreen = () => {
                     isFocused={isFocused} searchQuery={arenaQuery} onSearchChange={setArenaQuery} />
                 <ArenaFeed videos={videos} loading={loading} hasMore={hasMore} error={fetchError} query={arenaQuery}
                     compact={viewMode === 'mosaic'} onCompactChange={compact => setViewMode(compact ? 'mosaic' : 'classic')}
-                    onWatch={handleSelectVideo} onDiscuss={handleComment} onExplore={setDeepDiveVideo}
+                    onWatch={handleSelectVideo} onDiscuss={handleComment} onExplore={offline ? undefined : setDeepDiveVideo}
                     onLoadMore={loadMore} onRetry={refresh} />
                 {modals}
             </View>

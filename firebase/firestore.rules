@@ -1,0 +1,68 @@
+rules_version = '2';
+
+// Likes and comments that keep working while the main database is offline.
+// To publish: Firebase console > Firestore > Rules > paste this file > Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Only Datariot's own backup clips; nobody can fill the database with other ids.
+    function isClip(clip) {
+      return clip.matches('^da7a0000-0000-4000-8000-[0-9]{12}$');
+    }
+
+    function likePath(clip) {
+      return /databases/$(database)/documents/likes/$(request.auth.uid + '_' + clip);
+    }
+
+    match /clips/{clip} {
+      allow read: if true;
+      // The counter only moves together with the like of the person who is asking.
+      allow create: if signedIn() && isClip(clip)
+        && request.resource.data.keys().hasOnly(['likes'])
+        && request.resource.data.likes == 1
+        && !exists(likePath(clip)) && existsAfter(likePath(clip));
+      allow update: if signedIn() && isClip(clip)
+        && request.resource.data.keys().hasOnly(['likes'])
+        && ((request.resource.data.likes == resource.data.likes + 1
+              && !exists(likePath(clip)) && existsAfter(likePath(clip)))
+          || (request.resource.data.likes == resource.data.likes - 1
+              && exists(likePath(clip)) && !existsAfter(likePath(clip))));
+
+      match /comments/{comment} {
+        allow read: if true;
+        allow create: if signedIn() && isClip(clip)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at', 'parent'])
+          && request.resource.data.keys().hasAll(['uid', 'name', 'text', 'at', 'parent'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.at == request.time
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+          && !request.resource.data.name.lower().matches('.*(datariot|orvelis).*')
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+          && (request.resource.data.parent == null
+            || (request.resource.data.parent is string && request.resource.data.parent.size() <= 40));
+        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      }
+    }
+
+    // Who liked what stays private: people only see their own likes.
+    match /likes/{like} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn() && isClip(request.resource.data.clip)
+        && like == request.auth.uid + '_' + request.resource.data.clip
+        && request.resource.data.keys().hasOnly(['uid', 'clip', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && getAfter(/databases/$(database)/documents/clips/$(request.resource.data.clip)).data.likes
+          == (exists(/databases/$(database)/documents/clips/$(request.resource.data.clip))
+            ? get(/databases/$(database)/documents/clips/$(request.resource.data.clip)).data.likes : 0) + 1;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/clips/$(resource.data.clip)).data.likes
+          == get(/databases/$(database)/documents/clips/$(resource.data.clip)).data.likes - 1;
+    }
+  }
+}

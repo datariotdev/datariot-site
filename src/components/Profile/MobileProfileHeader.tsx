@@ -2,7 +2,7 @@ import { LOGO_ICE, LOGO_INK, navigationColors } from '../Navigation/navigationCo
 import React, { useEffect, useState } from 'react';
 import { View, Text, Image, Pressable, StyleSheet, Share, Platform, Modal, FlatList, ActivityIndicator } from 'react-native';
 import { notify } from '../../lib/utils/dialog';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../Theme/ThemeProvider';
@@ -16,7 +16,7 @@ type Profile = {
 
 type Props = {
     profile: Profile | null; userId: string; fallbackName?: string; own?: boolean; showSaved?: boolean;
-    activeTab: ProfileTab; onTab: (tab: any) => void; creatorTools?: React.ReactNode; onEdit?: () => void; onSettings?: () => void;
+    activeTab: ProfileTab; onTab: (tab: any) => void; creatorTools?: React.ReactNode; onEdit?: () => void; onAnalytics?: () => void; onSettings?: () => void;
     onBack?: () => void; onFollow?: () => void; onMessage?: () => void;
     isFollowing?: boolean; followPending?: boolean;
 };
@@ -39,7 +39,7 @@ async function shareProfile(id: string) {
 }
 
 export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator', own = false, showSaved = own,
-    activeTab, onTab, creatorTools, onEdit, onSettings, onBack, onFollow, onMessage, isFollowing, followPending = false }: Props) {
+    activeTab, onTab, creatorTools, onEdit, onAnalytics, onSettings, onBack, onFollow, onMessage, isFollowing, followPending = false }: Props) {
     const { theme, mode } = useTheme();
     const insets = useSafeAreaInsets();
     const [shareStatus, setShareStatus] = useState('');
@@ -105,6 +105,10 @@ export function MobileProfileHeader({ profile, userId, fallbackName = 'Creator',
                         onPress={handleShare} hitSlop={2} style={[s.shareAction, { borderColor: actionBorder }]}>
                         <Ionicons name={shareStatus ? 'checkmark' : 'share-outline'} size={17} color={ink} />
                     </Pressable>
+                    {own && onAnalytics && <Pressable accessibilityRole="button" accessibilityLabel="Video analytics"
+                        onPress={onAnalytics} hitSlop={2} style={[s.shareAction, { borderColor: actionBorder }]}>
+                        <Feather name="bar-chart-2" size={17} color={ink} />
+                    </Pressable>}
                 </View>
                 {own && creatorTools}
             </View>

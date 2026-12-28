@@ -276,7 +276,7 @@ export default function NotificationsScreen() {
                 )}
 
                 {!authLoading && !user && <AccountNote text="Sign in to see likes, replies and new clips from people you follow." onPress={() => router.push('/auth/login')} />}
-                {!!user && !member && <AccountNote text="Likes, replies and follows start in early January, when the rest of Datariot is back." />}
+                {!!user && !member && <AccountNote text="Notifications about likes, replies and followers start in early January, when the rest of Datariot is back." />}
 
                 <ScrollView
                     key={filter}

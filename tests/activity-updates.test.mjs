@@ -37,6 +37,13 @@ test('writes theses, topics, articles and headlines from real data', () => {
     assert.deepEqual(newsUpdate(news.slice(1), now), []);
 });
 
+test('shows what members publish while the database is offline, except your own', () => {
+    const member = (id, author, authorId, createdAt) => ({ id, author, authorId, title: `Clip ${id}`, createdAt });
+    const rows = backupUpdates([member('1', 'Ana', '', '2026-12-28T09:00:00Z'), member('2', 'Ana', '', '2026-12-28T10:00:00Z'), member('3', 'Me', 'me', '2026-12-28T11:00:00Z')]);
+    assert.deepEqual(rows.filter(row => row.id.startsWith('member')).map(row => [row.name, row.action, row.body]), [['Ana', 'posted 2 new clips', 'Clip 2']]);
+    assert.equal(rows.length, 5);
+});
+
 test('is not empty for a guest while the database and the news are down', async () => {
     globalThis.fetch = async () => { throw new Error('offline'); };
     const down = { from: () => { const query = { then: (done, fail) => Promise.resolve({ data: null, error: { message: 'Service for this project is restricted' } }).then(done, fail) }; for (const step of ['select', 'eq', 'in', 'order', 'limit']) query[step] = () => query; return query; } };

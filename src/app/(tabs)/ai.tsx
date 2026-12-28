@@ -1,4 +1,3 @@
-import { needsMainService } from '../../components/Access/BackupAccountNotice';
 import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, Modal, Pressable, ScrollView, KeyboardAvoidingView, Platform, StyleSheet, Keyboard } from 'react-native';
@@ -236,7 +235,7 @@ function AIScreen() {
         </View>
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={[styles.body, { paddingBottom: composerInline ? 0 : bottomComposerMargin }]}>
+          style={[styles.body, styles.column, { paddingBottom: composerInline ? 0 : bottomComposerMargin }]}>
           {showHistory ? (
             <FlatList
               style={styles.body}
@@ -255,7 +254,7 @@ function AIScreen() {
             />
           ) : isWelcome ? (
             <ScrollView ref={welcomeScroll} style={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-              contentContainerStyle={[styles.welcomeContent, { paddingTop: compact ? 8 : wide ? Math.max(18, Math.min(126, height * .13)) : 10, paddingBottom: composerInline ? bottomComposerMargin + 18 : 18 }]}>
+              contentContainerStyle={[styles.welcomeContent, { paddingTop: compact ? 8 : wide ? Math.max(18, Math.min(126, (height - HEADER - WELCOME) / 2)) : 10, paddingBottom: composerInline ? bottomComposerMargin + 18 : 18 }]}>
               <OrvelisWelcome dark={dark} compact={compact} short={!wide && height < 800} composer={composerInline ? composer : null} context={clip ? 'video' : article ? 'article' : null}
                 onChoosePrompt={(prompt, now) => now ? send(prompt) : choosePrompt(prompt)}
                 onBrowseVideos={() => { Keyboard.dismiss(); setChoosingVideo(true); }} />
@@ -303,14 +302,17 @@ function AIScreen() {
     </View>
   );
 }
+/** Heights of the bar and of the wide welcome block, so the block sits in the middle and fits short windows. */
+const HEADER = 54, WELCOME = 622;
 const styles = StyleSheet.create({
-  header: { height: 54, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 18 },
+  header: { height: HEADER, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 18 },
   headerButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40 },
   navLabel: { fontSize: 14, fontFamily: 'SpaceGrotesk_500Medium' },
   headerEnd: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 14 },
   iconButton: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   roundButton: { width: 41, height: 41, borderRadius: 21, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, minHeight: 0 },
+  column: { width: '100%', maxWidth: 1200, alignSelf: 'center' },
   welcomeContent: { paddingHorizontal: 22, flexGrow: 1 },
   composerHint: { fontSize: 12, lineHeight: 17, marginTop: 8 },
   context: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 10 },
@@ -338,4 +340,4 @@ const styles = StyleSheet.create({
   send: { marginLeft: 'auto', width: 38, height: 38, borderRadius: 19, justifyContent: 'center', alignItems: 'center' }
 });
 
-export default needsMainService(AIScreen);
+export default AIScreen;

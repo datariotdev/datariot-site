@@ -19,7 +19,8 @@ interface Props {
     onCompactChange: (compact: boolean) => void;
     onWatch: (id: string) => void;
     onDiscuss: (id: string) => void;
-    onExplore: (video: Video) => void;
+    /** Left out while Orvelis is offline. */
+    onExplore?: (video: Video) => void;
     onLoadMore: () => void;
     onRetry: () => void;
 }
@@ -69,11 +70,11 @@ function ArenaClip({ video, featured, onWatch, onDiscuss, onExplore }: {
                     <Feather name="message-circle" size={15} color={p.sub} />
                     <Text style={[s.actionLabel, { color: p.sub }]}>{comments > 0 ? `${comments} ${comments === 1 ? 'comment' : 'comments'}` : 'Start the discussion'}</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Explore ${video.title} with Orvelis`}
+                {onExplore && <Pressable accessibilityRole="button" accessibilityLabel={`Explore ${video.title} with Orvelis`}
                     onPress={() => onExplore(video)} style={({ pressed }) => [s.textAction, { opacity: pressed ? 0.6 : 1 }]}>
                     <OrvelisMark size={16} color={ink} />
                     <Text style={[s.actionLabel, { color: ink }]}>Go deeper</Text>
-                </Pressable>
+                </Pressable>}
             </View>
         </View>
     );

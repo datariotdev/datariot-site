@@ -1,4 +1,3 @@
-import { needsMainService } from '../../components/Access/BackupAccountNotice';
 import { LOGO_ICE, LOGO_INK } from '../../components/Navigation/navigationColors';
 import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -17,7 +16,9 @@ import { ProfileEmptyState } from '../../components/Profile/ProfileEmptyState';
 import { fetchCreatorVideoStats } from '../../lib/utils/creatorVideoStats';
 import type { ActivityVideo } from '../../lib/utils/creatorActivity';
 import type { CreatorAnalytics } from '../../lib/utils/creatorAnalytics';
-import { CreatorActivityCard } from '../../components/Profile/CreatorActivityCard';
+import { memberClips } from '../../lib/feed/memberClips';
+import { social } from '../../lib/firebase/social';
+import { TopClipCard } from '../../components/Profile/TopClipCard';
 import { ProfileClipCard } from '../../components/Profile/ProfileClipCard';
 import { ProfileTheses } from '../../components/Profile/ProfileTheses';
 import { ProfileActivity } from '../../components/Profile/ProfileActivity';
@@ -75,6 +76,20 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
 
     const fetchProfile = useCallback(async (alive: () => boolean) => {
         if (!user || !supabase) { if (alive()) setLoadingProfile(false); return; }
+        if (user.app_metadata?.provider === 'backup') {
+            // Joined while the main database is offline: only clips published since then exist, and nobody counts views.
+            const { username, display_name, bio, avatar_url } = user.user_metadata;
+            const [members, likes] = await Promise.all([memberClips(user.id), social.likes().catch(() => null)]);
+            const videoStats = members.filter(clip => clip.authorId === user.id)
+                .map(clip => ({ ...clip, likes: Math.max(likes?.counts[clip.id] ?? 0, likes?.mine.has(clip.id) ? 1 : 0) }));
+            if (alive()) {
+                setProfile({ username, display_name, avatar_url, banner_url: null, bio, videoStats,
+                    analytics: { today: new Date().toISOString().slice(0, 10), viewsSince: null, days: [], followers: [] },
+                    followers_count: 0, following_count: 0, videos_count: videoStats.length, theses_count: 0 });
+                setLoadingProfile(false);
+            }
+            return;
+        }
         if (alive()) { setLoadingProfile(true); setProfileError(false); }
         try {
             const results = await Promise.all([
@@ -131,9 +146,10 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
         <Ionicons name="person-circle-outline" size={56} color={p.sub} /><Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 25 }}>Your corner of Datariot</Text>
         <Text style={{ color: p.sub, textAlign: 'center' }}>Sign in to share your ideas and build your library.</Text>{action('Sign in', () => router.push('/auth/login'))}
     </View>;
-    const creatorTools = <CreatorActivityCard videos={profile?.videoStats ?? null} compact={!desktop}
-        loading={loadingProfile} onRetry={retryProfile} onPress={() => setShowActivity(true)} />;
-    return <View style={[s.container, { backgroundColor: p.bg, paddingHorizontal: padding }]} onLayout={event => setGridWidth(event.nativeEvent.layout.width - padding * 2)}>
+    const creatorTools = <TopClipCard videos={profile?.videoStats ?? null} compact={!desktop} loading={loadingProfile} onRetry={retryProfile}
+        onOpen={id => router.push({ pathname: '/video-player', params: { videoId: id } })} onCreate={() => router.push('/create')} />;
+    // The key keeps this from reusing the loading view's element, which would never report its width on the web.
+    return <View key="profile" style={[s.container, { backgroundColor: p.bg, paddingHorizontal: padding }]} onLayout={event => setGridWidth(event.nativeEvent.layout.width - padding * 2)}>
         <StatusBar barStyle={p.isDark ? 'light-content' : 'dark-content'} />
         <FlatList<Video>
             ref={list}
@@ -152,10 +168,10 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
             )}
             ListHeaderComponent={<>
                 {desktop ? <DesktopProfileHeader userId={user.id} profile={profile} fallbackName={user.email?.split('@')[0] || 'Creator'} activeTab={activeTab} onTab={changeTab}
-                    creatorTools={creatorTools} onShare={() => { void share(); }} shareStatus={shareStatus} loading={loadingProfile}
+                    creatorTools={creatorTools} onShare={() => { void share(); }} onAnalytics={() => setShowActivity(true)} shareStatus={shareStatus} loading={loadingProfile}
                     />
                     : <MobileProfileHeader profile={profile} userId={user.id} fallbackName={user.email?.split('@')[0]} own creatorTools={creatorTools} activeTab={activeTab} onTab={changeTab}
-                        onEdit={() => router.push('/edit-profile')} onSettings={() => router.push('/settings')} />}
+                        onEdit={() => router.push('/edit-profile')} onAnalytics={() => setShowActivity(true)} onSettings={() => router.push('/settings')} />}
                 {profileError && <View style={[s.notice, { backgroundColor: p.cardHigh }]}><Text style={{ color: p.sub }}>Couldn’t update profile details.</Text><Pressable accessibilityRole="button" onPress={retryProfile} style={s.action}><Text style={{ color: LOGO_INK, fontFamily: p.fonts.semibold }}>Retry</Text></Pressable></View>}
                 {activeTab === 'posts' && <View style={{ paddingHorizontal: desktop ? 0 : 16 }}>
                     <ProfileTheses posts={ownPosts} loading={loadingPosts} onDelete={handleDelete} />
@@ -198,4 +214,4 @@ const s = StyleSheet.create({
     category: { position: 'absolute', top: 12, left: 12, maxWidth: '80%', backgroundColor: 'rgba(18,31,51,0.4)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
 });
 
-export default needsMainService(ProfileScreen);
+export default ProfileScreen;

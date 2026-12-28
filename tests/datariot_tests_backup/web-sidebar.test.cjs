@@ -157,7 +157,7 @@ function loadWebSidebar({
                     useAuth: () => ({ user, signOut }),
                 };
             }
-            if (specifier === './WebDiscordFloatingButton') {
+            if (specifier === '../../lib/utils/discord') {
                 return { openDiscordFeedback: () => {} };
             }
             if (specifier === './TopicNavigation') {

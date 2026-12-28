@@ -11,6 +11,8 @@ import { cancelAnimation, Easing, ReduceMotion, useSharedValue, withTiming } fro
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../Theme/ThemeProvider';
+import { social } from '../../lib/firebase/social';
+import { publishingOpen } from '../../lib/feed/memberClips';
 import { usePalette } from '../../design-system/palette';
 import type { Video } from '../../lib/supabase/hooks/useVideos';
 import { CuratedFeedEntry, CuratedReel, mergeFeedEntries } from '../../lib/curated/reels';
@@ -199,10 +201,16 @@ export function CuratedFeedIntro({ desktop = false }: { desktop?: boolean }) {
 
 function OfflineNotice({ onRetry }: { onRetry?: () => void }) {
     const p = usePalette();
+    const [open, setOpen] = useState(false);
+    useEffect(() => {
+        let current = true;
+        void publishingOpen().then(value => { if (current) setOpen(value); });
+        return () => { current = false; };
+    }, []);
     return (
         <View accessibilityLiveRegion="polite" style={styles.offline}>
             <Text style={[styles.offlineText, { color: p.sub }]}>
-                A small selection for now. You can create an account today; likes, comments and Orvelis return in early January.
+                A small selection for now. {open ? 'You can join, publish, like and comment today; chats and Orvelis' : social.available ? 'You can join, like and comment today; chats, uploads and Orvelis' : 'You can create an account today; likes, comments and Orvelis'} return in early January.
             </Text>
             {onRetry && (
                 <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8} style={({ pressed }) => [styles.offlineRetry, { opacity: pressed ? 0.6 : 1 }]}>

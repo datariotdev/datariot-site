@@ -3,7 +3,6 @@ import React from 'react';
 import { View, StyleSheet, Platform } from 'react-native';
 import { usePathname } from 'expo-router';
 import { WebSidebar } from '../Web/WebSidebar';
-import { WebDiscordFloatingButton } from '../Web/WebDiscordFloatingButton';
 import { GlobalWebStyles } from '../UI/GlobalWebStyles';
 import { useTheme } from '../Theme/ThemeProvider';
 
@@ -15,7 +14,7 @@ export const ResponsiveLayout = ({ children }: { children: React.ReactNode }) =>
     const cleanPath = (pathname || '').replace(/^\/+|\/+$/g, '').replace(/^\(tabs\)\/?/, '');
     const isFeed = !cleanPath || cleanPath === 'index';
     const isInsightsHub = cleanPath === 'insights';
-    const maxWidth = isFeed || isInsightsHub || cleanPath === 'create' ? undefined : cleanPath.startsWith('insights/') ? 1040 : cleanPath === 'profile' ? 1160 : cleanPath === 'inbox' ? 1420 : cleanPath === 'notifications' || cleanPath === 'ai' ? 1200 : 760;
+    const maxWidth = isFeed || isInsightsHub || cleanPath === 'create' || cleanPath === 'ai' ? undefined : cleanPath.startsWith('insights/') ? 1040 : cleanPath === 'profile' ? 1160 : cleanPath === 'inbox' ? 1420 : cleanPath === 'notifications' ? 1200 : 760;
 
     return (
         <View style={[styles.container, { backgroundColor: theme.colors.background.primary }]}>
@@ -28,7 +27,6 @@ export const ResponsiveLayout = ({ children }: { children: React.ReactNode }) =>
                     </View>
                 </View>
             </View>
-            {isDesktop && <WebDiscordFloatingButton />}
         </View>
     );
 };

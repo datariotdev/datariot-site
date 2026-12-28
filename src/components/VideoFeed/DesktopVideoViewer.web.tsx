@@ -8,6 +8,7 @@ import { OrvelisMark } from '../UI/OrvelisMark';
 import { CommentsModal } from './CommentsModal';
 import { DeepDiveModal } from './DeepDiveModal';
 import { MoreOptionsModal } from './MoreOptionsModal';
+import { LikeBurst, useTaps } from './ClipGestures';
 import { enterVideoFullscreen, isVideoFullscreen } from '../../lib/utils/videoFullscreen';
 import { encodeVideoUrl } from '../../lib/utils/url';
 import { isAutoplayBlocked, prefersMuted, rememberMuted } from '../../lib/utils/soundPreference';
@@ -23,7 +24,7 @@ type PlayerHandle = { videoElement: () => HTMLVideoElement | null; toggle: () =>
 type PlayerProps = {
     current: boolean; preload: 'auto' | 'none'; onStarted: () => void;
     video: Video; active: boolean; muted: boolean; rate: number; clear: boolean;
-    onFullscreen: () => void; onToggleMute: () => void; onTime: (seconds: number) => void;
+    onLike: () => void; onFullscreen: () => void; onToggleMute: () => void; onTime: (seconds: number) => void;
     /** The browser would not start this clip with sound, so it plays muted instead */
     onAutoplayBlocked: () => void;
     watchSurface?: WatchSurface;
@@ -38,7 +39,7 @@ function Icon({ name, size = 20 }: { name: React.ComponentProps<typeof Feather>[
 }
 
 const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlayer({
-    video, current, preload, onStarted, active, muted, rate, clear, onFullscreen, onToggleMute, onTime, onAutoplayBlocked, watchSurface,
+    video, current, preload, onStarted, active, muted, rate, clear, onLike, onFullscreen, onToggleMute, onTime, onAutoplayBlocked, watchSurface,
 }, ref) {
     const media = useRef<HTMLVideoElement>(null);
     const recordWatch = useWatchSample(video.id, active, watchSurface);
@@ -72,6 +73,12 @@ const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlay
         setPosition(element.currentTime);
         onTime(element.currentTime);
     };
+    const [burst, setBurst] = useState<{ x: number; y: number; id: number } | null>(null);
+    const taps = useTaps({
+        single: toggle,
+        // Like only: another double click never takes the like back.
+        double: ({ x, y }) => { setBurst({ x, y, id: Date.now() }); if (!video.isLiked) onLike(); },
+    });
     useImperativeHandle(ref, () => ({
         toggle, seek, videoElement: () => media.current,
         restart: () => { seek(0); play(); },
@@ -107,7 +114,11 @@ const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlay
         <div className="dv-canvas" aria-busy={!failed && (!loaded || buffering)}>
             <video ref={media} src={encodeVideoUrl(video.videoUrl) || undefined}
                 poster={video.thumbnailUrl || undefined} autoPlay={active} muted={!current || muted} loop playsInline preload={preload}
-                aria-label={video.title} onClick={() => { if (!isVideoFullscreen()) toggle(); }}
+                aria-label={video.title} onClick={event => {
+                    if (isVideoFullscreen()) return;
+                    const box = event.currentTarget.getBoundingClientRect();
+                    taps.tap({ x: event.clientX - box.left, y: event.clientY - box.top });
+                }}
                 onLoadedMetadata={readDuration} onDurationChange={readDuration}
                 onCanPlay={() => { setLoaded(true); setBuffering(false); }}
                 onPlaying={() => { setLoaded(true); setBuffering(false); setPaused(false); if (active) onStarted(); }}
@@ -125,6 +136,7 @@ const DesktopPlayer = forwardRef<PlayerHandle, PlayerProps>(function DesktopPlay
                 <button className="dv-retry" onClick={() => { setFailed(false); setLoaded(false); media.current?.load(); play(); }}>Try again</button>
             </div> : !loaded || buffering ? <div className="dv-loading" role="status"><span className="dv-spinner" />Loading clip…</div>
                 : paused && <button className="dv-play-overlay" aria-label="Play video" onClick={play}><Icon name="play" size={32} /></button>}
+            {burst && <LikeBurst key={burst.id} x={burst.x} y={burst.y} visible={video.isLiked} onDone={() => setBurst(null)} />}
         </div>
         {current && !clear && <div className="dv-player-controls">
             <button className="dv-control" aria-label={paused ? 'Play video' : 'Pause video'} onClick={toggle}>
@@ -221,10 +233,16 @@ export function DesktopVideoViewer({
             if (event.key === 'ArrowDown' || event.key === 'PageDown') { event.preventDefault(); navigate(1); }
             else if (event.key === 'ArrowUp' || event.key === 'PageUp') { event.preventDefault(); navigate(-1); }
             else if (event.code === 'Space' && !target?.closest('button, a')) { event.preventDefault(); player.current?.toggle(); }
+            else if (event.code === 'KeyL') shortcuts.current.like();
+            else if (event.code === 'KeyC') { event.preventDefault(); shortcuts.current.comments(); }
+            else if (event.code === 'KeyS') shortcuts.current.save();
+            else if (event.code === 'KeyM') shortcuts.current.mute();
+            else if (event.code === 'KeyF') shortcuts.current.fullscreen();
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [locked, navigate]);
+    const shortcuts = useRef({ like: () => {}, comments: () => {}, save: () => {}, mute: () => {}, fullscreen: () => {} });
     const closeOptions = () => { setFullscreenFailed(false); setOptions(false); };
     const openFullscreen = async () => {
         closeOptions();
@@ -239,6 +257,15 @@ export function DesktopVideoViewer({
             setOptions(true);
         }
     };
+    useEffect(() => {
+        shortcuts.current = {
+            like: () => { if (video) onLike(video.id); },
+            comments: () => { if (video) setComments({ id: video.id, compose: false }); },
+            save: () => { if (video) onSave(video.id); },
+            mute: toggleMute,
+            fullscreen: () => { void openFullscreen(); },
+        };
+    });
     const closeTop = () => {
         if (isVideoFullscreen()) return;
         if (options) closeOptions();
@@ -293,7 +320,7 @@ export function DesktopVideoViewer({
                         const warm = canWarm && !locked && startedId === video.id && clip === videos[index + 1];
                         return <DesktopPlayer key={clip.id} ref={current ? player : undefined} video={clip}
                             current={current} preload={current || warm ? 'auto' : 'none'} onStarted={() => setStartedId(clip.id)}
-                            onFullscreen={openFullscreen} active={current && !locked} muted={muted} rate={rate} clear={clear}
+                            onLike={() => onLike(clip.id)} onFullscreen={openFullscreen} active={current && !locked} muted={muted} rate={rate} clear={clear}
                             onToggleMute={toggleMute} onAutoplayBlocked={() => setMuted(true)}
                             onTime={seconds => { playback.current = seconds; }} watchSurface={watchSurface} />;
                     })}
@@ -336,7 +363,7 @@ export function DesktopVideoViewer({
                         <button className="dv-comment" onClick={() => setComments({ id: video.id, compose: true })}>
                             <span>Add a comment…</span><Icon name="arrow-up" size={18} />
                         </button>
-                        <p className="dv-hint">Scroll over the video or use <kbd>↑</kbd> <kbd>↓</kbd> to switch.</p>
+                        <p className="dv-hint">Scroll over the video or use <kbd>↑</kbd> <kbd>↓</kbd> to switch.<br />Double-click to like. Keys: <kbd>L</kbd> like, <kbd>C</kbd> comments, <kbd>S</kbd> save, <kbd>M</kbd> sound, <kbd>F</kbd> full screen.</p>
                     </div>
                 </aside>}
             </div> : <div className="dv-empty"><p>No videos to play.</p><button onClick={onClose}>Back to feed</button></div>}

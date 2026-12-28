@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { OrvelisMark } from '../UI/OrvelisMark';
 import { TechIcon, type TechIconName } from '../UI/TechIcon';
 import { LOGO_ICE, LOGO_INK } from '../Navigation/navigationColors';
+import { useAuth } from '../../lib/supabase/hooks/useAuth';
 
 /**
  * Neutral greys carry the screen; the logo's navy and ice are kept for accents only
@@ -109,6 +110,8 @@ export function OrvelisWelcome({ dark, compact, short = false, composer, context
   const c = orvelisPalette(dark);
   const day = today();
   const replies = context === 'video' ? VIDEO : context === 'article' ? ARTICLE : START;
+  // Accounts made while the main service is offline cannot reach Orvelis yet.
+  const offline = useAuth().user?.app_metadata?.provider === 'backup';
   const ask = (verdict: 'true' | 'false') => onChoosePrompt(
     `"${day.claim}" I think that’s ${verdict}. Am I right? Give the verdict first (true, false or partly), then the evidence in a few lines.`, true);
   return (
@@ -117,8 +120,8 @@ export function OrvelisWelcome({ dark, compact, short = false, composer, context
         <View style={styles.who}>
           <OrvelisMark size={20} color={c.ink} coreColor="#81A8D6" />
           <Text style={[styles.whoName, MONO, { color: c.ink }]}>Orvelis</Text>
-          <View style={styles.live} />
-          <Text style={[styles.whoState, MONO_REGULAR, { color: c.faint }]}>online</Text>
+          <View style={[styles.live, offline && { backgroundColor: c.faint, borderColor: 'transparent' }]} />
+          <Text style={[styles.whoState, MONO_REGULAR, { color: c.faint }]}>{offline ? 'back in early January' : 'online'}</Text>
         </View>
         <Text accessibilityRole="header" style={[styles.message, short && styles.messageShort, { color: c.ink }]}>
           {context ? <>What should I check{'\n'}in this <Text style={{ color: c.accent }}>{context === 'video' ? 'clip' : 'article'}?</Text></>

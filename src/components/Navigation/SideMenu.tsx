@@ -133,6 +133,11 @@ export function SideMenu({ isOpen, onClose }: SideMenuProps) {
 
     const fetchUserProfile = useCallback(async () => {
         if (!user || !supabase) return;
+        if (user.app_metadata?.provider === 'backup') {
+            const { display_name, username, avatar_url } = user.user_metadata;
+            setUserProfile({ displayName: display_name, username, avatarUrl: avatar_url });
+            return;
+        }
         try {
             const { data } = await supabase
                 .from('profiles')

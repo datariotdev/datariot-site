@@ -4,11 +4,11 @@ import { useLocalSearchParams } from 'expo-router';
 import { VideoPublisher } from '../components/Publish/VideoPublisher';
 import { ThesisPublisher } from '../components/Publish/ThesisPublisher';
 
-function PublishScreen() {
+const Thesis = needsMainService(ThesisPublisher);
+
+export default function PublishScreen() {
     const params = useLocalSearchParams<{ videoUri?: string; thesis?: string }>();
     if (typeof params.videoUri === 'string' && params.videoUri) return <VideoPublisher reviewRequired={false} />;
     // A thesis can arrive prefilled, e.g. from Orvelis.
-    return <ThesisPublisher initialText={typeof params.thesis === 'string' ? params.thesis : ''} />;
+    return <Thesis initialText={typeof params.thesis === 'string' ? params.thesis : ''} />;
 }
-
-export default needsMainService(PublishScreen);
