@@ -11,8 +11,9 @@ export interface UploadReview {
     id: string; decision: 'approved' | 'rejected' | 'review'; reason: string;
     summary: string; suggestedTitle: string; suggestedCaption: string; duration: number;
 }
-/** Storage refuses larger files (project-wide 50 MB limit), so say so before the upload starts. */
-export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+/** The same limit as in api/upload.mjs. The phone app reads the whole file into memory, so it stays at 50 MB. */
+export const MAX_UPLOAD_BYTES = (Platform.OS === 'web' ? 1024 : 50) * 1024 * 1024;
+export const MAX_UPLOAD = Platform.OS === 'web' ? '1 GB' : '50 MB';
 export async function readVideoFile(uri: string): Promise<{ body: Blob | ArrayBuffer; mime: string; ext: string }> {
     let body: Blob | ArrayBuffer;
     let mime = 'video/mp4';
@@ -21,10 +22,10 @@ export async function readVideoFile(uri: string): Promise<{ body: Blob | ArrayBu
         if (!response.ok) throw new Error('Could not read this video. Select the file again.');
         body = await response.blob();
         mime = body.type.split(';')[0] || mime;
-        if (body.size > MAX_UPLOAD_BYTES || !body.size) throw new Error('Choose a video smaller than 50 MB.');
+        if (body.size > MAX_UPLOAD_BYTES || !body.size) throw new Error(`Choose a video of up to ${MAX_UPLOAD}.`);
     } else {
         const info = await FileSystem.getInfoAsync(uri);
-        if (!info.exists || !info.size || info.size > MAX_UPLOAD_BYTES) throw new Error('Choose a video smaller than 50 MB.');
+        if (!info.exists || !info.size || info.size > MAX_UPLOAD_BYTES) throw new Error(`Choose a video of up to ${MAX_UPLOAD}.`);
         if (/\.mov$/i.test(uri)) mime = 'video/quicktime';
         if (/\.webm$/i.test(uri)) mime = 'video/webm';
         body = decode(await FileSystem.readAsStringAsync(uri, { encoding: 'base64' }));

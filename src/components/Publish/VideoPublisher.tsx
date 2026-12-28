@@ -15,7 +15,7 @@ import { publishWithExistingFlow, ExistingUpload } from '../../lib/publish/exist
 import { publishMemberClip } from '../../lib/publish/memberPublisher';
 import { VIDEO_CATEGORIES } from '../../lib/constants/categories';
 import { getInsight, insightUrl } from '../../lib/insights';
-import { UploadDetails, UploadReview, stageVideo, uploadAction } from '../../lib/publish/client';
+import { MAX_UPLOAD, UploadDetails, UploadReview, stageVideo, uploadAction } from '../../lib/publish/client';
 
 export function VideoPublisher({ reviewRequired = true }: { reviewRequired?: boolean }) {
     const router = useRouter();
@@ -38,6 +38,7 @@ export function VideoPublisher({ reviewRequired = true }: { reviewRequired?: boo
     const [aiConsent, setAiConsent] = useState(false);
     const [share, setShare] = useState(true);
     const [busy, setBusy] = useState<'upload' | 'review' | 'publish' | null>(null);
+    const [percent, setPercent] = useState<number | null>(null);
     const [review, setReview] = useState<UploadReview | null>(null);
     const [reviewedDetails, setReviewedDetails] = useState('');
     const [error, setError] = useState('');
@@ -72,6 +73,13 @@ export function VideoPublisher({ reviewRequired = true }: { reviewRequired?: boo
         if (player.status === 'readyToPlay') initializePreview();
     }, [player, params.videoUri]);
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+    // Closing the page would stop the upload, so the browser asks first.
+    useEffect(() => {
+        if (busy !== 'publish' || Platform.OS !== 'web') return;
+        const ask = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+        window.addEventListener('beforeunload', ask);
+        return () => window.removeEventListener('beforeunload', ask);
+    }, [busy]);
     useEffect(() => { staged.current = null; existingUpload.current = {}; setReview(null); setReviewedDetails(''); }, [params.videoUri]);
     const tagList = [...new Set(tags.split(/[\s,#]+/).filter(Boolean))];
     const sourceList = sources.split('\n').map(s => s.trim()).filter(Boolean);
@@ -126,12 +134,13 @@ export function VideoPublisher({ reviewRequired = true }: { reviewRequired?: boo
         if (inFlight.current || !canPublish || (reviewRequired && !currentReview)) return;
         const issue = validate();
         if (issue) { setError(issue); return; }
-        inFlight.current = true; setBusy('publish'); setError('');
+        inFlight.current = true; setBusy('publish'); setError(''); setPercent(null);
+        const onProgress = (value: number) => { if (mounted.current) setPercent(value); };
         try {
             const result = reviewRequired
                 ? await uploadAction({ action: 'publish', reviewId: currentReview!.id })
-                : standIn ? await publishMemberClip(params.videoUri, details, duration, existingUpload.current)
-                : await publishWithExistingFlow(params.videoUri, user!.id, details, duration, existingUpload.current);
+                : standIn ? await publishMemberClip(params.videoUri, details, duration, existingUpload.current, onProgress)
+                : await publishWithExistingFlow(params.videoUri, user!.id, details, duration, existingUpload.current, onProgress);
             if (!result.videoId) throw new Error('Publication was not confirmed. Please try again.');
             await AsyncStorage.removeItem(draftKey).catch(() => {});
             player.pause(); router.replace('/profile');
@@ -200,7 +209,7 @@ export function VideoPublisher({ reviewRequired = true }: { reviewRequired?: boo
                                 {previewError && <View style={s.previewFallback}><Feather name="video-off" size={24} color={p.sub} /><Text style={[font, s.help, { color: p.sub, textAlign: 'center' }]}>Preview unavailable. Select the original video again.</Text></View>}
                             </View>
                             <Text numberOfLines={2} style={[heading, s.previewTitle]}>{title || 'Your next good idea.'}</Text>
-                            <Text style={[font, s.help, { color: p.sub }]}>Full video · Original proportions · Up to 10 min / 50 MB · 2 GB per member</Text>
+                            <Text style={[font, s.help, { color: p.sub }]}>Full video · Original proportions · Up to 10 min / {MAX_UPLOAD} · 2 GB per member</Text>
                         </View>
                         <LinearGradient colors={p.isDark ? ['#202C43', '#151D2D'] : ['#E2ECFF', '#F2F6FE']} style={s.reviewCard}>
                             <View style={s.reviewHeading}><OrvelisMark size={31} color={p.text} /><View style={{ flex: 1 }}><Text style={[font, s.eyebrow, { color: p.sub }]}>ORVELIS</Text><Text accessibilityLiveRegion="polite" style={[heading, s.sectionHeading]}>{statusTitle}</Text></View>{busy && <ActivityIndicator color={p.text} />}</View>
@@ -216,7 +225,7 @@ export function VideoPublisher({ reviewRequired = true }: { reviewRequired?: boo
                 </View>
                 {!!error && <Text accessibilityRole="alert" style={[font, s.message, { backgroundColor: p.isDark ? '#33232A' : '#FFF0F0', color: p.isDark ? '#FFD0D0' : '#9D3030' }]}>{error}</Text>}
                 {!!notice && <Text accessibilityLiveRegion="polite" style={[font, s.message, { backgroundColor: p.soft }]}>{notice}</Text>}
-                <View style={[s.footer, { borderColor: p.border }]}><View style={{ flex: 1 }}><Text style={[heading, s.small]}>{approved ? 'A good idea, ready to travel.' : 'A little substance goes a long way.'}</Text><Text style={[font, s.help, { color: p.sub }]}>{!reviewRequired ? 'This video will be posted without an AI approval.' : approved ? 'Passed the content check. This is not a factual verification.' : 'Complete the details and pass the Orvelis check to publish.'}</Text></View><Pressable accessibilityRole="button" accessibilityState={{ disabled: !canPublish || !!busy }} disabled={!canPublish || !!busy} onPress={publish} style={[s.publish, { backgroundColor: '#D9E4FF', opacity: !canPublish || busy ? 0.45 : 1 }]}>{busy === 'publish' ? <ActivityIndicator color="#152037" /> : <><Text style={[heading, { color: '#152037' }]}>Publish video</Text><Feather name="arrow-up-right" size={18} color="#152037" /></>}</Pressable></View>
+                <View style={[s.footer, { borderColor: p.border }]}><View style={{ flex: 1 }}><Text style={[heading, s.small]}>{approved ? 'A good idea, ready to travel.' : 'A little substance goes a long way.'}</Text><Text style={[font, s.help, { color: p.sub }]}>{busy === 'publish' && percent !== null ? percent < 100 ? 'Uploading your video. Keep this page open.' : 'Almost done…' : !reviewRequired ? 'This video will be posted without an AI approval.' : approved ? 'Passed the content check. This is not a factual verification.' : 'Complete the details and pass the Orvelis check to publish.'}</Text></View><Pressable accessibilityRole="button" accessibilityState={{ disabled: !canPublish || !!busy }} disabled={!canPublish || !!busy} onPress={publish} style={[s.publish, { backgroundColor: '#D9E4FF', opacity: !canPublish || busy ? 0.45 : 1 }]}>{busy === 'publish' ? <><ActivityIndicator color="#152037" />{percent !== null && <Text style={[heading, { color: '#152037', fontVariant: ['tabular-nums'] }]}>{percent}%</Text>}</> : <><Text style={[heading, { color: '#152037' }]}>Publish video</Text><Feather name="arrow-up-right" size={18} color="#152037" /></>}</Pressable></View>
             </View>
         </ScrollView>
     </SafeAreaView>;

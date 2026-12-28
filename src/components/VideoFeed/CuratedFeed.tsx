@@ -11,8 +11,6 @@ import { cancelAnimation, Easing, ReduceMotion, useSharedValue, withTiming } fro
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../Theme/ThemeProvider';
-import { social } from '../../lib/firebase/social';
-import { publishingOpen } from '../../lib/feed/memberClips';
 import { usePalette } from '../../design-system/palette';
 import type { Video } from '../../lib/supabase/hooks/useVideos';
 import { CuratedFeedEntry, CuratedReel, mergeFeedEntries } from '../../lib/curated/reels';
@@ -199,28 +197,6 @@ export function CuratedFeedIntro({ desktop = false }: { desktop?: boolean }) {
     );
 }
 
-function OfflineNotice({ onRetry }: { onRetry?: () => void }) {
-    const p = usePalette();
-    const [open, setOpen] = useState(false);
-    useEffect(() => {
-        let current = true;
-        void publishingOpen().then(value => { if (current) setOpen(value); });
-        return () => { current = false; };
-    }, []);
-    return (
-        <View accessibilityLiveRegion="polite" style={styles.offline}>
-            <Text style={[styles.offlineText, { color: p.sub }]}>
-                A small selection for now. {open ? 'You can join, publish, like and comment today; chats and Orvelis' : social.available ? 'You can join, like and comment today; chats, uploads and Orvelis' : 'You can create an account today; likes, comments and Orvelis'} return in early January.
-            </Text>
-            {onRetry && (
-                <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8} style={({ pressed }) => [styles.offlineRetry, { opacity: pressed ? 0.6 : 1 }]}>
-                    <Text style={[styles.offlineRetryText, { color: p.text }]}>Try again</Text>
-                </Pressable>
-            )}
-        </View>
-    );
-}
-
 function FeedSkeletonGrid({ columns, desktop, grid, isDark }: { columns: number; desktop: boolean; grid?: boolean; isDark: boolean }) {
     const items = Array.from({ length: Math.max(columns * 2, 4) }, (_, i) => i);
     if (desktop) {
@@ -323,7 +299,7 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
                 initialNumToRender={8}
                 maxToRenderPerBatch={8}
                 windowSize={5}
-                ListHeaderComponent={<>{!desktop && <CuratedFeedIntro />}{offline && <OfflineNotice onRetry={onRetry} />}</>}
+                ListHeaderComponent={desktop ? undefined : <CuratedFeedIntro />}
                 ListFooterComponent={category && !offline && !loading && data.length > 0 ? <ViewerPicks category={category} desktop={desktop} /> : undefined}
                 ListEmptyComponent={loading ? (
                     <FeedSkeletonGrid columns={columns} desktop={desktop} grid={grid} isDark={p.isDark} />
@@ -419,10 +395,6 @@ export function CuratedFeed({ videos, reels, grid, isFocused, paddingTop, onEndR
 }
 
 const styles = StyleSheet.create({
-    offline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, paddingHorizontal: 6, marginBottom: 10 },
-    offlineText: { flexShrink: 1, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18 },
-    offlineRetry: { minHeight: 24, justifyContent: 'center' },
-    offlineRetryText: { fontFamily: 'Inter_500Medium', fontSize: 12, textDecorationLine: 'underline' },
     webList: { paddingBottom: 32 },
     webRow: { marginHorizontal: -9 },
     webCell: { paddingHorizontal: 9, marginBottom: 24 },

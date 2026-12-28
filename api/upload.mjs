@@ -14,13 +14,13 @@ import { createHash, createHmac } from 'node:crypto';
 const MB = 1024 * 1024;
 export const TOTAL_BYTES = 9e9; // 10 GB a month are free; the rest is headroom.
 export const MEMBER_BYTES = 2e9; // Everything one member has stored, so nobody fills the bucket alone.
-export const DAILY_BYTES = 500 * MB;
 // The public browser key of the Firebase project that signs people in while the main service is offline.
 const FIREBASE_KEY = 'AIzaSyDlrbETNpLOB_wFQAhSEnutGiD1uWciVQQ';
-export const FILE_BYTES = 50 * MB;
+export const FILE_BYTES = 1024 * MB;
 export const CALLS_PER_HOUR = 30;
 const LINK_SECONDS = 600;
-const RESERVED_MS = 30 * 60_000; // Longer than the link: a slow upload may start just before it expires.
+/** Longer than the link, plus the time a slow connection (1 Mbit/s) needs: 40 minutes for 50 MB, 3 hours for 1 GB. */
+const reservedMs = size => 30 * 60_000 + size / 125;
 export const TYPES = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
 const CACHE = 'public, max-age=31536000, immutable';
 
@@ -91,24 +91,24 @@ export async function listAll(prefix) {
 /** Adds up what is stored and what is promised. Reservations look like reserved/<expires>/<size>/<user>/<file>. */
 export function tally(objects, userId, now) {
     const keys = new Set(objects.map(o => o.key));
-    let total = 0, mine = 0, today = 0;
+    let total = 0, mine = 0;
     const expired = [];
-    for (const { key, size, at } of objects) {
+    const promises = new Map(); // One per file: a retry leaves a second reservation for the same video.
+    for (const { key, size } of objects) {
         const [folder, expires, promised, owner, file] = key.split('/');
         if (folder === 'reserved') {
             if (Number(expires) <= now) expired.push(key);
-            else if (!keys.has(`videos/${owner}/${file}`)) {
-                total += Number(promised);
-                if (owner === userId) { mine += Number(promised); today += Number(promised); }
-            }
+            else if (!keys.has(`videos/${owner}/${file}`)) promises.set(`${owner}/${file}`, Math.max(Number(promised), promises.get(`${owner}/${file}`) || 0));
             continue;
         }
         total += size;
-        if (!key.startsWith(`videos/${userId}/`)) continue;
-        mine += size;
-        if (at > now - 86_400_000) today += size;
+        if (key.startsWith(`videos/${userId}/`)) mine += size;
     }
-    return { total, mine, today, expired };
+    for (const [file, promised] of promises) {
+        total += promised;
+        if (file.startsWith(`${userId}/`)) mine += promised;
+    }
+    return { total, mine, expired };
 }
 
 /** Someone who joined while the main service is offline. Google checks the signature and the age of the token. */
@@ -166,17 +166,16 @@ async function issueLink(request) {
     const key = `videos/${userId}/${file}`;
     const url = `${MEDIA}/${key}`;
     // Reserve first, count second: two people asking at once both see each other's reservation.
-    const reservation = `reserved/${now + RESERVED_MS}/${size}/${userId}/${file}`;
+    const reservation = `reserved/${Math.round(now + reservedMs(size))}/${size}/${userId}/${file}`;
     await send('PUT', reservation);
     let refusal = null, stored;
     try {
         const objects = await listAll();
         stored = objects.find(o => o.key === key);
-        const { total, mine, today, expired } = tally(objects, userId, now);
+        const { total, mine, expired } = tally(objects, userId, now);
         if (stored) refusal = stored.size === size ? null : new Refusal(409, 'INVALID_VIDEO');
         else if (total > TOTAL_BYTES) refusal = new Refusal(507, 'STORAGE_FULL');
         else if (mine > MEMBER_BYTES) refusal = new Refusal(403, 'MEMBER_LIMIT');
-        else if (today > DAILY_BYTES) refusal = new Refusal(429, 'DAILY_LIMIT');
         await Promise.allSettled(expired.slice(0, 20).map(old => send('DELETE', old)));
     } catch (error) {
         refusal = error;

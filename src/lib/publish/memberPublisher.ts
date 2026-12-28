@@ -12,12 +12,13 @@ const MESSAGES: Record<string, string> = {
 };
 
 /** Publishes for someone who joined while the main database is offline. Retrying never uploads or publishes twice. */
-export async function publishMemberClip(uri: string, details: UploadDetails, duration: number, progress: ExistingUpload) {
-    const token = await social.token();
+export async function publishMemberClip(uri: string, details: UploadDetails, duration: number, progress: ExistingUpload, onProgress?: (percent: number) => void) {
+    let token = await social.token();
     if (!progress.url) {
         const { body, mime, ext } = await readVideoFile(uri);
         progress.file ||= `${Date.now()}-${Math.random().toString(36).slice(2, 12).padEnd(6, '0')}.${ext}`;
-        progress.url = await uploadVideo(progress.file, body, mime, token);
+        progress.url = await uploadVideo(progress.file, body, mime, onProgress, token);
+        token = await social.token(); // A long upload can outlive the first one.
     }
     const response = await fetch(CLIPS_ENDPOINT, {
         method: 'POST',

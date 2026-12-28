@@ -3,7 +3,7 @@ import test from 'node:test';
 
 process.env.R2_ACCESS_KEY_ID = 'test-id';
 process.env.R2_SECRET_ACCESS_KEY = 'test-secret';
-const { default: handler, presign, TOTAL_BYTES, MEMBER_BYTES, DAILY_BYTES, FILE_BYTES, CALLS_PER_HOUR } = await import('../api/upload.mjs');
+const { default: handler, presign, TOTAL_BYTES, MEMBER_BYTES, FILE_BYTES, CALLS_PER_HOUR } = await import('../api/upload.mjs');
 
 let users = 0;
 /** A pretend bucket and sign-in service behind fetch. Objects are listed three at a time to exercise paging. */
@@ -74,11 +74,22 @@ test('finished and expired reservations are not counted twice', async () => {
     assert.ok(!w.reservations().some(k => k.startsWith('reserved/1000/')), 'expired reservations are cleaned up');
 });
 
-test('one member gets 500 MB a day', async () => {
-    const today = DAILY_BYTES - 10 * 1024 * 1024;
-    assert.deepEqual(await world({ objects: { 'videos/ME/a.mp4': today } }).ask(), { status: 429, body: { error: 'DAILY_LIMIT' } });
-    assert.equal((await world({ objects: { 'videos/ME/a.mp4': { size: today, at: Date.now() - 2 * 86_400_000 } } }).ask()).status, 200);
-    assert.equal((await world({ objects: { 'videos/other/a.mp4': today } }).ask()).status, 200);
+test('one video may be 1 GB, and its place is kept while a slow connection sends it', async () => {
+    const w = world();
+    const answer = await w.ask({ size: 1024 ** 3 });
+    assert.equal(answer.status, 200);
+    const hours = (Number(w.reservations()[0].split('/')[1]) - Date.now()) / 3_600_000;
+    assert.ok(hours > 2.5 && hours < 3.5, `${hours} hours`);
+    assert.equal((await world({ objects: { 'videos/x/big.mp4': TOTAL_BYTES - 1e9 } }).ask({ size: 1024 ** 3 })).body.error, 'STORAGE_FULL');
+});
+
+test('a retry after a broken upload is counted once', async () => {
+    const w = world();
+    await w.ask({ size: 1024 ** 3 });
+    await new Promise(resolve => setTimeout(resolve, 5));
+    assert.equal((await w.ask({ size: 1024 ** 3 })).status, 200);
+    assert.equal(w.reservations().length, 2);
+    assert.equal((await w.ask({ size: 1024 ** 3, file: '1800000000000-another1.mp4' })).body.error, 'MEMBER_LIMIT');
 });
 
 test('one member gets 2 GB in total, unfinished uploads included', async () => {

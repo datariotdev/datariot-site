@@ -7,7 +7,7 @@ export interface ExistingUpload { file?: string; url?: string; videoId?: string;
 /** Keep the existing upload path available while mandatory moderation is not deployed.
  * This function never assigns an AI approval or sends media to an AI provider.
  */
-export async function publishWithExistingFlow(uri: string, userId: string, details: UploadDetails, duration: number, progress: ExistingUpload) {
+export async function publishWithExistingFlow(uri: string, userId: string, details: UploadDetails, duration: number, progress: ExistingUpload, onProgress?: (percent: number) => void) {
     if (!Number.isFinite(duration) || duration <= 0 || duration > 600) throw new Error('Wait for the video to load. Videos can be up to 10 minutes.');
     if (!details.title.trim() || !details.rightsConfirmed) throw new Error('Add a title and confirm your permission to share this video.');
     const fingerprint = JSON.stringify(details);
@@ -16,7 +16,7 @@ export async function publishWithExistingFlow(uri: string, userId: string, detai
         const { body, mime, ext } = await readVideoFile(uri);
         // The same name on a retry finds a video that arrived but whose answer was lost.
         progress.file ||= `${Date.now()}-${Math.random().toString(36).slice(2, 12).padEnd(6, '0')}.${ext}`;
-        progress.url = await uploadVideo(progress.file, body, mime);
+        progress.url = await uploadVideo(progress.file, body, mime, onProgress);
     }
     if (!progress.videoId) {
         // A stable client-generated ID makes retries safe after a lost insert response.
