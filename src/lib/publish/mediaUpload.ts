@@ -7,6 +7,7 @@ const MESSAGES: Record<string, string> = {
     SIGN_IN_REQUIRED: 'Sign in again to upload your video.',
     INVALID_VIDEO: 'Use an MP4, MOV or WebM video.',
     VIDEO_TOO_LARGE: 'Choose a video smaller than 50 MB.',
+    MEMBER_LIMIT: 'You have reached your limit of 2 GB of videos.',
     DAILY_LIMIT: 'You have reached today’s upload limit of 500 MB. Try again tomorrow.',
     TOO_MANY_UPLOADS: 'Too many uploads in a row. Try again in an hour.',
     STORAGE_FULL: 'Video storage is full right now, so new uploads are closed.',

@@ -3,7 +3,7 @@ import test from 'node:test';
 
 process.env.R2_ACCESS_KEY_ID = 'test-id';
 process.env.R2_SECRET_ACCESS_KEY = 'test-secret';
-const { default: handler, presign, TOTAL_BYTES, DAILY_BYTES, FILE_BYTES, CALLS_PER_HOUR } = await import('../api/upload.mjs');
+const { default: handler, presign, TOTAL_BYTES, MEMBER_BYTES, DAILY_BYTES, FILE_BYTES, CALLS_PER_HOUR } = await import('../api/upload.mjs');
 
 let users = 0;
 /** A pretend bucket and sign-in service behind fetch. Objects are listed three at a time to exercise paging. */
@@ -79,6 +79,16 @@ test('one member gets 500 MB a day', async () => {
     assert.deepEqual(await world({ objects: { 'videos/ME/a.mp4': today } }).ask(), { status: 429, body: { error: 'DAILY_LIMIT' } });
     assert.equal((await world({ objects: { 'videos/ME/a.mp4': { size: today, at: Date.now() - 2 * 86_400_000 } } }).ask()).status, 200);
     assert.equal((await world({ objects: { 'videos/other/a.mp4': today } }).ask()).status, 200);
+});
+
+test('one member gets 2 GB in total, unfinished uploads included', async () => {
+    const old = size => ({ size, at: Date.now() - 9 * 86_400_000 });
+    const room = MEMBER_BYTES - 30 * 1024 * 1024;
+    assert.equal((await world({ objects: { 'videos/ME/a.mp4': old(room) } }).ask()).status, 200);
+    const full = world({ objects: { 'videos/ME/a.mp4': old(room / 2), 'videos/ME/b.mp4': old(room / 2), [`reserved/${Date.now() + 600_000}/${20 * 1024 * 1024}/ME/c.mp4`]: 0 } });
+    assert.deepEqual(await full.ask(), { status: 403, body: { error: 'MEMBER_LIMIT' } });
+    assert.equal(full.reservations().length, 1, 'the refused request leaves no reservation');
+    assert.equal((await world({ objects: { 'videos/other/a.mp4': old(MEMBER_BYTES) } }).ask()).status, 200);
 });
 
 test('a retry finds the video that already arrived', async () => {

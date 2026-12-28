@@ -13,6 +13,7 @@ import { createHash, createHmac } from 'node:crypto';
 
 const MB = 1024 * 1024;
 export const TOTAL_BYTES = 9e9; // 10 GB a month are free; the rest is headroom.
+export const MEMBER_BYTES = 2e9; // Everything one member has stored, so nobody fills the bucket alone.
 export const DAILY_BYTES = 500 * MB;
 // The public browser key of the Firebase project that signs people in while the main service is offline.
 const FIREBASE_KEY = 'AIzaSyDlrbETNpLOB_wFQAhSEnutGiD1uWciVQQ';
@@ -90,7 +91,7 @@ export async function listAll(prefix) {
 /** Adds up what is stored and what is promised. Reservations look like reserved/<expires>/<size>/<user>/<file>. */
 export function tally(objects, userId, now) {
     const keys = new Set(objects.map(o => o.key));
-    let total = 0, today = 0;
+    let total = 0, mine = 0, today = 0;
     const expired = [];
     for (const { key, size, at } of objects) {
         const [folder, expires, promised, owner, file] = key.split('/');
@@ -98,14 +99,16 @@ export function tally(objects, userId, now) {
             if (Number(expires) <= now) expired.push(key);
             else if (!keys.has(`videos/${owner}/${file}`)) {
                 total += Number(promised);
-                if (owner === userId) today += Number(promised);
+                if (owner === userId) { mine += Number(promised); today += Number(promised); }
             }
             continue;
         }
         total += size;
-        if (key.startsWith(`videos/${userId}/`) && at > now - 86_400_000) today += size;
+        if (!key.startsWith(`videos/${userId}/`)) continue;
+        mine += size;
+        if (at > now - 86_400_000) today += size;
     }
-    return { total, today, expired };
+    return { total, mine, today, expired };
 }
 
 /** Someone who joined while the main service is offline. Google checks the signature and the age of the token. */
@@ -169,9 +172,10 @@ async function issueLink(request) {
     try {
         const objects = await listAll();
         stored = objects.find(o => o.key === key);
-        const { total, today, expired } = tally(objects, userId, now);
+        const { total, mine, today, expired } = tally(objects, userId, now);
         if (stored) refusal = stored.size === size ? null : new Refusal(409, 'INVALID_VIDEO');
         else if (total > TOTAL_BYTES) refusal = new Refusal(507, 'STORAGE_FULL');
+        else if (mine > MEMBER_BYTES) refusal = new Refusal(403, 'MEMBER_LIMIT');
         else if (today > DAILY_BYTES) refusal = new Refusal(429, 'DAILY_LIMIT');
         await Promise.allSettled(expired.slice(0, 20).map(old => send('DELETE', old)));
     } catch (error) {
