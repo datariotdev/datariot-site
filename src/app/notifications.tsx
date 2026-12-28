@@ -6,13 +6,16 @@ import {
 } from 'react-native';
 import { notify } from '../lib/utils/dialog';
 import { Feather } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from '../components/UI/SafeAreaView';
 import { ResponsiveLayout } from '../components/Layout/ResponsiveLayout';
 import { useLayoutViewport } from '../components/Layout/useLayoutViewport';
 import { ActivityBell, LikeStar } from '../components/Notifications/ActivityBell';
 import { useNotifications } from '../components/Notifications/NotificationsProvider';
 import { usePalette } from '../design-system/palette';
+import { fetchUpdates, mergeTimeline, type Update } from '../lib/activity/updates';
+import { memberClips } from '../lib/feed/memberClips';
+import { supabase } from '../lib/supabase/client';
 import { useAuth } from '../lib/supabase/hooks/useAuth';
 import {
     type ActivityNotification, type NotificationFilter, LIKE_TYPES,
@@ -30,14 +33,26 @@ const ICONS: Record<string, React.ComponentProps<typeof Feather>['name']> = {
     comment: 'message-circle',
     reply: 'corner-up-left',
     message: 'mail',
+    clip: 'play',
+    thesis: 'edit-3',
+    update: 'zap',
 };
 
-function groupByDay(items: ActivityNotification[]) {
+type TimelineRow = ActivityNotification | Update;
+
+/** Updates look like any other activity; they are never unread and never reach the bell. */
+const asActivity = (update: Update): ActivityNotification => ({
+    id: update.id, type: update.type, title: update.action, body: update.body, created_at: update.created_at, is_read: true,
+    actor: { display_name: update.name, username: '', avatar_url: update.avatarUrl ?? null },
+    user_id: '', actor_id: null, video_id: null, post_id: null, comment_id: null, chat_id: null,
+});
+
+function groupByDay(items: TimelineRow[]) {
     const midnight = new Date();
     midnight.setHours(0, 0, 0, 0);
     const today = midnight.getTime();
     const yesterday = midnight.setDate(midnight.getDate() - 1);
-    const groups: Record<string, ActivityNotification[]> = { Today: [], Yesterday: [], Earlier: [] };
+    const groups: Record<string, TimelineRow[]> = { Today: [], Yesterday: [], Earlier: [] };
     for (const item of items) {
         const timestamp = Date.parse(item.created_at);
         groups[timestamp >= today ? 'Today' : timestamp >= yesterday ? 'Yesterday' : 'Earlier'].push(item);
@@ -45,8 +60,10 @@ function groupByDay(items: ActivityNotification[]) {
     return Object.entries(groups).filter(([, rows]) => rows.length);
 }
 
-export function NotificationRow({ item, disabled, onPress }: {
+export function NotificationRow({ item, logo, disabled, onPress }: {
     item: ActivityNotification;
+    /** From Datariot itself. */
+    logo?: boolean;
     disabled: boolean;
     onPress: () => void;
 }) {
@@ -71,7 +88,9 @@ export function NotificationRow({ item, disabled, onPress }: {
             style={({ pressed }) => [s.row, { backgroundColor: pressed || hovered ? p.cardHigh : p.bg }]}
         >
             <View style={[s.avatar, { backgroundColor: badge }]}>
-                {item.actor?.avatar_url && !imageFailed ? (
+                {logo ? (
+                    <Image source={p.isDark ? require('../../assets/logo.png') : require('../../assets/logo-dark.png')} style={s.logo} resizeMode="contain" />
+                ) : item.actor?.avatar_url && !imageFailed ? (
                     <Image source={{ uri: item.actor.avatar_url }} style={s.photo} onError={() => setImageFailed(true)} />
                 ) : (
                     <Text style={[s.initial, { color: p.text }]}>{Array.from(name)[0]?.toUpperCase()}</Text>
@@ -134,11 +153,23 @@ function NotificationsScreen() {
     const { user, loading: authLoading } = useAuth();
     const activity = useNotifications();
     const { refresh, unreadCount, filter, markingRead } = activity;
-    const loading = authLoading || activity.loading;
+    const viewerId = user?.id;
+    const standIn = user?.app_metadata?.provider === 'backup';
+    const [loaded, setLoaded] = useState<{ viewerId: string; items: Update[] } | null>(null);
+    const updates = loaded && loaded.viewerId === viewerId ? loaded.items : null;
+    const rows: TimelineRow[] = filter === 'all' ? mergeTimeline(activity.items, updates ?? [], activity.hasMore) : activity.items;
+    const loading = authLoading || (!rows.length && (activity.loading || (!!user && filter === 'all' && !updates)));
     const showMarkAll = user && unreadCount > 0 && activity.items.length > 0 && filter !== 'likes';
     const emptyTop = Math.min(170, Math.max(24, (layoutHeight - 460) * 0.32));
 
+    const loadUpdates = useCallback(async () => {
+        if (!viewerId) return;
+        const items = await fetchUpdates({ client: supabase, viewerId: standIn ? undefined : viewerId, members: () => memberClips(viewerId) });
+        setLoaded({ viewerId, items });
+    }, [viewerId, standIn]);
+    const refreshAll = useCallback(() => { void refresh(); void loadUpdates(); }, [refresh, loadUpdates]);
     useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
+    useFocusEffect(useCallback(() => { void loadUpdates(); }, [loadUpdates]));
 
     const openNotification = async (item: ActivityNotification) => {
         const target = notificationTarget(item);
@@ -176,7 +207,7 @@ function NotificationsScreen() {
                         <Pressable
                             accessibilityRole="button" accessibilityLabel="Refresh notifications"
                             disabled={activity.refreshing || markingRead}
-                            onPress={() => { void refresh(); }}
+                            onPress={refreshAll}
                             style={({ pressed }) => [s.refresh, { backgroundColor: pressed ? p.soft : 'transparent' }]}
                         >
                             <Feather aria-hidden name="refresh-cw" size={17} color={p.sub} />
@@ -248,18 +279,22 @@ function NotificationsScreen() {
                     style={s.scroll}
                     contentContainerStyle={{ paddingBottom: desktop ? 88 : 40 }}
                     showsVerticalScrollIndicator={false}
-                    refreshControl={<RefreshControl refreshing={activity.refreshing && !loading} onRefresh={() => { void refresh(); }} tintColor={p.sub} />}
+                    refreshControl={<RefreshControl refreshing={activity.refreshing && !loading} onRefresh={refreshAll} tintColor={p.sub} />}
                 >
                     {loading ? (
                         <ActivityIndicator style={{ marginTop: 64 }} color={p.sub} />
-                    ) : user && activity.items.length ? (
-                        groupByDay(activity.items).map(([day, items]) => (
+                    ) : user && rows.length ? (
+                        groupByDay(rows).map(([day, items]) => (
                             <View key={day}>
                                 <Text accessibilityRole="header" aria-level={2} style={[s.day, { color: p.text }]}>{day}</Text>
                                 {items.map((item, index) => (
-                                    <React.Fragment key={item.id + ':' + item.actor?.avatar_url}>
+                                    <React.Fragment key={'target' in item ? item.id : item.id + ':' + item.actor?.avatar_url}>
                                         {index > 0 && <View style={[s.rule, { backgroundColor: p.border }]} />}
-                                        <NotificationRow item={item} disabled={markingRead} onPress={() => { void openNotification(item); }} />
+                                        {'target' in item ? (
+                                            <NotificationRow item={asActivity(item)} logo={item.ours} disabled={false} onPress={() => router.push(item.target as Href)} />
+                                        ) : (
+                                            <NotificationRow item={item} disabled={markingRead} onPress={() => { void openNotification(item); }} />
+                                        )}
                                     </React.Fragment>
                                 ))}
                             </View>
@@ -308,6 +343,7 @@ const s = StyleSheet.create({
     row: { minHeight: 84, flexDirection: 'row', alignItems: 'center', paddingVertical: 16, paddingHorizontal: 6, gap: 16, borderRadius: 14 },
     avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
     photo: { width: 46, height: 46, borderRadius: 23 },
+    logo: { width: 27, height: 27 },
     initial: { fontFamily: 'Outfit_600SemiBold', fontSize: 19 },
     badge: { position: 'absolute', bottom: -4, right: -5, width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
     copy: { flex: 1, minWidth: 0, gap: 4 },
