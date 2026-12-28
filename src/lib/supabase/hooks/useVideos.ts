@@ -3,7 +3,7 @@ import { supabase } from '../client';
 import { useAuth } from './useAuth';
 import { encodeVideoUrl } from '../../utils/url';
 import { feedSearchTerm, isDatariotVideoUrl } from '../../utils/feed';
-import { BACKUP_CLIPS, backupClips, isServiceOutage } from '../../feed/backupClips';
+import { arenaFirst, BACKUP_CLIPS, backupClips, isServiceOutage } from '../../feed/backupClips';
 import { savedOnDevice, saveOnDevice } from '../../feed/savedOnDevice';
 import { social } from '../../firebase/social';
 import { clipSeconds } from '../../utils/duration';
@@ -356,13 +356,14 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
             console.error('Error fetching videos:', err);
             const msg = err instanceof Error ? err.message : (err?.message || 'Failed to load videos');
             // Keep the public feed playing through an outage. Only stand-in accounts have their own clips and saves then.
-            const publicFeed = !userId && (type === 'trending' || type === 'search');
+            const publicFeed = !userId && (type === 'trending' || type === 'search' || type === 'ai');
             const ownLibrary = standIn && (type === 'saved' || userId === viewerId);
             if (pageNum === 0 && (publicFeed || ownLibrary) && isServiceOutage(msg)) {
                 const saved = standIn && viewerId ? await savedOnDevice(viewerId) : [];
                 if (!isCurrent()) return;
+                const library = backupClips({ category, search: searchQuery || hashtag, videoId });
                 const clips = type === 'saved' ? saved.flatMap(id => BACKUP_CLIPS.find(clip => clip.id === id) ?? [])
-                    : userId ? [] : backupClips({ category, search: searchQuery || hashtag, videoId });
+                    : userId ? [] : type === 'ai' ? arenaFirst(library) : library;
                 setOffline(true);
                 setVideos(clips.map(clip => saved.includes(clip.id) ? { ...clip, isSaved: true, saved: 1 } : clip));
                 setHasMore(false);

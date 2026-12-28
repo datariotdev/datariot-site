@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BACKUP_CLIPS, backupClips, isServiceOutage } from '../src/lib/feed/backupClips.ts';
+import { arenaFirst, BACKUP_CLIPS, backupClips, isServiceOutage } from '../src/lib/feed/backupClips.ts';
 import { isDatariotVideoUrl } from '../src/lib/utils/feed.ts';
 import { VIDEO_CATEGORIES } from '../src/lib/constants/categories.ts';
 
@@ -27,4 +27,10 @@ test('backup clips follow the topic, the search and a shared link', () => {
 test('only an unreachable database counts as an outage', () => {
     for (const message of ['Service for this project is restricted due to the following violations: exceed_storage_size_quota.', 'TypeError: Failed to fetch', 'Load failed']) assert.ok(isServiceOutage(message), message);
     for (const message of ['permission denied for table videos', 'column videos.x does not exist', 'Invalid login credentials', '', undefined]) assert.ok(!isServiceOutage(message), String(message));
+});
+test('Arena opens with clips worth arguing about and loses none', () => {
+    const clips = arenaFirst([...BACKUP_CLIPS]);
+    const arguable = clip => ['Debate', 'Logic', 'Politics'].includes(clip.category);
+    assert.equal(clips.length, BACKUP_CLIPS.length);
+    assert.equal(clips.findIndex(clip => !arguable(clip)), clips.filter(arguable).length);
 });

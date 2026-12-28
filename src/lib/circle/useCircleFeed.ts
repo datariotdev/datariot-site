@@ -7,6 +7,9 @@ import type { Video } from '../supabase/hooks/useVideos';
 import { ANIMATED_SHORTS_CATEGORY } from '../constants/categories';
 import { encodeVideoUrl } from '../utils/url';
 import { isDatariotVideoUrl } from '../utils/feed';
+import { backupClips, isServiceOutage } from '../feed/backupClips';
+import { savedOnDevice, saveOnDevice } from '../feed/savedOnDevice';
+import { social } from '../firebase/social';
 
 export type CircleMode = 'explore' | 'following' | 'saved';
 const PAGE_SIZE = 18;
@@ -15,6 +18,8 @@ const unavailable = /clipto-videos\.s3\.eu-north-1\.amazonaws\.com|BigBuckBunny|
 export function useCircleFeed(mode: CircleMode, category: string | null, search: string) {
     const { user } = useAuth();
     const userId = user?.id;
+    // Joined while the main database is offline: likes live in Firebase and saves on this device.
+    const standIn = user?.app_metadata?.provider === 'backup';
     const [videos, setVideos] = useState<Video[]>([]);
     const [following, setFollowing] = useState<string[]>([]);
     const [saved, setSaved] = useState<string[]>([]);
@@ -24,6 +29,8 @@ export function useCircleFeed(mode: CircleMode, category: string | null, search:
     const [relationsError, setRelationsError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [offline, setOffline] = useState(false);
+    const [counts, setCounts] = useState<Record<string, number>>({});
     const [actionError, setActionError] = useState<string | null>(null);
     const [hasMore, setHasMore] = useState(false);
     const [pending, setPending] = useState<Set<string>>(new Set());
@@ -55,6 +62,13 @@ export function useCircleFeed(mode: CircleMode, category: string | null, search:
         setRelationsLoading(true);
         (async () => {
             try {
+                if (standIn) {
+                    const [saves, likes] = await Promise.all([savedOnDevice(userId), social.likes().catch(() => null)]);
+                    if (!current) return;
+                    setSaved(saves);
+                    setLiked([...likes?.mine ?? []]);
+                    return;
+                }
                 const [follows, saves, likes] = await Promise.all([
                     supabase.from('followers').select('followed_id').eq('follower_id', userId),
                     supabase.from('save_actions').select('video_id').eq('user_id', userId),
@@ -72,7 +86,14 @@ export function useCircleFeed(mode: CircleMode, category: string | null, search:
             }
         })();
         return () => { current = false; };
-    }, [userId, revision]);
+    }, [userId, standIn, revision]);
+
+    useEffect(() => {
+        if (!offline || !social.available) return;
+        let current = true;
+        social.likes().then(likes => { if (current) setCounts(likes.counts); }).catch(() => {});
+        return () => { current = false; };
+    }, [offline]);
 
     // Membership changes only refetch the view that depends on that membership.
     const membership = mode === 'following' ? following.join(',') : mode === 'saved' ? saved.join(',') : '';
@@ -105,6 +126,7 @@ export function useCircleFeed(mode: CircleMode, category: string | null, search:
             const result = await dbQuery.range(nextPage * PAGE_SIZE, (nextPage + 1) * PAGE_SIZE - 1);
             if (result.error) throw result.error;
             if (token !== request.current) return;
+            setOffline(false);
             const rows = result.data || [];
             const authorIds = [...new Set(rows.map((row: any) => row.user_id).filter(Boolean))];
             const profiles = authorIds.length
@@ -134,11 +156,21 @@ export function useCircleFeed(mode: CircleMode, category: string | null, search:
             page.current = nextPage;
             setHasMore(rows.length === PAGE_SIZE);
         } catch (err) {
-            if (token === request.current) setError(err instanceof Error ? err.message : 'Couldn’t load Circle. Please try again.');
+            if (token !== request.current) return;
+            const message = (err as { message?: string } | null)?.message;
+            if (nextPage === 0 && isServiceOutage(message) && (mode === 'explore' || standIn)) {
+                const library = backupClips({ category, search: query });
+                const mine = membership.split(',');
+                setOffline(true);
+                setVideos(mode === 'explore' ? library : mode === 'saved' ? mine.flatMap(id => library.find(clip => clip.id === id) ?? []) : []);
+                setHasMore(false);
+                return;
+            }
+            setError(err instanceof Error ? err.message : 'Couldn’t load Circle. Please try again.');
         } finally {
             if (token === request.current) { busy.current = false; setLoading(false); }
         }
-    }, [mode, category, query, membership, userId, waitingForRelations, relationFailure, revision]);
+    }, [mode, category, query, membership, userId, standIn, waitingForRelations, relationFailure, revision]);
 
     useEffect(() => {
         page.current = 0;
@@ -161,8 +193,9 @@ export function useCircleFeed(mode: CircleMode, category: string | null, search:
             const table = kind === 'follow' ? 'followers' : kind === 'save' ? 'save_actions' : 'likes';
             const owner = kind === 'follow' ? 'follower_id' : 'user_id';
             const target = kind === 'follow' ? 'followed_id' : 'video_id';
-            const result = wasSelected
-                ? await supabase.from(table).delete().eq(owner, userId).eq(target, id)
+            const result = standIn && social.covers(id) && kind !== 'follow'
+                ? await (kind === 'save' ? saveOnDevice(userId, id, !wasSelected) : social.setLike(id, !wasSelected))
+                : wasSelected ? await supabase.from(table).delete().eq(owner, userId).eq(target, id)
                 : await supabase.from(table).insert({ [owner]: userId, [target]: id });
             if (result.error) throw result.error;
         } catch {
@@ -181,11 +214,13 @@ export function useCircleFeed(mode: CircleMode, category: string | null, search:
 
     const decorated = useMemo(() => videos.map(video => ({ ...video,
         isFollowing: following.includes(video.authorId), isSaved: saved.includes(video.id),
-        isLiked: liked.includes(video.id), likes: Math.max(0, video.likes + (likeOffsets[video.id] || 0)),
-    })), [videos, following, saved, liked, likeOffsets]);
+        isLiked: liked.includes(video.id),
+        // The offline counts are a few minutes old, so a like of your own always counts.
+        likes: Math.max(offline && liked.includes(video.id) ? 1 : 0, video.likes + (counts[video.id] || 0) + (likeOffsets[video.id] || 0)),
+    })), [videos, following, saved, liked, likeOffsets, counts, offline]);
 
     return {
-        videos: decorated, loading: loading || waitingForRelations, error, actionError, relationsError,
+        videos: decorated, loading: loading || waitingForRelations, offline, error, actionError, relationsError,
         relationsLoading, hasMore, pending, userId,
         refresh: () => setRevision(value => value + 1),
         loadMore: () => { if (!busy.current && hasMore) void fetchPage(page.current + 1, false); },

@@ -125,6 +125,11 @@ export function isServiceOutage(message: unknown): boolean {
         && /service for this project is restricted|failed to fetch|networkerror|network request failed|load failed|bad gateway|service unavailable|gateway time-?out/i.test(message);
 }
 
+// Arena is for arguing: clips that take a side or test a claim come first there.
+const ARGUABLE = ['Debate', 'Logic', 'Politics'];
+export const arenaFirst = (clips: Video[]): Video[] => [...clips].sort((a, b) =>
+    Number(ARGUABLE.includes(b.category ?? '')) - Number(ARGUABLE.includes(a.category ?? '')));
+
 export function backupClips({ category, search, videoId }: { category?: string | null; search?: string; videoId?: string }): Video[] {
     const term = (search || '').trim().replace(/^#/, '').toLowerCase();
     return BACKUP_CLIPS.filter(item => (!videoId || item.id === videoId)

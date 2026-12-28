@@ -37,7 +37,7 @@ interface ClipCardProps {
     video: Video;
     onWatch: () => void;
     onDiscuss: () => void;
-    onContext: () => void;
+    onContext?: () => void;
     onSave: () => void;
     onLike: () => void;
     onProfile: () => void;
@@ -85,9 +85,9 @@ function ClipCard({ video, onWatch, onDiscuss, onContext, onSave, onLike, onProf
                 <Pressable accessibilityRole="button" onPress={onDiscuss} accessibilityLabel={`Discuss ${video.title}`} style={s.action}>
                     <Feather name="message-circle" size={16} color={p.sub} /><Text style={[s.actionText, { color: p.sub }]}>{video.comments > 0 ? `${formatNumber(video.comments)} ${video.comments === 1 ? 'comment' : 'comments'}` : 'Discuss'}</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" onPress={onContext} accessibilityLabel={`Ask Orvelis about ${video.title}`} style={[s.action, s.contextButton]}>
+                {onContext && <Pressable accessibilityRole="button" onPress={onContext} accessibilityLabel={`Ask Orvelis about ${video.title}`} style={[s.action, s.contextButton]}>
                     <OrvelisMark size={18} color={blue} /><Text style={[s.actionText, { color: blue }]}>Ask Orvelis</Text>
-                </Pressable>
+                </Pressable>}
             </View>
         </View>
     </View>;
@@ -107,13 +107,14 @@ export function CircleFeed({ desktop = false, paddingTop = 0 }: { desktop?: bool
     const wide = desktop && availableWidth >= 1020;
     const mainWidth = wide ? availableWidth - 280 : availableWidth - (desktop ? 0 : 32);
     const twoColumns = mainWidth >= 620;
-    const creators = useMemo(() => [...new Map(feed.videos.filter(video => video.authorId !== feed.userId).map(video => [video.authorId, video])).values()].slice(0, 4), [feed.videos, feed.userId]);
+    const creators = useMemo(() => [...new Map(feed.videos.filter(video => video.authorId && video.authorId !== feed.userId).map(video => [video.authorId, video])).values()].slice(0, 4), [feed.videos, feed.userId]);
     const clipVideos = selected && !feed.videos.some(video => video.id === selected.id) ? [selected, ...feed.videos] : feed.videos;
     const signIn = () => router.push('/auth/login');
     const save = (id: string) => feed.userId ? feed.toggleSave(id) : signIn();
     const like = (id: string) => feed.userId ? feed.toggleLike(id) : signIn();
     const follow = (id: string) => feed.userId ? feed.toggleFollow(id) : signIn();
-    const profile = (id: string) => router.push({ pathname: '/user/[id]', params: { id } });
+    // Datariot's own backup clips have no profile page.
+    const profile = (id: string) => { if (id) router.push({ pathname: '/user/[id]', params: { id } }); };
     const reset = () => { setSearch(''); setCategory(null); setMode('explore'); };
     const blue = p.isDark ? '#ABC9EF' : '#496D9D';
     const relationsDisabled = feed.relationsLoading || !!feed.relationsError;
@@ -161,7 +162,7 @@ export function CircleFeed({ desktop = false, paddingTop = 0 }: { desktop?: bool
                             <Pressable accessibilityRole="button" onPress={feed.error ? feed.refresh : mode !== 'explore' && !feed.userId ? signIn : !search && !category && mode === 'explore' ? () => router.push('/(tabs)/create') : reset} style={[s.emptyButton, { backgroundColor: p.cardHigh }]}><Text style={[s.smallBold, { color: blue }]}>{feed.error ? 'Try again' : mode !== 'explore' && !feed.userId ? 'Sign in' : mode === 'explore' && !search && !category ? 'Share a clip' : 'Explore all clips'}</Text><Feather name="arrow-right" size={15} color={blue} /></Pressable>
                         </View> : <>
                             <View style={s.grid}>{feed.videos.map(video => <View key={video.id} style={{ width: twoColumns ? '48.8%' : '100%' }}>
-                                <ClipCard video={video} onWatch={() => setSelected(video)} onDiscuss={() => setDiscussion(video.id)} onContext={() => setContext(video)}
+                                <ClipCard video={video} onWatch={() => setSelected(video)} onDiscuss={() => setDiscussion(video.id)} onContext={feed.offline ? undefined : () => setContext(video)}
                                     onSave={() => save(video.id)} onLike={() => like(video.id)} saving={feed.pending.has(`save:${video.id}`)} liking={feed.pending.has(`like:${video.id}`)} relationsDisabled={relationsDisabled}
                                     onProfile={() => profile(video.authorId)} />
                             </View>)}</View>
@@ -183,11 +184,11 @@ export function CircleFeed({ desktop = false, paddingTop = 0 }: { desktop?: bool
                             </Pressable>}
                         </View>)}
                     </View>}
-                    <View style={s.contextSection}>
+                    {!feed.offline && <View style={s.contextSection}>
                         <View style={s.contextHeading}><OrvelisMark size={23} color={blue} /><Text accessibilityRole="header" aria-level={2} style={[s.sidebarTitle, { color: p.text }]}>Have a question?</Text></View>
                         <Text style={[s.sidebarDescription, { color: p.sub }]}>Tap Ask Orvelis on any clip to get an explanation or check a claim.</Text>
                         <Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/ai')} style={s.contextAction}><Text style={[s.smallBold, { color: blue }]}>Open Orvelis</Text><Feather name="arrow-up-right" size={15} color={blue} /></Pressable>
-                    </View>
+                    </View>}
                 </View>
             </View>
         </ScrollView>
