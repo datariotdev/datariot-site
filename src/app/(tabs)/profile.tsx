@@ -16,7 +16,7 @@ import { ProfileEmptyState } from '../../components/Profile/ProfileEmptyState';
 import { fetchCreatorVideoStats } from '../../lib/utils/creatorVideoStats';
 import type { ActivityVideo } from '../../lib/utils/creatorActivity';
 import type { CreatorAnalytics } from '../../lib/utils/creatorAnalytics';
-import { CreatorActivityCard } from '../../components/Profile/CreatorActivityCard';
+import { TopClipCard } from '../../components/Profile/TopClipCard';
 import { ProfileClipCard } from '../../components/Profile/ProfileClipCard';
 import { ProfileTheses } from '../../components/Profile/ProfileTheses';
 import { ProfileActivity } from '../../components/Profile/ProfileActivity';
@@ -141,8 +141,8 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
         <Ionicons name="person-circle-outline" size={56} color={p.sub} /><Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 25 }}>Your corner of Datariot</Text>
         <Text style={{ color: p.sub, textAlign: 'center' }}>Sign in to share your ideas and build your library.</Text>{action('Sign in', () => router.push('/auth/login'))}
     </View>;
-    const creatorTools = <CreatorActivityCard videos={profile?.videoStats ?? null} compact={!desktop}
-        loading={loadingProfile} onRetry={retryProfile} onPress={() => setShowActivity(true)} />;
+    const creatorTools = <TopClipCard videos={profile?.videoStats ?? null} compact={!desktop} loading={loadingProfile} onRetry={retryProfile}
+        onOpen={id => router.push({ pathname: '/video-player', params: { videoId: id } })} onCreate={() => router.push('/create')} />;
     // The key keeps this from reusing the loading view's element, which would never report its width on the web.
     return <View key="profile" style={[s.container, { backgroundColor: p.bg, paddingHorizontal: padding }]} onLayout={event => setGridWidth(event.nativeEvent.layout.width - padding * 2)}>
         <StatusBar barStyle={p.isDark ? 'light-content' : 'dark-content'} />
@@ -163,10 +163,10 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
             )}
             ListHeaderComponent={<>
                 {desktop ? <DesktopProfileHeader userId={user.id} profile={profile} fallbackName={user.email?.split('@')[0] || 'Creator'} activeTab={activeTab} onTab={changeTab}
-                    creatorTools={creatorTools} onShare={() => { void share(); }} shareStatus={shareStatus} loading={loadingProfile}
+                    creatorTools={creatorTools} onShare={() => { void share(); }} onAnalytics={() => setShowActivity(true)} shareStatus={shareStatus} loading={loadingProfile}
                     />
                     : <MobileProfileHeader profile={profile} userId={user.id} fallbackName={user.email?.split('@')[0]} own creatorTools={creatorTools} activeTab={activeTab} onTab={changeTab}
-                        onEdit={() => router.push('/edit-profile')} onSettings={() => router.push('/settings')} />}
+                        onEdit={() => router.push('/edit-profile')} onAnalytics={() => setShowActivity(true)} onSettings={() => router.push('/settings')} />}
                 {profileError && <View style={[s.notice, { backgroundColor: p.cardHigh }]}><Text style={{ color: p.sub }}>Couldn’t update profile details.</Text><Pressable accessibilityRole="button" onPress={retryProfile} style={s.action}><Text style={{ color: LOGO_INK, fontFamily: p.fonts.semibold }}>Retry</Text></Pressable></View>}
                 {activeTab === 'posts' && <View style={{ paddingHorizontal: desktop ? 0 : 16 }}>
                     <ProfileTheses posts={ownPosts} loading={loadingPosts} onDelete={handleDelete} />

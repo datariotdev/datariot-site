@@ -26,6 +26,12 @@ export function rankActivity(videos: readonly ActivityVideo[], sort: ActivitySor
     return [...videos].sort((a, b) => activityCount(b[sort]) - activityCount(a[sort])).slice(0, 5);
 }
 
+/** The most watched clip; likes and then the newest date settle a tie. */
+export function topClip(videos: readonly ActivityVideo[]): ActivityVideo | null {
+    return [...videos].sort((a, b) => activityCount(b.views) - activityCount(a.views) || activityCount(b.likes) - activityCount(a.likes)
+        || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))[0] ?? null;
+}
+
 export function formatActivity(value: number) {
     return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(activityCount(value));
 }
