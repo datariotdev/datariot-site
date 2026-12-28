@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { OrvelisMark } from '../UI/OrvelisMark';
 import { usePalette } from '../../design-system/palette';
 import { FEATURED_PROMPT } from '../../lib/ai/featuredPrompt';
-import { openDiscordFeedback } from './WebDiscordFloatingButton';
+import { openDiscordFeedback } from '../../lib/utils/discord';
 import type { RecommendedUser } from '../../lib/supabase/hooks/useRecommendedUsers';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
 

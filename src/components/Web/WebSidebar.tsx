@@ -8,7 +8,7 @@ import { LOGO_ICE, navigationColors } from '../Navigation/navigationColors';
 import { useTheme } from '../Theme/ThemeProvider';
 import { usePalette } from '../../design-system/palette';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
-import { openDiscordFeedback } from './WebDiscordFloatingButton';
+import { openDiscordFeedback } from '../../lib/utils/discord';
 import { TopicNavigation } from './TopicNavigation';
 
 const SIDEBAR_STYLE_ID = 'datariot-web-sidebar-css';

@@ -3,7 +3,6 @@ import React from 'react';
 import { View, StyleSheet, Platform } from 'react-native';
 import { usePathname } from 'expo-router';
 import { WebSidebar } from '../Web/WebSidebar';
-import { WebDiscordFloatingButton } from '../Web/WebDiscordFloatingButton';
 import { GlobalWebStyles } from '../UI/GlobalWebStyles';
 import { useTheme } from '../Theme/ThemeProvider';
 
@@ -28,7 +27,6 @@ export const ResponsiveLayout = ({ children }: { children: React.ReactNode }) =>
                     </View>
                 </View>
             </View>
-            {isDesktop && <WebDiscordFloatingButton />}
         </View>
     );
 };
