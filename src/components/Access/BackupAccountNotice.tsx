@@ -8,12 +8,11 @@ import { social } from '../../lib/firebase/social';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { LOGO_ICE, LOGO_INK } from '../Navigation/navigationColors';
 
-/** Shows the notice, or a smaller version of the screen, to people who signed in while the main service is offline. */
-export function needsMainService<Props extends object>(Screen: React.ComponentType<Props>, StandIn?: React.ComponentType<{ user: User }>) {
+/** Shows the notice instead of a screen that needs the main service, to people who joined while it is offline. */
+export function needsMainService<Props extends object>(Screen: React.ComponentType<Props>) {
     return function MainServiceScreen(props: Props) {
         const { user } = useAuth();
-        if (user?.app_metadata?.provider !== 'backup') return <Screen {...props} />;
-        return StandIn && social.available ? <StandIn user={user} /> : <BackupAccountNotice user={user} />;
+        return user?.app_metadata?.provider === 'backup' ? <BackupAccountNotice user={user} /> : <Screen {...props} />;
     };
 }
 
@@ -25,7 +24,7 @@ function BackupAccountNotice({ user }: { user: User }) {
             <Ionicons name="person-circle-outline" size={56} color={p.sub} />
             <Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 25 }}>{user.user_metadata.username}</Text>
             <Text style={[s.text, { color: p.sub }]}>
-                {social.available ? 'You can watch, like and comment on clips now. Chats, Orvelis and uploads' : 'Your account is ready. Profiles, likes, comments, chats, Orvelis and uploads'} are offline until early January. When they are back, sign in again {user.app_metadata.google ? 'with the same Google account' : 'with the same email and password'}.
+                {social.available ? 'You can watch, like and comment on clips now. Chats, Orvelis, uploads and profile editing' : 'Your account is ready. Profiles, likes, comments, chats, Orvelis and uploads'} are offline until early January. When they are back, sign in again {user.app_metadata.google ? 'with the same Google account' : 'with the same email and password'}.
             </Text>
             <Pressable accessibilityRole="button" onPress={() => router.push('/')} style={s.action}>
                 <Text style={{ color: LOGO_INK, fontFamily: p.fonts.semibold, fontSize: 14 }}>Watch the feed</Text>

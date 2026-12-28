@@ -1,4 +1,3 @@
-import { needsMainService } from '../../components/Access/BackupAccountNotice';
 import { LOGO_ICE, LOGO_INK } from '../../components/Navigation/navigationColors';
 import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -20,7 +19,6 @@ import type { CreatorAnalytics } from '../../lib/utils/creatorAnalytics';
 import { CreatorActivityCard } from '../../components/Profile/CreatorActivityCard';
 import { ProfileClipCard } from '../../components/Profile/ProfileClipCard';
 import { ProfileTheses } from '../../components/Profile/ProfileTheses';
-import { BackupProfile } from '../../components/Profile/BackupProfile';
 import { ProfileActivity } from '../../components/Profile/ProfileActivity';
 
 type Tab = 'videos' | 'posts' | 'saved';
@@ -76,6 +74,17 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
 
     const fetchProfile = useCallback(async (alive: () => boolean) => {
         if (!user || !supabase) { if (alive()) setLoadingProfile(false); return; }
+        if (user.app_metadata?.provider === 'backup') {
+            // Joined while the main database is offline: a new account with nothing published yet.
+            const { username, display_name } = user.user_metadata;
+            if (alive()) {
+                setProfile({ username, display_name, avatar_url: null, banner_url: null, bio: null, videoStats: [],
+                    analytics: { today: new Date().toISOString().slice(0, 10), viewsSince: null, days: [], followers: [] },
+                    followers_count: 0, following_count: 0, videos_count: 0, theses_count: 0 });
+                setLoadingProfile(false);
+            }
+            return;
+        }
         if (alive()) { setLoadingProfile(true); setProfileError(false); }
         try {
             const results = await Promise.all([
@@ -134,7 +143,8 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
     </View>;
     const creatorTools = <CreatorActivityCard videos={profile?.videoStats ?? null} compact={!desktop}
         loading={loadingProfile} onRetry={retryProfile} onPress={() => setShowActivity(true)} />;
-    return <View style={[s.container, { backgroundColor: p.bg, paddingHorizontal: padding }]} onLayout={event => setGridWidth(event.nativeEvent.layout.width - padding * 2)}>
+    // The key keeps this from reusing the loading view's element, which would never report its width on the web.
+    return <View key="profile" style={[s.container, { backgroundColor: p.bg, paddingHorizontal: padding }]} onLayout={event => setGridWidth(event.nativeEvent.layout.width - padding * 2)}>
         <StatusBar barStyle={p.isDark ? 'light-content' : 'dark-content'} />
         <FlatList<Video>
             ref={list}
@@ -199,4 +209,4 @@ const s = StyleSheet.create({
     category: { position: 'absolute', top: 12, left: 12, maxWidth: '80%', backgroundColor: 'rgba(18,31,51,0.4)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
 });
 
-export default needsMainService(ProfileScreen, BackupProfile);
+export default ProfileScreen;
