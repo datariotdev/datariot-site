@@ -24,7 +24,7 @@ function BackupAccountNotice({ user }: { user: User }) {
             <Ionicons name="person-circle-outline" size={56} color={p.sub} />
             <Text style={{ color: p.text, fontFamily: p.fonts.semibold, fontSize: 25 }}>{user.user_metadata.username}</Text>
             <Text style={[s.text, { color: p.sub }]}>
-                {social.available ? 'You can watch, like and comment on clips now. Chats, Orvelis, uploads and profile editing' : 'Your account is ready. Profiles, likes, comments, chats, Orvelis and uploads'} are offline until early January. When they are back, sign in again {user.app_metadata.google ? 'with the same Google account' : 'with the same email and password'}.
+                {social.available ? 'You can watch, like and comment on clips now. Chats, Orvelis and publishing' : 'Your account is ready. Profiles, likes, comments, chats, Orvelis and uploads'} are offline until early January. When they are back, sign in again {user.app_metadata.google ? 'with the same Google account' : 'with the same email and password'}.
             </Text>
             <Pressable accessibilityRole="button" onPress={() => router.push('/')} style={s.action}>
                 <Text style={{ color: LOGO_INK, fontFamily: p.fonts.semibold, fontSize: 14 }}>Watch the feed</Text>

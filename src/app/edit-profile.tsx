@@ -1,4 +1,3 @@
-import { needsMainService } from '../components/Access/BackupAccountNotice';
 import { LOGO_ICE, LOGO_INK, navigationColors } from '../components/Navigation/navigationColors';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -28,6 +27,7 @@ import { useTheme } from '@/components/Theme/ThemeProvider';
 import { useAuth } from '@/lib/supabase/hooks/useAuth';
 import { supabase } from '@/lib/supabase/client';
 import { validateUsernameFormat } from '@/lib/utils/authValidation';
+import { backupStore } from '@/lib/auth/backupAccount';
 
 type ImageKind = 'avatar';
 type ProfileImage = { uri: string; asset?: ImagePicker.ImagePickerAsset };
@@ -74,6 +74,30 @@ async function uploadImage(image: ProfileImage | null, kind: ImageKind, userId: 
     return bucket.getPublicUrl(path).data.publicUrl as string;
 }
 
+const AVATAR_SIZE = 320;
+/** A small square copy that fits in the browser's own storage, for accounts made while the photo storage is offline. */
+async function pictureForDevice(asset: ImagePicker.ImagePickerAsset): Promise<string> {
+    if (Platform.OS !== 'web') throw new Error('Photos can be added on datariot.xyz until early January.');
+    const picture = await createImageBitmap(asset.file ?? await (await fetch(asset.uri)).blob())
+        .catch(() => { throw new Error('Couldn’t read this picture. Try a JPG or PNG.'); });
+    const side = Math.min(picture.width, picture.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = AVATAR_SIZE;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#FFFFFF';
+    context.fillRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
+    context.drawImage(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+    picture.close();
+    return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+/** Google gives a name, not a username, so suggest one that can be saved. */
+function usernameFor(current: string, email = ''): string {
+    if (validateUsernameFormat(current).valid) return current;
+    const suggestion = email.split('@')[0].replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 20).replace(/^_+|_+$/g, '');
+    return validateUsernameFormat(suggestion).valid ? suggestion : current;
+}
+
 function EditProfile() {
     const router = useRouter();
     const navigation = useNavigation();
@@ -82,6 +106,7 @@ function EditProfile() {
     const { mode } = useTheme();
     const { user } = useAuth();
     const userId = user?.id;
+    const standIn = user?.app_metadata?.provider === 'backup';
     const { width } = useWindowDimensions();
     const isDesktop = width >= 880;
 
@@ -115,7 +140,10 @@ function EditProfile() {
             try {
                 if (!userId || !supabase) throw new Error('Sign in to edit your profile.');
 
-                const profileRes = await supabase.from('profiles').select(PROFILE_FIELDS).eq('id', userId).maybeSingle();
+                const own = backupStore.user();
+                const profileRes = own?.id === userId
+                    ? { data: { ...own.user_metadata, username: usernameFor(own.user_metadata.username, own.email) }, error: null }
+                    : await supabase.from('profiles').select(PROFILE_FIELDS).eq('id', userId).maybeSingle();
 
                 if (profileRes.error) throw profileRes.error;
                 if (!active) return;
@@ -231,7 +259,7 @@ function EditProfile() {
         try {
             let avatarUrl: string | null = null;
             if (avatar?.asset) {
-                avatarUrl = await uploadImage(avatar, 'avatar', userId);
+                avatarUrl = standIn ? await pictureForDevice(avatar.asset) : await uploadImage(avatar, 'avatar', userId);
                 if (avatarUrl) setAvatar({ uri: avatarUrl });
             } else if (avatar?.uri) {
                 avatarUrl = avatar.uri;
@@ -241,7 +269,8 @@ function EditProfile() {
             const cleanDisplay = displayName.trim();
             const cleanBio = bio.trim();
 
-            const { error } = await supabase.from('profiles').upsert({
+            if (standIn) await backupStore.saveProfile({ username: cleanUser, display_name: cleanDisplay, bio: cleanBio, avatar_url: avatarUrl });
+            const { error } = standIn ? { error: null } : await supabase.from('profiles').upsert({
                 id: userId,
                 username: cleanUser,
                 display_name: cleanDisplay,
@@ -272,7 +301,7 @@ function EditProfile() {
                 if (navigation.isFocused()) goBack();
             }, 600);
         }
-    }, [loading, userId, username, displayName, bio, avatar, navigation, goBack]);
+    }, [loading, userId, standIn, username, displayName, bio, avatar, navigation, goBack]);
 
     // Keyboard shortcut on web: Cmd+S / Ctrl+S to save
     useEffect(() => {
@@ -1087,4 +1116,4 @@ const styles = StyleSheet.create({
     },
 });
 
-export default needsMainService(EditProfile);
+export default EditProfile;

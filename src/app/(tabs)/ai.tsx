@@ -1,4 +1,3 @@
-import { needsMainService } from '../../components/Access/BackupAccountNotice';
 import { useLayoutViewport } from '@components/Layout/useLayoutViewport';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, Modal, Pressable, ScrollView, KeyboardAvoidingView, Platform, StyleSheet, Keyboard } from 'react-native';
@@ -338,4 +337,4 @@ const styles = StyleSheet.create({
   send: { marginLeft: 'auto', width: 38, height: 38, borderRadius: 19, justifyContent: 'center', alignItems: 'center' }
 });
 
-export default needsMainService(AIScreen);
+export default AIScreen;

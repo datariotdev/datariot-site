@@ -1,4 +1,5 @@
 import { supabase } from '../supabase/client';
+import { backupStore } from '../auth/backupAccount';
 
 type Mode = 'chat' | 'insight' | 'analyze' | 'debate' | 'deep_dive' | 'video_chat' | 'live_analysis';
 export type VideoAction = 'ask' | 'explain' | 'check' | 'reply';
@@ -12,6 +13,7 @@ export class OrvelisError extends Error {
 }
 export function orvelisErrorMessage(error: unknown): string {
     const code = error instanceof OrvelisError ? error.code : '';
+    if (code === 'OFFLINE') return 'Orvelis is offline until early January. Your account is fine, so there is nothing you need to do.';
     if (code === 'SIGN_IN_REQUIRED') return 'Sign in to explore this video with Orvelis.';
     if (code === 'RATE_LIMITED') return 'Orvelis has reached its request limit. Try again later.';
     if (code === 'ANALYSIS_PENDING' || code === 'MEDIA_PROCESSING') return 'This clip is still being analyzed. Try again shortly.';
@@ -22,6 +24,8 @@ export function orvelisErrorMessage(error: unknown): string {
 }
 async function invokeOrvelis(mode: Mode, prompt: string, history: DeepDiveMessage[] = [], extra: Record<string, unknown> = {}): Promise<Result> {
     if (!supabase) throw new OrvelisError('SERVICE_UNAVAILABLE');
+    // Signed in, but without a session on the main service that runs Orvelis.
+    if (backupStore.user()) throw new OrvelisError('OFFLINE');
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session || sessionData.session.user.is_anonymous) throw new OrvelisError('SIGN_IN_REQUIRED');
     const { data, error } = await supabase.functions.invoke('orvelis-ai', {
@@ -74,6 +78,7 @@ export function hasRecentClipAnalysis(videoId: string) {
 const inFlight = new Map<string, Promise<ClipAnalysis>>();
 export async function getClipAnalysis(videoId: string): Promise<ClipAnalysis> {
     if (!supabase) throw new OrvelisError('SERVICE_UNAVAILABLE');
+    if (backupStore.user()) throw new OrvelisError('OFFLINE');
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw new OrvelisError('SIGN_IN_REQUIRED');
     const key = `${data.session.user.id}:${videoId}`;

@@ -1,5 +1,4 @@
 /** @jsxImportSource react */
-import { needsMainService } from '../../components/Access/BackupAccountNotice';
 import React, { useRef, useState } from 'react';
 import { View, ActivityIndicator, Platform } from 'react-native';
 import { notify } from '../../lib/utils/dialog';
@@ -23,8 +22,16 @@ function CreateScreen() {
     const pickingRef = useRef(false);
     const background = p.isDark ? '#08090D' : '#F7F8FA';
 
+    /** Says so before any work goes into a clip or a thesis that cannot be published yet. */
+    const paused = () => {
+        if (user?.app_metadata?.provider !== 'backup') return false;
+        notify('Publishing is offline until early January', 'You can watch, like, save and comment on clips now.');
+        return true;
+    };
+
     const openEditor = (videoUri: string) => {
         if (!user) { router.push('/auth/login'); return; }
+        if (paused()) return;
         // Carry the response context (an Insights article or a debate side) through the editor to publishing.
         const context: Record<string, string> = {};
         for (const key of ['insight', 'debateId', 'side', 'thesis'] as const) {
@@ -36,7 +43,7 @@ function CreateScreen() {
 
     const pickVideo = async () => {
         if (!user) { router.push('/auth/login'); return; }
-        if (pickingRef.current) return;
+        if (paused() || pickingRef.current) return;
         pickingRef.current = true;
         setPicking(true);
         try {
@@ -60,9 +67,9 @@ function CreateScreen() {
     return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: background }}>
         <StatusBar style={p.isDark ? 'light' : 'dark'} />
         {loading ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={p.accent} /></View>
-            : <CreateStudio onVideo={pickVideo} onVideoFile={openEditor} onThesis={() => router.push(user ? '/publish' : '/auth/login')}
+            : <CreateStudio onVideo={pickVideo} onVideoFile={openEditor} onThesis={() => { if (!paused()) router.push(user ? '/publish' : '/auth/login'); }}
                 busy={picking} bottomInset={insets.bottom} signedIn={!!user} respondingTo={article?.title} />}
     </SafeAreaView>;
 }
 
-export default needsMainService(CreateScreen);
+export default CreateScreen;

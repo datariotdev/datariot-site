@@ -1,5 +1,4 @@
 /** @jsxImportSource react */
-import { needsMainService } from '../components/Access/BackupAccountNotice';
 import React, { useCallback, useState } from 'react';
 import {
     ActivityIndicator, Image, Platform, Pressable, RefreshControl,
@@ -329,4 +328,4 @@ const s = StyleSheet.create({
     retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
 });
 
-export default needsMainService(NotificationsScreen);
+export default NotificationsScreen;

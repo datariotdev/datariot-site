@@ -9,6 +9,8 @@ export interface Social {
     signInWithGoogle(): Promise<BackupAccount>;
     /** Gives an email account made during the outage its own place in Firebase. */
     link(email: string, password: string, username: string): Promise<boolean>;
+    /** Changes the name shown on new comments. */
+    rename(name: string): Promise<void>;
     signOut(): Promise<void>;
     covers(clipId: string | null | undefined): boolean;
     likes(): Promise<{ counts: Record<string, number>; mine: Set<string> }>;
@@ -26,6 +28,7 @@ export const social: Social = {
     prepare: async () => {},
     signInWithGoogle: unavailable,
     link: async () => false,
+    rename: unavailable,
     signOut: async () => {},
     covers: () => false,
     likes: async () => ({ counts: {}, mine: new Set() }),

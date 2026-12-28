@@ -48,7 +48,10 @@ export const social: Social = {
         try {
             const { user } = await auth.signInWithPopup(session, provider);
             // Comments are public, so only the first name is shown, never the full name or the email.
-            const username = user.displayName?.trim().split(/\s+/)[0].slice(0, 40) || 'Member';
+            // A name the member chose on the edit screen stays as they wrote it.
+            const full = user.providerData.find(info => info.providerId === 'google.com')?.displayName;
+            const chosen = user.displayName && user.displayName !== full ? user.displayName : null;
+            const username = chosen ?? (full?.trim().split(/\s+/)[0].slice(0, 40) || 'Member');
             if (user.displayName !== username) await auth.updateProfile(user, { displayName: username });
             return { id: user.uid, email: user.email ?? '', username, google: true, social: true } satisfies BackupAccount;
         } catch (error) {
@@ -66,12 +69,19 @@ export const social: Social = {
                     if (!/invalid-credential|user-not-found/.test(code(error))) throw error;
                     return auth.createUserWithEmailAndPassword(session, email, password);
                 });
-            if (user.displayName !== username) await auth.updateProfile(user, { displayName: username });
+            if (!user.displayName) await auth.updateProfile(user, { displayName: username });
             return true;
         } catch (error) {
             console.warn('[social] No likes and comments for this account:', code(error) || error);
             return false;
         }
+    },
+
+    async rename(name) {
+        const { auth, session } = await sdk().catch(() => { throw new Error(OFFLINE); });
+        // Accounts without likes and comments have no name here to change.
+        if (!session.currentUser) return;
+        await auth.updateProfile(session.currentUser, { displayName: name.slice(0, 40) }).catch(() => { throw new Error(OFFLINE); });
     },
 
     async signOut() {

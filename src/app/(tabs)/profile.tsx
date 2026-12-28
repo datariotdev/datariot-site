@@ -76,9 +76,9 @@ function ProfileContent({ user, loadingAuth }: { user: ReturnType<typeof useAuth
         if (!user || !supabase) { if (alive()) setLoadingProfile(false); return; }
         if (user.app_metadata?.provider === 'backup') {
             // Joined while the main database is offline: a new account with nothing published yet.
-            const { username, display_name } = user.user_metadata;
+            const { username, display_name, bio, avatar_url } = user.user_metadata;
             if (alive()) {
-                setProfile({ username, display_name, avatar_url: null, banner_url: null, bio: null, videoStats: [],
+                setProfile({ username, display_name, avatar_url, banner_url: null, bio, videoStats: [],
                     analytics: { today: new Date().toISOString().slice(0, 10), viewsSince: null, days: [], followers: [] },
                     followers_count: 0, following_count: 0, videos_count: 0, theses_count: 0 });
                 setLoadingProfile(false);

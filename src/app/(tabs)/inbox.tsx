@@ -1,5 +1,4 @@
 /** @jsxImportSource react */
-import { needsMainService } from '../../components/Access/BackupAccountNotice';
 import React, { useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -245,4 +244,4 @@ const styles = StyleSheet.create({
     hint: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 19 },
 });
 
-export default needsMainService(InboxScreen);
+export default InboxScreen;

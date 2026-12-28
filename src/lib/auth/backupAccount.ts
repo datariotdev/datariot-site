@@ -12,7 +12,17 @@ export interface BackupAccount {
     social?: boolean;
 }
 
+/** What a stand-in member chose on the edit screen. It stays on this device; the display name also signs their comments. */
+export interface BackupProfile { username: string; display_name: string; bio: string; avatar_url: string | null }
+
 const KEY = 'datariot.backup-account';
+const profileKey = (id: string) => `datariot.backup-profile.${id}`;
+async function savedProfile(id: string): Promise<BackupProfile | null> {
+    try {
+        const saved = JSON.parse(await AsyncStorage.getItem(profileKey(id)) ?? 'null');
+        return typeof saved?.username === 'string' && typeof saved.display_name === 'string' ? saved : null;
+    } catch { return null; }
+}
 const MESSAGES: Record<string, string> = {
     EMAIL_TAKEN: 'An account with this email already exists. Sign in instead.',
     USERNAME_TAKEN: 'That username is taken. Try another one.',
@@ -53,9 +63,9 @@ const listeners = new Set<() => void>();
 const publish = () => listeners.forEach(listener => listener());
 
 /** Shaped like the main service's user, so every screen can show it. There is no session behind it. */
-const asUser = (account: BackupAccount) => ({
+const asUser = (account: BackupAccount, profile: BackupProfile | null) => ({
     id: account.id, email: account.email, aud: 'authenticated', created_at: '',
-    app_metadata: { provider: 'backup', google: !!account.google }, user_metadata: { username: account.username, display_name: account.username },
+    app_metadata: { provider: 'backup', google: !!account.google }, user_metadata: { username: account.username, display_name: account.username, bio: '', avatar_url: null, ...profile },
 } as User);
 
 export const backupStore = {
@@ -63,9 +73,18 @@ export const backupStore = {
     user: () => user,
     ready: () => ready,
     async enter(account: BackupAccount) {
-        user = asUser(account);
+        user = asUser(account, await savedProfile(account.id));
         publish();
         await AsyncStorage.setItem(KEY, JSON.stringify(account)).catch(() => {});
+    },
+    async saveProfile(profile: BackupProfile) {
+        if (!user) throw new Error('Sign in to edit your profile.');
+        if (/datariot|orvelis/i.test(profile.display_name)) throw new Error('That name isn’t available. Try another one.');
+        const { id } = user;
+        if (social.available) await social.rename(profile.display_name);
+        await AsyncStorage.setItem(profileKey(id), JSON.stringify(profile));
+        if (user?.id === id) user = { ...user, user_metadata: { ...user.user_metadata, ...profile } };
+        publish();
     },
     async leave() {
         if (!user) return;
@@ -84,7 +103,10 @@ export function loadBackup(mainServiceIsOpen: () => Promise<boolean>) {
         try { account = JSON.parse(await AsyncStorage.getItem(KEY) ?? 'null'); } catch { /* unreadable: start signed out */ }
         // People who joined before likes and comments worked sign in once more, which switches them on.
         const current = account?.social !== undefined || !social.available;
-        if (!user && account?.id && account.email && account.username && current) user = asUser(account);
+        if (!user && account?.id && account.email && account.username && current) {
+            const profile = await savedProfile(account.id);
+            user ??= asUser(account, profile);
+        }
         ready = true;
         publish();
         if (user && await mainServiceIsOpen().catch(() => false)) await backupStore.leave();

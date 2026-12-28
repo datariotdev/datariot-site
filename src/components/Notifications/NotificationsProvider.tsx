@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useSyncExternalS
 import { AppState } from 'react-native';
 import { useAuth } from '../../lib/supabase/hooks/useAuth';
 import { supabase } from '../../lib/supabase/client';
+import { backupStore } from '../../lib/auth/backupAccount';
 import { fetchNotifications, fetchUnreadCount, markNotificationsRead } from '../../lib/supabase/notifications';
 import { emptyNotifications, NotificationsStore } from '../../lib/notificationsStore';
 
@@ -11,8 +12,9 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     const { user } = useAuth();
     const userId = user?.id ?? null;
     const [store] = useState(() => new NotificationsStore({
-        list: (id, filter, cursor, limit) => fetchNotifications(supabase, id, filter, cursor, limit),
-        count: id => fetchUnreadCount(supabase, id),
+        // Accounts made while the main service is offline have no activity there yet.
+        list: async (id, filter, cursor, limit) => backupStore.user()?.id === id ? [] : fetchNotifications(supabase, id, filter, cursor, limit),
+        count: async id => backupStore.user()?.id === id ? 0 : fetchUnreadCount(supabase, id),
         read: (id, options) => markNotificationsRead(supabase, id, options),
     }));
 
