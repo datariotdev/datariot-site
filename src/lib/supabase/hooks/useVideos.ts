@@ -3,7 +3,7 @@ import { supabase } from '../client';
 import { useAuth } from './useAuth';
 import { encodeVideoUrl } from '../../utils/url';
 import { feedSearchTerm, isDatariotVideoUrl } from '../../utils/feed';
-import { featuredFirst } from '../../feed/featured';
+import { featuredFirst, onlyShown } from '../../feed/featured';
 import { arenaFirst, BACKUP_CLIPS, backupClips, isServiceOutage } from '../../feed/backupClips';
 import { memberClips } from '../../feed/memberClips';
 import { clipsBy } from '../../feed/offlineProfile';
@@ -141,12 +141,17 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
                 let ids: string[];
                 if (ranked) {
                     // Order the main feed by watch time, finishes, skips, likes, saves and the viewer's interests.
-                    const { data: rankData, error: rankError } = await supabase.rpc('ranked_video_feed', { p_category: category ?? null });
+                    const [{ data: rankData, error: rankError }, { data: shown, count: shownCount }] = await Promise.all([
+                        supabase.rpc('ranked_video_feed', { p_category: category ?? null }),
+                        supabase.from('videos').select('id', { count: 'exact' }).limit(1000),
+                    ]);
                     if (rankError) console.warn('[useVideos] Ranking unavailable, showing newest first:', rankError.message);
                     ids = (rankData as { video_id: string; rank_index: number }[] | null ?? [])
                         .slice()
                         .sort((a, b) => a.rank_index - b.rank_index)
                         .map(row => row.video_id);
+                    // The ranking also counts clips hidden from readers; left in, they would leave pages almost empty.
+                    if (shown && shown.length === shownCount) ids = onlyShown(ids, shown.map((row: { id: string }) => row.id));
                     if (!category) ids = featuredFirst(ids);
                 } else {
                     const { data: savedRows, error: savedError } = await supabase.from('save_actions')

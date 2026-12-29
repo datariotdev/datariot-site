@@ -12,3 +12,9 @@ export const FEATURED_CLIPS: readonly string[] = [
 export function featuredFirst(ranking: readonly string[]): string[] {
     return ranking.length === 0 ? [] : [...FEATURED_CLIPS, ...ranking.filter(id => !FEATURED_CLIPS.includes(id))];
 }
+
+/** Drops ranked clips the reader may not open, so every page of the feed is full. */
+export function onlyShown(ranking: readonly string[], shown: readonly string[]): string[] {
+    const open = new Set(shown);
+    return ranking.filter(id => open.has(id));
+}
