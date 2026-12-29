@@ -3,6 +3,7 @@ import { supabase } from '../client';
 import { useAuth } from './useAuth';
 import { encodeVideoUrl } from '../../utils/url';
 import { feedSearchTerm, isDatariotVideoUrl } from '../../utils/feed';
+import { featuredFirst } from '../../feed/featured';
 import { arenaFirst, BACKUP_CLIPS, backupClips, isServiceOutage } from '../../feed/backupClips';
 import { memberClips } from '../../feed/memberClips';
 import { clipsBy } from '../../feed/offlineProfile';
@@ -146,6 +147,7 @@ export function useVideos({ type, userId, videoId, searchQuery, hashtag, categor
                         .slice()
                         .sort((a, b) => a.rank_index - b.rank_index)
                         .map(row => row.video_id);
+                    if (!category) ids = featuredFirst(ids);
                 } else {
                     const { data: savedRows, error: savedError } = await supabase.from('save_actions')
                         .select('video_id').eq('user_id', viewerId).order('created_at', { ascending: false });
